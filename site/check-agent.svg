@@ -1,10 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
- <defs><linearGradient id="tile" x1="0" x2="1" y1="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#10101d"/><stop offset="1" stop-color="#22153c"/></linearGradient><linearGradient id="signal" x1="0" x2="1" y1="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#aa96ff"/><stop offset="1" stop-color="#f4d4ff"/></linearGradient></defs>
- <rect x=".75" y=".75" width="30.5" height="30.5" rx="8.25" fill="url(#tile)" stroke="#7357a1" stroke-width="1.5"/>
- <path d="M13 21.3h9.8" fill="none" stroke="#9179d6" stroke-width="1.65" stroke-linecap="round"/>
- <path d="m7.3 15.6 5.7 5.7 10.1-10.6" fill="none" stroke="url(#signal)" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
- <circle cx="7.3" cy="15.6" r="1.8" fill="#c0adff"/>
- <circle cx="13" cy="21.3" r="2" fill="#d7bdff"/>
- <circle cx="23.1" cy="10.7" r="2.2" fill="#f4dbff"/>
- <circle cx="22.8" cy="21.3" r="1.65" fill="#1b132b" stroke="#b387ee" stroke-width="1.35"/>
+  <path fill="#ded9fd" d="M5 2.5h18L29.5 9v18A2.5 2.5 0 0 1 27 29.5H5A2.5 2.5 0 0 1 2.5 27V5A2.5 2.5 0 0 1 5 2.5Z"/>
+  <path d="M7 16h4.5l2.2-4 2.7 8.3 2.9-4.3H24" fill="none" stroke="#211936" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
