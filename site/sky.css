@@ -73,3 +73,20 @@ html[data-theme=light] #rules .grid>.pf-rule-card{border-color:#8975aa}
 #rules .pf-rule-training a{justify-self:start;font-size:.88rem}
 #rules .foot-note{color:#d4cbe3;margin-top:18px}
 @media(max-width:760px){#rules .grid,#rules .pf-rule-training{grid-template-columns:1fr}}
+
+/* Soft chapter frames keep the continuous sky visible between sections. */
+:root{--snag-chapter-radius:clamp(19px,2.4vw,34px);--snag-card-radius:clamp(13px,1.3vw,20px)}
+html[data-theme] .page main>:is(#how,#tool,#build,#evidence,#rules,.statement,#limits,#install,#project){
+ margin:clamp(16px,2.5vw,36px) clamp(10px,3vw,44px) 0;
+ border:1px solid #66547870;
+ border-radius:var(--snag-chapter-radius);
+ background:linear-gradient(150deg,#140c1b54,#09070d34 60%)!important;
+}
+html[data-theme] .page main>#tool{isolation:isolate;overflow:hidden;background:#0b0810a6!important}
+html[data-theme] .page main>#tool::before,html[data-theme] .page main>#tool::after{border-radius:inherit}
+.page main>#project{margin-bottom:clamp(16px,2.5vw,36px)!important;overflow:hidden}
+html[data-theme] .page main :is(.pf-workbench,#tool .samples button,#tool .drop,#tool .result,#evidence .grid,#rules .pf-rule-card,#rules .pf-rule-training,#install .cols>div,.rx-timeline,.cinema-bar){border-radius:var(--snag-card-radius)}
+.pf-author-link{color:#e0caf8;text-decoration:underline;text-decoration-color:#ad87d2;text-underline-offset:.24em}
+.pf-author-link:hover{color:#fff;text-decoration-color:currentColor}
+.pf-author-link:focus-visible{outline:2px solid #d5b1f0;outline-offset:4px;border-radius:3px}
+.pf-author-link span{display:inline-block;margin-left:.15em}
