@@ -127,3 +127,32 @@ html[data-theme] .page main>#evidence .sky-result-notes{background:transparent;c
 html[data-theme] .page main>#evidence .sky-result-notes summary,html[data-theme] .page main>#evidence .sky-result-notes p{color:#332244!important}
 html[data-theme] .page main>#evidence .sky-result-notes summary:focus-visible{outline:2px solid #432659;outline-offset:4px}
 html[data-theme] .page main>#evidence .foot-note{background:transparent!important;color:#332244!important;border-color:#705384}
+
+/* Controls are ink and action: one primary replay action, quiet supporting links. */
+html[data-theme] .page #replay-panel #rx-play{min-width:0;min-height:44px;gap:9px;padding:0 13px 0 0;background:none;color:#f4e9ff;border:0;border-radius:0;text-decoration:none}
+html[data-theme] .page #replay-panel #rx-play-icon{display:inline-grid;place-items:center;width:33px;height:33px;padding-left:1px;border-radius:50%;color:#281645;background:#e2cbff;font-size:.72rem;transition:background .18s}
+html[data-theme] .page #replay-panel #rx-play:hover #rx-play-icon{background:#f1e1ff}
+html[data-theme] .page #replay-panel #rx-play:hover #rx-play-label{text-decoration:underline;text-underline-offset:4px}
+html[data-theme] .page #replay-panel .rc-foot :is(button,a,.MuiButton-root){min-height:44px;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 8px!important;font-size:.79rem;color:#e6d7f5;text-decoration:underline;text-decoration-color:#ac8cc778;text-underline-offset:.25em;letter-spacing:0;text-transform:none}
+html[data-theme] .page #replay-panel .rc-foot :is(button,a,.MuiButton-root):hover{color:#fff;text-decoration-color:#f5e6ff;background:none}
+html[data-theme] .page #replay-panel .rc-foot :is(button,a):focus-visible{outline:2px solid #eed3ff;outline-offset:2px}
+html[data-theme] .page #replay-panel .rc-foot button[aria-expanded=true]{color:#f4d9ff;text-decoration-color:#e7baff;text-decoration-thickness:2px}
+html[data-theme] .page #evidence details.sky-result-notes{border:0;padding:0;margin-top:9px}
+html[data-theme] .page #evidence details.sky-result-notes summary{list-style:none;width:fit-content;min-height:44px;display:flex;align-items:center;gap:9px;padding:0;color:#392451!important;text-decoration:none;font-size:.88rem;font-weight:700;cursor:pointer}
+html[data-theme] .page #evidence details.sky-result-notes summary::-webkit-details-marker{display:none}
+html[data-theme] .page #evidence details.sky-result-notes summary::before{content:"";width:7px;height:7px;transform:rotate(45deg);border-right:1.5px solid currentColor;border-top:1.5px solid currentColor}
+html[data-theme] .page #evidence details.sky-result-notes[open] summary::before{transform:rotate(135deg)}
+html[data-theme] .page #evidence details.sky-result-notes summary:hover{text-decoration:underline;text-underline-offset:.25em}
+html[data-theme] .page #evidence details.sky-result-notes p{margin:0 0 12px 16px;color:#392451!important}
+html[data-theme] .nav .nav-actions{gap:clamp(8px,1.2vw,18px)}
+html[data-theme] .nav .theme-toggle{border:0!important;box-shadow:none!important;background:none!important;padding:0 3px!important;min-height:44px;color:#cfc2de;font-family:"Manrope Variable",system-ui,sans-serif!important;letter-spacing:0}
+html[data-theme] .nav .theme-toggle .toggle-orb{box-sizing:border-box;width:20px;height:11px;border:1px solid #8b77a3;background:#20192b;border-radius:12px;box-shadow:none;position:relative;flex:none}
+html[data-theme] .nav .theme-toggle .toggle-orb::after{content:"";width:5px;height:5px;border-radius:50%;background:#d2bce9;position:absolute;left:2px;top:2px}
+html[data-theme] .nav .theme-toggle[aria-pressed=true] .toggle-orb{background:#cfb3ee;border-color:#cfb3ee}
+html[data-theme] .nav .theme-toggle[aria-pressed=true] .toggle-orb::after{left:10px;background:#251438}
+html[data-theme] .nav .nav-cta{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0 0 0 5px!important;min-height:44px;display:inline-flex;align-items:center;gap:6px;color:#f3e9fd;text-decoration:none;white-space:nowrap}
+html[data-theme] .nav .nav-cta::after{content:"↗";color:#c99cf1}
+html[data-theme] .nav .nav-cta:hover{text-decoration:underline;text-underline-offset:.23em}
+html[data-theme] .nav .nav-actions :focus-visible{outline:2px solid #ddbcfa;outline-offset:2px}
+@media(max-width:760px){html[data-theme] .nav .theme-toggle{display:inline-flex!important;align-items:center;gap:6px;font-size:.72rem}html[data-theme] .nav .nav-cta{font-size:.76rem}html[data-theme] .page #replay-panel .rc-foot :is(button,a,.MuiButton-root){padding:0 4px!important}.rc-foot>div{gap:8px}}
+@media(prefers-reduced-motion:reduce){html[data-theme] .page #replay-panel #rx-play-icon{transition:none}}
