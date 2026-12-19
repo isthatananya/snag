@@ -25,6 +25,7 @@ createRoot(host).render(<Actions/>);
 
 const mount=document.getElementById('ob-3d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const liveNodes=[...document.querySelectorAll('.ob-node-controls button')];
 const stages=[...document.querySelectorAll('.pf-stage-list [role=tab]')],stageLabel=document.querySelector('#ob-stage');
 const labels=['01 / Raw actions','02 / Shared state','03 / Branch outcomes'];
 const current=()=>Math.max(0,stages.findIndex(el=>el.getAttribute('aria-selected')==='true'));
@@ -59,6 +60,14 @@ function boot(){
   edges.forEach((m,i)=>m.opacity=i<(active===0?3:active===1?5:7)?.87:.22);
   meshes.forEach((m,i)=>{m.material.opacity=i<=(active===0?2:active===1?3:7)?1:.38;m.scale.setScalar(i===active+1?1.3:1)});
   pulses.forEach((m,i)=>{m.visible=!reduced.matches && (i===0||active===2);const path=i===0?[0,1,2,3]:i===1?[3,4,5]:[3,6,7];const progress=((t*.81+i*.7)%(path.length-1));const j=Math.floor(progress);m.position.copy(points[path[j]]).lerp(points[path[j+1]],progress-j);});
+  if(liveNodes.length){
+   group.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+   const v=new T.Vector3();[0,3,5].forEach((index,j)=>{
+    v.copy(points[index]);group.localToWorld(v);v.project(camera);
+    liveNodes[j].style.setProperty('--ob-x',((v.x+1)*50).toFixed(3)+'%');
+    liveNodes[j].style.setProperty('--ob-y',((1-v.y)*50).toFixed(3)+'%');
+   });
+  }
   renderer.render(scene,camera);
  }
  function tick(t){draw(t);frame=requestAnimationFrame(tick);}

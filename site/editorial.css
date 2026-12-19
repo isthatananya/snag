@@ -84,3 +84,11 @@ html[data-theme] .page #build .ob-drawing{pointer-events:none}
 .ob-node-controls button:hover{border-color:#ebd0ff}.ob-node-controls button:focus-visible{outline:2px solid #f5defe;outline-offset:4px}
 @media(min-width:741px){.ob-node-controls button:first-child{transform:translateY(-44px)}.ob-node-controls button:nth-child(2){transform:translateY(-73px)}.ob-node-controls button:last-child{transform:translateY(-92px)}}
 @media(max-width:740px){.ob-node-controls{inset:auto 0 13px;padding:0;gap:6px}}
+html[data-theme] .page #evidence .grid .big,html[data-theme] .page #rules .pf-rule-value{letter-spacing:-.027em}
+.ob-node-controls{inset:0 0 0 30%;padding:0;display:block}
+.ob-node-controls button{position:absolute;left:var(--ob-x,50%);top:var(--ob-y,50%);transform:translate(-50%,-18px)!important;display:grid;justify-items:center;align-content:start;gap:2px;min-width:62px;min-height:55px;border:1px solid transparent;background:none!important;color:#e9d9fa!important;border-radius:8px;box-shadow:none!important;font-size:.74rem;text-shadow:0 1px 5px #0a0511}
+.ob-node-controls button span{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#231833;border:1px solid #ac86d7;color:#efe4fe!important;font-size:.5rem;margin:0 0 2px}
+.ob-node-controls button[aria-selected=true] span{background:#ecd6ff;color:#241032!important;box-shadow:0 0 18px #b479ffc7}
+.ob-node-controls button:hover{border-color:transparent;color:white!important}.ob-node-controls button:focus-visible{outline:1px solid #f3d8ff;outline-offset:1px}
+.ob-node-controls button:nth-child(1){--ob-x:20%;--ob-y:54%}.ob-node-controls button:nth-child(2){--ob-x:49%;--ob-y:54%}.ob-node-controls button:nth-child(3){--ob-x:74%;--ob-y:30%}
+@media(max-width:740px){.ob-node-controls{inset:auto 0 0;height:185px}.ob-node-controls button{white-space:nowrap;font-size:.69rem}}
