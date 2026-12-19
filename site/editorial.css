@@ -104,3 +104,26 @@ html[data-theme] .page #top .snag-atlas-caption .case-graph-key i{width:6px;heig
 @media(min-width:900px){html[data-theme] .page #top .snag-atlas-caption{bottom:4.6%;left:8%;right:8%}}
 @media(max-width:740px){html[data-theme] .page #top .portfolio-intro>.snag-scope{margin-top:20px}.snag-scope span+span::before{padding:0 .47rem}html[data-theme] .page #top .snag-atlas-caption{position:relative;inset:auto;margin:-4px 14px 0;padding-bottom:10px}}
 html[data-theme] .page #top .portfolio-intro>p.snag-scope{width:100%;max-width:100%!important}
+
+/* Two intentional chapter breaks in the black-first story. */
+html[data-theme] .page main>#replay-panel{
+ background:radial-gradient(ellipse at 65% 2%,#3b2a67 0%,#231b49 40%,#17132f 92%)!important;
+ max-width:none!important;border-color:#a58ed87d!important
+}
+html[data-theme] .page main>#replay-panel .rc-console{background:#14102a75!important;border-color:#b49ce96e}
+html[data-theme] .page main>#replay-panel :is(.rc-fileline,.rc-transport){background:transparent}
+html[data-theme] .page main>#replay-panel .rc-mast{border-color:#b49ce96e}
+html[data-theme] .page main>#evidence{
+ background:radial-gradient(ellipse at 85% 0%,#ece4fa,#e1d3f2 61%,#d4c3e9 100%)!important;
+ max-width:none!important;color:#241834!important;border-color:#b59bc9!important
+}
+html[data-theme] .page main>#evidence .section-heading h2,html[data-theme] .page main>#evidence .section-heading p,html[data-theme] .page main>#evidence .grid>div p,html[data-theme] .page main>#evidence .grid>div b{color:#2b1b3d!important}
+html[data-theme] .page main>#evidence .section-heading .section-index{color:#543368!important}
+html[data-theme] .page main>#evidence .grid>div .big{color:#382450!important}
+html[data-theme] .page main>#evidence .grid,html[data-theme] .page main>#evidence .grid>div{border-color:#6d517c75!important}
+html[data-theme] .page main>#evidence .sky-meter{background:#75578954}
+html[data-theme] .page main>#evidence :is(.sky-meter i,.sky-steps i){background:#60427e!important}
+html[data-theme] .page main>#evidence .sky-result-notes{background:transparent;color:#332244;border-color:#6d517c75}
+html[data-theme] .page main>#evidence .sky-result-notes summary,html[data-theme] .page main>#evidence .sky-result-notes p{color:#332244!important}
+html[data-theme] .page main>#evidence .sky-result-notes summary:focus-visible{outline:2px solid #432659;outline-offset:4px}
+html[data-theme] .page main>#evidence .foot-note{background:transparent!important;color:#332244!important;border-color:#705384}
