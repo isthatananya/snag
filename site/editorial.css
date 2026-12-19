@@ -133,3 +133,34 @@ html[data-theme] .nav .nav-cta:hover{text-decoration:underline;text-underline-of
 html[data-theme] .nav .nav-actions :focus-visible{outline:2px solid #ddbcfa;outline-offset:2px}
 @media(max-width:760px){html[data-theme] .nav .theme-toggle{display:inline-flex!important;align-items:center;gap:6px;font-size:.72rem}html[data-theme] .nav .nav-cta{font-size:.76rem}html[data-theme] .page #replay-panel .rc-foot :is(button,a,.MuiButton-root){padding:0 4px!important}.rc-foot>div{gap:8px}}
 @media(prefers-reduced-motion:reduce){html[data-theme] .page #replay-panel #rx-play-icon{transition:none}}
+
+/* One architecture scene, not a diagram and a separate section underneath. */
+html[data-theme] .page main>:is(#replay-panel,#tool,#build,#evidence,#rules,#limits,#install,#project,.statement){padding-block:clamp(46px,5.4vw,85px)!important}
+html[data-theme] .page main :is(#tool,#build,#evidence,#rules,#limits,#install,#project) .reveal{opacity:1!important;transform:none!important}
+html[data-theme] .page main>#build :is(.pf-workbench,.pf-stage-panels article){animation:none!important}
+html[data-theme] .page main>#build .pf-inner{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);column-gap:clamp(24px,4vw,56px);align-items:start}
+html[data-theme] .page main>#build .pf-inner>:is(.pf-kicker,h2,.pf-summary){grid-column:1/-1}
+html[data-theme] .page main>#build h2{font-size:clamp(3rem,5.4vw,6.15rem)!important;margin-top:12px}
+html[data-theme] .page main>#build .ob-figure{grid-column:1;display:block;margin:34px 0 0;min-height:0;padding-top:12px;border-top:1px solid #a182ba70;isolation:auto}
+html[data-theme] .page main>#build .ob-figure figcaption{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px;max-width:none}
+html[data-theme] .page main>#build .ob-figure figcaption>span:first-child{display:none}
+html[data-theme] .page main>#build .ob-figure strong{font:660 1.1rem/1.35 "Manrope Variable",system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+html[data-theme] .page main>#build .ob-figure figcaption .ob-hint{grid-column:1/-1;font:500 .83rem/1.55 "Manrope Variable",system-ui,sans-serif;color:#c9bbd5;letter-spacing:0;text-transform:none}
+html[data-theme] .page main>#build .ob-drawing{height:clamp(194px,20vw,304px);background:radial-gradient(ellipse at 54% 56%,#57388368,transparent 64%)}
+html[data-theme] .page main>#build .ob-node-controls{inset:auto 0 0;height:clamp(194px,20vw,304px)}
+html[data-theme] .page main>#build .ob-node-controls button{min-width:64px;min-height:50px;padding:0 3px 9px;transform:translate(-50%,-11px)!important;border:0!important;border-radius:0!important;outline:0!important;color:#e4d8ef!important;white-space:nowrap;gap:4px}
+html[data-theme] .page main>#build .ob-node-controls button span{width:21px;height:21px;margin:0;border:1px solid #c3a0ed;background:#181020;font-size:.59rem}
+html[data-theme] .page main>#build .ob-node-controls button[aria-selected=true]{color:white!important;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#c9a0f7}
+html[data-theme] .page main>#build .ob-node-controls button[aria-selected=true] span{border-color:#f3e2ff;background:#e7cdff;color:#241133!important;box-shadow:0 0 18px #c298fdb0}
+html[data-theme] .page main>#build .ob-node-controls button:hover span{box-shadow:0 0 14px #c298fd86}
+html[data-theme] .page main>#build .ob-node-controls button:focus-visible span{outline:2px solid white;outline-offset:3px}
+html[data-theme] .page main>#build .pf-workbench{grid-column:2;min-width:0;margin:34px 0 0;border-bottom:0;padding:0}
+html[data-theme] .page main>#build .pf-stage-panels{min-height:0;padding:0}
+html[data-theme] .page main>#build .pf-stage-panels article{padding:14px 0 0!important;min-height:0!important}
+html[data-theme] .page main>#build .pf-stage-panels article pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:740px){
+ html[data-theme] .page main>#build .pf-inner{display:block}
+ html[data-theme] .page main>#build .pf-workbench{margin:8px 0 0}
+ html[data-theme] .page main>#build .ob-figure{margin:25px 0 0}
+ html[data-theme] .page main>#build .ob-node-controls button{min-width:56px;font-size:.65rem}
+}
