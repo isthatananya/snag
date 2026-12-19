@@ -1,0 +1,62 @@
+/* Match the atlas and editorial copy on a shared two-column grid. */
+html[data-theme] .page #top #world{padding:0 0 clamp(34px,4.3vw,65px)!important}
+html[data-theme] .page #top .portfolio-stage.case-layout{
+  width:100%;box-sizing:border-box;max-width:1390px;min-height:0;margin-inline:auto;
+  grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);grid-template-rows:auto auto;
+  grid-template-areas:"intro atlas" "scope key";align-items:start;
+  gap:clamp(20px,2.4vw,33px) clamp(36px,5.6vw,82px);
+  padding:clamp(24px,4vw,58px) clamp(16px,4.75vw,68px) 0;
+}
+html[data-theme] .page #top .portfolio-intro{
+  grid-area:intro;min-width:0;padding:0;container-type:inline-size;
+}
+html[data-theme] .page #top #hook{
+  font-size:clamp(2.55rem,7vw,7rem)!important;
+  font-size:clamp(2.55rem,17.5cqi,7rem)!important;
+  line-height:.94;letter-spacing:-.055em;max-width:none;margin:0;white-space:nowrap;
+}
+html[data-theme] .page #top .portfolio-intro>p:not(.pf-kicker):not([hidden]){
+  max-width:38ch;margin:clamp(18px,2.05vw,29px) 0 clamp(16px,1.85vw,25px);
+}
+html[data-theme] .page #top .portfolio-intro>.pf-kicker{margin:0 0 17px;font-size:.75rem;line-height:1.45}
+html[data-theme] .page #top .case-graph{
+  grid-area:atlas;display:grid;grid-template-rows:auto minmax(0,1fr);
+  align-self:stretch;min-height:0;overflow:visible;
+}
+html[data-theme] .page #top .case-graph::before{inset:14% 0 0}
+html[data-theme] .page #top .case-graph-label{
+  position:static;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin:0;
+  font-size:.75rem;line-height:1.45;
+}
+html[data-theme] .page #top .case-graph-label strong{font-size:inherit}
+html[data-theme] .page #top .atlas-plot{
+  position:relative;overflow:hidden;isolation:isolate;
+  min-height:clamp(280px,28.5vw,446px);margin-top:4px;
+}
+html[data-theme] .page #top .atlas-plot #sphere{
+  inset:0!important;translate:none!important;transform:none!important;
+  width:100%!important;height:100%!important;object-fit:contain;
+}
+html[data-theme] .page #top :is(.snag-scope,.snag-atlas-caption){
+  min-width:0;width:auto;position:static;inset:auto;margin:0;align-self:start;
+  border-top:1px solid #876a9c61;padding:12px 0 0;
+}
+html[data-theme] .page #top .snag-scope{
+  grid-area:scope;display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 0;
+  color:#c1b2d1;font:500 .75rem/1.4 "Manrope Variable",system-ui,sans-serif;
+}
+html[data-theme] .page #top .snag-atlas-caption{grid-area:key;column-gap:12px;row-gap:6px}
+html[data-theme] .page #top .snag-atlas-caption .case-graph-key{font-size:.75rem}
+@media(max-width:800px){
+  html[data-theme] .page #top .portfolio-stage.case-layout{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+    grid-template-areas:"intro" "scope" "atlas" "key";row-gap:19px;
+  }
+  html[data-theme] .page #top #hook{font-size:clamp(2.55rem,12.5cqi,5.6rem)!important}
+  html[data-theme] .page #top .case-graph{margin-top:10px}
+  html[data-theme] .page #top .atlas-plot{min-height:clamp(235px,76vw,365px)}
+  html[data-theme] .page #top .snag-atlas-caption{margin-top:-12px}
+}
+@media(max-width:350px){
+  html[data-theme] .page #top #hook{font-size:clamp(2rem,12.2cqi,3rem)!important}
+}

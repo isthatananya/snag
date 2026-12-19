@@ -231,7 +231,8 @@
 <link rel="stylesheet" href="flight-recorder.css"><link rel="stylesheet" href="wrong-turn.css"><link rel="stylesheet" href="cosmos.css"><link rel="stylesheet" href="casefile.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="portfolio.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="sky.css">
 <link rel="stylesheet" href="replay-chapter.css">
 <link rel="stylesheet" href="observatory-ui.css">
-<link rel="stylesheet" href="editorial.css"></head>
+<link rel="stylesheet" href="editorial.css">
+<link rel="stylesheet" href="hero-alignment.css"></head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas><div class="portfolio-sky" aria-hidden="true"><canvas id="star-motion"></canvas></div>
 <div class="page">
@@ -247,20 +248,22 @@
 <div id="cinema-scene" data-shot="idle">
 <div class="portfolio-stage case-layout">  <div class="portfolio-intro">
    <p class="pf-kicker">SNAG &nbsp; / &nbsp; A FIELD GUIDE TO FAILED RUNS</p>
-   <h1 id="hook">Find where<br>the run <span>went wrong.</span></h1>
+   <h1 id="hook">Find where<br>the run<br><span>went wrong.</span></h1>
    <p>A check-engine light for coding agents, backed by the paths real agents took and what happened next.</p>
    <div class="pf-actions"><a id="cinema-enter" class="pf-primary" href="#replay-panel">Replay a real run</a><a href="#tool">Check your own log</a></div>
    <p id="portfolio-now" aria-hidden="true" hidden></p>
-   <p class="snag-scope"><span><strong>28,165</strong> runs</span><span><strong>620</strong> tasks</span><span>Logs stay on device</span></p>
   </div>
+   <p class="snag-scope"><span><strong>28,165</strong> runs</span><span><strong>620</strong> tasks</span><span>Logs stay on device</span></p>
    <div class="case-graph" aria-label="Original state atlas with the selected run highlighted">
-    <canvas id="sphere" aria-hidden="true"></canvas>
+    <header class="case-graph-label"><strong>STATE ATLAS</strong><span>Drag to rotate</span></header>
+    <div class="atlas-plot">
+     <canvas id="sphere" aria-hidden="true"></canvas>
     <div id="cinema-labels" aria-hidden="true"><span id="cinema-pin" hidden></span><span id="cinema-win" hidden></span><span id="cinema-loss" hidden></span></div>
     <div class="cinema-matte" aria-hidden="true"></div>
-    <header class="case-graph-label"><strong>STATE ATLAS</strong><span>Drag to rotate</span></header>
+    </div>
+   </div>
     <div class="snag-atlas-caption"><div class="case-graph-key"><span><i></i> Selected run</span><span><i></i> First warning</span><span id="branch-key" hidden><i></i> Successful edit path</span></div>
     <div class="atlas-meta"><span><b id="world-states">152</b> states</span><span><b id="world-moves">320</b> moves</span><span class="atlas-dead"><b id="world-dead">3</b> dead states</span></div></div>
-   </div>
   </div>
  </div></section></section>
 
