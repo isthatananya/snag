@@ -21,8 +21,3 @@
   document.querySelectorAll('.pf-chapter,.portfolio-stage').forEach(x=>fade.observe(x));
  }
 })();
-(() => {
- const wrap=document.getElementById('cinema-narration'), label=document.getElementById('portfolio-now'), title=document.getElementById('cinema-title');
- const sync=()=>{label.hidden=wrap.hidden;if(!wrap.hidden)label.textContent=title.textContent;};
- new MutationObserver(sync).observe(wrap,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
-})();

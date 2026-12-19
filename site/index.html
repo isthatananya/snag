@@ -228,7 +228,8 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 <link rel="stylesheet" href="revamp.css">
-<link rel="stylesheet" href="flight-recorder.css"><link rel="stylesheet" href="wrong-turn.css"><link rel="stylesheet" href="cosmos.css"><link rel="stylesheet" href="casefile.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="portfolio.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="sky.css"></head>
+<link rel="stylesheet" href="flight-recorder.css"><link rel="stylesheet" href="wrong-turn.css"><link rel="stylesheet" href="cosmos.css"><link rel="stylesheet" href="casefile.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="portfolio.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="sky.css">
+<link rel="stylesheet" href="replay-chapter.css"></head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas><div class="portfolio-sky" aria-hidden="true"><canvas id="star-motion"></canvas></div>
 <div class="page">
@@ -246,7 +247,7 @@
    <p class="pf-kicker">Snag / Project case study</p>
    <h1 id="hook">Find where<br>the run <span>went wrong.</span></h1>
    <p>A check-engine light for coding agents, backed by the paths real agents took and what happened next.</p>
-   <div class="pf-actions"><a id="cinema-enter" class="pf-primary" href="#world">Watch a real run</a><a href="#tool">Check your own log</a></div>
+   <div class="pf-actions"><a id="cinema-enter" class="pf-primary" href="#replay-panel">Replay a real run</a><a href="#tool">Check your own log</a></div>
    <p id="portfolio-now" aria-hidden="true" hidden></p>
    <dl class="pf-scope"><div><dt>28,165</dt><dd>agent runs</dd></div><div><dt>620</dt><dd>coding tasks</dd></div><div><dt>Local</dt><dd>log analysis</dd></div></dl>
   </div>
@@ -259,47 +260,29 @@
     <div class="atlas-meta"><span><b id="world-states">152</b> states</span><span><b id="world-moves">320</b> moves</span><span class="atlas-dead"><b id="world-dead">3</b> dead states</span></div>
    </div>
   </div>
-  <header class="chapter-head" id="replay-panel"><p class="story-kicker">Interactive case file</p><h2 id="chapter-run">Replay the wrong turn.</h2><p>Start with the warning. Rewind to the split and compare what other agents tried.</p></header>
-  <div class="cinema-bar">
- <button id="cinema-toggle" type="button" aria-controls="cinema-scene"><span class="cinema-play" aria-hidden="true"></span><span id="cinema-button-label">Watch the investigation</span></button>
- <div class="cinema-chapters" aria-hidden="true"><span>Read</span><span>Reject</span><span>Compare</span><span>Finish</span></div>
- <span class="cinema-time" aria-hidden="true">00:14</span>
- </div>
- <div class="portfolio-replay">
-   <div class="chapter-evidence">
-    <div id="cinema-narration" class="cinema-narration" aria-live="polite" aria-atomic="true" hidden><p class="cinema-slate" id="cinema-slate"></p><strong id="cinema-title"></strong><p id="cinema-copy"></p></div>
-    <div class="chapter-jumps" aria-label="Key moments">
-       <button type="button" data-beat="3"><span>03</span> Read the file</button>
-       <button type="button" data-beat="4" aria-current="step"><span>04</span> Edit rejected</button>
-       <button type="button" data-beat="20"><span>20</span> Run ends</button>
-    </div>
-    <article class="hero-demo rx-event" id="rx-event" data-phase="warning" aria-labelledby="rx-action">
-      <p class="rx-eyebrow" id="rx-moment">Step 04 · First warning</p>
-      <h3 id="rx-action">Edit rejected</h3>
-      <div class="rx-score"><strong id="rx-count">0 / 10</strong><span>other runs that reached<br>this state solved the task</span></div>
-      <p class="rx-context" id="rx-context">The edit introduced a syntax error. The agent kept going for 16 more steps.</p>
-      <div class="rx-legacy" hidden><span id="hero-red-k"></span><span id="hero-red-n"></span><span id="hero-win"></span><span id="hero-after"></span></div>
-    </article>
-    <div class="chapter-actions"><button id="chapter-compare" type="button" aria-pressed="false" aria-controls="branch-details">Compare the two paths</button><a id="hero-sample" class="chapter-full" href="#tool">Open the full trace</a></div>
-    <dl id="branch-details" class="branch-details" hidden>
-     <div><dt><span></span>Edit that went through</dt><dd id="branch-win">81% · 36 runs</dd></div>
-     <div><dt><span></span>Edit that was rejected</dt><dd id="branch-loss">0% · 7 runs</dd></div>
-    </dl>
-   </div>
+ </div></section></section>
+
+<section class="run-chapter" id="replay-panel" aria-labelledby="chapter-run">
+ <header class="rc-mast"><span><i aria-hidden="true"></i> Snag Field Notes</span><span>Case study <b>001</b></span></header>
+ <div class="rc-intro"><div><p class="rc-label">Execution replay</p><h2 id="chapter-run">Sixteen steps <em>too late.</em></h2></div><p>A coding agent hit a syntax error at step four. It kept working until step twenty. Follow the run to see what the warning meant.</p></div>
+ <div class="rc-console">
+  <div class="rc-fileline"><span class="rc-file"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor"><path d="M2 1.5h7l4 4v11H2z M9 1.5v4h4 M4 10h2l1-2 1.4 4 1.1-2H11"/></svg>pip-install-privates</span><span>Held-out SWE-agent run</span></div>
+  <div class="rc-panels">
+   <article id="rx-event" data-phase="warning" class="rc-event" aria-labelledby="rx-action">
+    <p class="rc-label" id="rx-moment">Step 04 · First warning</p><h3 id="rx-action">Edit rejected</h3>
+    <p id="rx-context">The edit introduced a syntax error. The agent kept going for 16 more steps.</p>
+    <div class="rx-score rc-evidence"><strong id="rx-count">0 / 10</strong><span>other runs that reached this state solved the task.</span></div>
+    <div hidden><span id="hero-red-k"></span><span id="hero-red-n"></span><span id="hero-win"></span><span id="hero-after"></span></div>
+   </article>
+   <figure class="rc-figure"><figcaption><span class="rc-label">Outcome trace</span><span class="rc-legend">Selected step</span></figcaption><p>Share of matching runs that solved the task</p>
+    <div class="rc-chart"><div class="rc-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div><div class="rc-plot"><svg id="rc-trace" viewBox="0 -4 570 64" preserveAspectRatio="none" aria-hidden="true"><path class="rc-grids" d="M0 -1H570 M0 25.5H570 M0 52H570"/><path id="rx-line" fill="none"/><path id="rx-cursor" d="M90 1V58"/><circle id="rx-point" cx="90" cy="52" r="2.5"/></svg></div></div>
+    <div class="rc-axis-x" aria-hidden="true"><span>01</span><span>10</span><span>20</span></div><p class="rc-note">Gaps indicate too few matching runs to plot a rate.</p>
+   </figure>
   </div>
-  <div class="rx-timeline">
-   <div class="rx-controls"><button id="rx-play" type="button" aria-label="Play replay"><span id="rx-play-icon" aria-hidden="true">▶</span><span id="rx-play-label">Play</span></button><div class="rx-file"><b>pip-install-privates</b><span>Real SWE-agent run</span></div><button id="rx-jump" type="button">Jump to warning</button></div>
-   <div class="rx-scrub"><label class="rx-sr" for="rx-range">Replay step</label><input type="range" id="rx-range" min="1" max="20" value="4" aria-valuetext="Step 4 of 20: Edit rejected"><svg id="rx-plot" viewBox="0 0 570 65" preserveAspectRatio="none" aria-hidden="true"><path class="rx-base" d="M0 16H570M0 34H570M0 52H570"/><path id="rx-line" pathLength="1" d="M0 16.6 L30 16.6 L60 16.3 L90 52 L120 17 L150 21.7 L180 21.7 L210 29.5 L240 42 L270 52 L300 42 L330 21.7 L360 19.3 M420 29.5 L450 28.7 L480 28.7 L510 28.7 M570 14.3"/><path id="rx-cursor" d="M90 1V58"/><circle id="rx-point" cx="90" cy="52" r="4.5"/><circle class="rx-warning-dot" cx="90" cy="52" r="4"/></svg><div class="rx-tick"><span>01</span><span>04</span><span>20</span></div></div>
-   <div class="rx-counter" id="rx-counter" aria-hidden="true">04<span> / 20</span></div><p class="rx-sr" id="rx-announcer" aria-live="polite"></p>
-  </div>
+  <div class="rc-transport"><button class="rc-play" id="rx-play" type="button" aria-label="Play replay"><span id="rx-play-icon" aria-hidden="true">▶</span><span id="rx-play-label">Play</span></button><div class="rc-rail"><label for="rx-range" class="rx-sr">Replay step</label><input type="range" min="1" max="20" value="4" id="rx-range" aria-valuetext="Step 4 of 20: Edit rejected"></div><div id="rx-counter" class="rc-counter" aria-hidden="true">04<span> / 20</span></div><p class="rx-sr" id="rx-announcer" aria-live="polite"></p></div>
  </div>
- </section>
-</section>
-<section class="story-fork pf-chapter" id="how" aria-labelledby="how-h">
- <div class="story-fork-inner">
-  <div><p class="story-kicker">Same task. Different outcome.</p><h2 id="how-h">What did the winners do differently?</h2><p>After reading the same file, some agents made an edit that went through. Others hit a syntax error. Snag compares runs from the same state so you can see where their outcomes diverged.</p></div>
-  <dl class="fork-data"><div class="fork-win"><dt><span>Edit went through</span><small>36 runs took this move</small></dt><dd>81<sup>%</sup></dd></div><div class="fork-loss"><dt><span>Edit was rejected</span><small>7 runs took this move</small></dt><dd>0<sup>%</sup></dd></div><div class="fork-caption">Share that solved this task after each move, from the same state at step 3.</div></dl>
- </div>
+ <div class="rc-foot"><button type="button" id="rx-jump">Jump to first warning</button><div><button id="chapter-compare" type="button" aria-expanded="false" aria-controls="branch-details">Compare paths</button><a id="hero-sample" href="#tool">Open full trace <span aria-hidden="true">↗</span></a></div></div>
+ <div id="branch-details" hidden class="rc-comparison"><header><p class="rc-label">Step 03 / Branch comparison</p><h3>Same file. Two next moves.</h3><p>After reading the file, other runs split on their next edit. These outcomes compare the two moves, not every run that reached step four.</p></header><dl><div><dt>Edit accepted</dt><dd id="branch-win">81% solved · 36 runs</dd></div><div><dt>Edit rejected</dt><dd id="branch-loss">0% solved · 7 runs</dd></div></dl></div>
 </section>
 <div class="ft-strip rx-proof" hidden><span><b id="proof-runs">28,165</b> real runs</span><span><b id="proof-tasks">620</b> tasks</span><span><b id="proof-turn">51.4%</b> of failed runs took the wrong turn, on tasks where one was found</span><a href="explore.html">Explore tasks</a></div>
 <div class="world-detail ft-replay" id="replay" hidden aria-hidden="true">
@@ -562,7 +545,7 @@ python -m pytest"></textarea>
 <script src="parse.js"></script>
 <script src="wrong-turn.js"></script>
 <script src="casefile.js"></script>
-<script src="motion.js"></script>
+
 <script src="portfolio.js"></script>
 <script src="sky.js"></script>
 <script>

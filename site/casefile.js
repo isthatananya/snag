@@ -1,35 +1,14 @@
 (() => {
- const steps = Array.from(document.querySelectorAll('[data-beat]')), slider = document.getElementById('rx-range');
- function sync() {
-  for (const b of steps) {
-   if (b.dataset.beat === slider.value) b.setAttribute('aria-current', 'step');
-   else b.removeAttribute('aria-current');
-  }
- }
- for (const b of steps) b.addEventListener('click', () => {
-  slider.value = b.dataset.beat;
-  slider.dispatchEvent(new Event('input', { bubbles: true }));
-  sync();
- });
- slider.addEventListener('input',sync);
- new MutationObserver(sync).observe(slider, { attributes:true, attributeFilter:['aria-valuetext'] });
- if (window.IntersectionObserver && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const chapter=document.querySelector('.story-fork');
-  const watcher=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){chapter.classList.add('is-revealed');watcher.disconnect();}},{threshold:.26});
-  watcher.observe(chapter);
- }
-})();
-(() => {
  const compare=document.getElementById('chapter-compare'), details=document.getElementById('branch-details'),
        key=document.getElementById('branch-key'), range=document.getElementById('rx-range');
  const renderOriginal=window.checkAgentReplayOverlay;
  let data, draw, visible=false;
  function show(value) {
   visible=value;
-  compare.setAttribute('aria-pressed',String(value));
-  compare.textContent=value?'Return to the replay':'Compare the two paths';
+  compare.setAttribute('aria-expanded',String(value));
+  compare.textContent=value?'Close comparison':'Compare paths';
   details.hidden=key.hidden=!value;
-  document.getElementById('rx-event').hidden=value;
+
   draw?.();
  }
  compare.addEventListener('click',()=>{
