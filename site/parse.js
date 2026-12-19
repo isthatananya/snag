@@ -104,7 +104,7 @@
         if (!b || typeof b !== "object") continue;
         if (b.type === "tool_use") {
           const name = b.name || "", inp = b.input || {};
-          if (name.startsWith("mcp__checkagent")) { checks++; checkRows.push({ at: order.length - 1, label: `check agent: ${name.split("__").pop().replace(/_/g, " ")}` }); continue; }
+          if (name.startsWith("mcp__checkagent")) { checks++; checkRows.push({ at: order.length - 1, label: `Snag: ${name.split("__").pop().replace(/_/g, " ")}` }); continue; }
           let action = "", label = name;
           if (["Grep", "Glob", "LS"].includes(name)) { action = "search"; label = `Search: ${short(labelCommand(inp.pattern || inp.path || ""), 36)}`; }
           else if (["Read", "NotebookRead"].includes(name)) { action = "view"; label = `Read ${basename(inp.file_path || inp.notebook_path)}`; known.add(String(inp.file_path || "").replace(/\\/g, "/")); }

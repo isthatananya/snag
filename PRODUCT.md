@@ -26,7 +26,7 @@ The light is a count, not a model's opinion: 28,165 real SWE-agent runs on 620 t
 - All numbers on the page come from `site/data/*.json` exported from `results/`; none are hand-typed except those already in copy.
 
 ## Brand Commitments
-Name "Check Agent". Tagline "A check-engine light for AI agents." The check-engine-light symbol and the green/amber/red light semantics are the product's core metaphor.
+Name "Snag". Tagline "A check-engine light for AI agents." The document-and-pulse mark represents a check-engine light for run logs.
 
 ## Evidence on Hand
 Real: summary.json headlines (9.7% of steps after the point of no return; median doomed run crosses at step 5 and goes 13 more steps; early stop saves 9.74% of steps for 2.19% of wins lost), per-task graphs, three sample logs, saved Cypher queries. Absent and never to be fabricated: users, testimonials, logos, pricing, lift from the bench (bench was at ceiling, no lift).

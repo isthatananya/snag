@@ -23,7 +23,7 @@ If it takes several takes to get a rejected edit, say so in the post. Don't edit
 | 0:18 to 0:32 | Agent calls `check_me`. Show the JSON: `light`, `adv_vs_base` with CI, `best_next`, `rules_hit` with its fix hint, and `cypher`. | "It asks the graph where it is. The answer is a count with a confidence interval, plus the Cypher that produced it. No model makes this call." |
 | 0:32 to 0:46 | Agent re-reads the exact lines, makes one small edit, runs the tests. Right pane goes green. | "It follows what winning runs did from here: re-read, one small edit, run the tests." |
 | 0:46 to 0:55 | `python -m checkagent report <session.jsonl>` table. | "The same rules work as eval metrics for any batch of runs." |
-| 0:55 to 1:00 | Repo name and install line. | "Check Agent. Evals tell you if. This tells you where." |
+| 0:55 to 1:00 | Repo name and install line. | "Snag. Evals tell you if. This tells you where." |
 
 ## Captions to show
 - The held-out effect and CI for whichever rule fires, from `rules/RESULTS.md`. Only rules marked **passed**.

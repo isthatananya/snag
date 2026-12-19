@@ -1,8 +1,8 @@
-## Check Agent
+## Snag
 
 A check-engine light for coding agents.
 
-Evals tell you a coding agent failed. Check Agent tells you where.
+Evals tell you a coding agent failed. Snag tells you where.
 
 It merges 28,165 real SWE-agent runs on 620 tasks into one graph per task. Runs that reach the same state share a node, and every edge carries a success rate from real outcomes. The wrong turn is the step where winners and losers split with non-overlapping confidence intervals.
 
@@ -18,8 +18,10 @@ What it has not shown: that an agent using it solves more tasks. Two live benche
 
 ## Install (Claude Code)
 
+The Python module and CLI are still named `checkagent` so existing commands and integrations keep working.
+
 ```bash
-git clone https://github.com/isthatananya/check-agent && cd check-agent
+git clone https://github.com/isthatananya/snag && cd snag
 python -m pip install -r requirements.txt          # relate-db, mcp, numpy, scikit-learn, pyarrow, pytest
 python -m checkagent install claude-code           # adds the PostToolUse hook
 ```
@@ -140,11 +142,11 @@ We report one surprise as found: in this data, reproducing the bug before editin
 | bench | tasks x seeds | | resolved | mean steps | mean input tokens | mean time |
 |---|---|---|---|---|---|---|
 | v1 ([results/lift.json](results/lift.json)) | 12 x 1 | without | 12 / 12 | 5.2 | | 11 s |
-| | | with Check Agent | 10 / 11 | 6.1 | | 29 s |
+| | | with Snag | 10 / 11 | 6.1 | | 29 s |
 | v2 ([results/lift_v2.json](results/lift_v2.json)) | 15 x 3 | without | 45 / 45 | 5.8 [5.3, 6.3] | 126k [116k, 137k] | 16.2 s [14.4, 18.3] |
-| | | with Check Agent | 45 / 45 | 6.4 [5.8, 7.0] | 203k [193k, 214k] | 22.4 s [20.8, 24.2] |
+| | | with Snag | 45 / 45 | 6.4 [5.8, 7.0] | 203k [193k, 214k] | 22.4 s [20.8, 24.2] |
 
-**No lift measured.** Claude Haiku (`claude-haiku-5-5`, Claude Code headless, 40 max turns) solved every v2 task in both arms, so the resolve-rate difference is 0 [0, 0] and the bench cannot show a lift either way. Check Agent cost something: +0.6 steps per run [+0.1, +1.2], and about 61% more input tokens, mostly the MCP tool definitions plus 1.4 `check_me` calls per run. v2 has 15 tasks: 5 loop traps (misleading errors, a flaky test, easy mis-edits, an import cycle) and 10 multi-file bugs. Each task was validated (the hidden test fails on the bug and passes on a reference fix); task difficulty was calibrated only on unscored pilot runs without Check Agent ([results/lift_v2_pilot.jsonl](results/lift_v2_pilot.jsonl)). Paired by task and seed; CIs are a cluster bootstrap over tasks. A bench hard enough to leave room for a lift (SWE-bench Verified in containers) is on the [roadmap](ROADMAP.md).
+**No lift measured.** Claude Haiku (`claude-haiku-5-5`, Claude Code headless, 40 max turns) solved every v2 task in both arms, so the resolve-rate difference is 0 [0, 0] and the bench cannot show a lift either way. Snag cost something: +0.6 steps per run [+0.1, +1.2], and about 61% more input tokens, mostly the MCP tool definitions plus 1.4 `check_me` calls per run. v2 has 15 tasks: 5 loop traps (misleading errors, a flaky test, easy mis-edits, an import cycle) and 10 multi-file bugs. Each task was validated (the hidden test fails on the bug and passes on a reference fix); task difficulty was calibrated only on unscored pilot runs without Snag ([results/lift_v2_pilot.jsonl](results/lift_v2_pilot.jsonl)). Paired by task and seed; CIs are a cluster bootstrap over tasks. A bench hard enough to leave room for a lift (SWE-bench Verified in containers) is on the [roadmap](ROADMAP.md).
 
 ## How the graphs are stored
 

@@ -1,1 +1,1 @@
-"""Process reward from the Check Agent graphs. See docs/rl.md."""
+"""Process reward from the Snag graphs. See docs/rl.md."""

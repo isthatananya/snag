@@ -1,4 +1,4 @@
-# Check Agent over MCP
+# Snag over MCP
 
 Two routes. Both are read-only and need no server or account.
 

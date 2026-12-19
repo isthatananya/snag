@@ -145,7 +145,7 @@ def check_thresholds(summary: dict, specs: list[str]) -> list[str]:
 
 
 def to_md(runs: list[dict], s: dict, crossed: list[str]) -> str:
-    L = ["# Check Agent report", "",
+    L = ["# Snag report", "",
          f"{s['runs']} runs, {s['steps']} steps. Final lights: " +
          ", ".join(f"{v} {k}" for k, v in s["final_lights"].items() if v) + ".",
          f"{s['runs_went_red']} runs passed a point of no return. "

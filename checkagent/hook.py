@@ -89,7 +89,7 @@ def main(argv=None, watchdog: bool = False) -> int:
         return 0
     f.write_text(mark, encoding="utf-8")
     out = {"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                  "additionalContext": "check agent:\n" + compact_check(v)}}
+                                  "additionalContext": "Snag:\n" + compact_check(v)}}
     print(json.dumps(out))
     return 0
 

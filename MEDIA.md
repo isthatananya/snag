@@ -92,7 +92,7 @@ Sources: step 4 and 16 more steps are the sample run on the site (ByteInternet/p
 
 ## Do not say
 
-- That agents solve more tasks with Check Agent. Two live benches measured no lift (`results/lift.json`, `results/lift_v2.json`); the SWE-bench comparison is incomplete (`results/lift_swebench.json`).
+- That agents solve more tasks with Snag. Two live benches measured no lift (`results/lift.json`, `results/lift_v2.json`); the SWE-bench comparison is incomplete (`results/lift_swebench.json`).
 - That the RL env trains a better agent. The GRPO smoke test only shows the loop runs: 0 of 36 episodes passed (`results/rl_smoke.json`).
 - A rounded compute-savings headline. Quote early-stop rows as they are: stopping runs at their point of no return loses 2.2% of wins (site evidence strip, `site/data/summary.json` early_stop); the strictest row that loses at most 2% of wins saves 6.1% of steps and loses 1.3% (`results/headlines.json`).
 - That the MCP route is cheap. It adds 57.3% input tokens on bench v2; the hook is the cheap route.

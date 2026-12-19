@@ -1,4 +1,4 @@
-"""Check Agent MCP server: three read-only tools over stdio.
+"""Snag MCP server: three read-only tools over stdio.
 
     python -m checkagent mcp            (what `checkagent install claude-code` registers)
 

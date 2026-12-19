@@ -1,6 +1,6 @@
 # Add your agent
 
-Check Agent reads every agent through one schema, `Step` (`base.py`). An adapter turns one log file into a list of `Step`s. Nothing else in the code knows which agent wrote the log.
+Snag reads every agent through one schema, `Step` (`base.py`). An adapter turns one log file into a list of `Step`s. Nothing else in the code knows which agent wrote the log.
 
 ```python
 Step(action="edit", target="src/utils.py", error=True, raw="Edit {...}", tokens=120, error_sig="3f2a9c01de")

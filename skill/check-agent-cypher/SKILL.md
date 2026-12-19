@@ -1,9 +1,9 @@
 ---
 name: check-agent-cypher
-description: Check-engine light for coding agents, zero-code route (relate serve --mcp, raw Cypher). Before your first source edit, after any step that errors, and before you finish, ask the Check Agent atlas (MCP server "checkagent", tool read_cypher) how runs in your state fared and what winners did next.
+description: Check-engine light for coding agents, zero-code route (relate serve --mcp, raw Cypher). Before your first source edit, after any step that errors, and before you finish, ask the Snag atlas (MCP server "checkagent", tool read_cypher) how runs in your state fared and what winners did next.
 ---
 
-# Check Agent
+# Snag
 
 The `checkagent` MCP server is a read-only graph of 22,827 real SWE-agent runs on 496 tasks.
 It knows which agent states lead to resolved bugs and which lead nowhere, measured within each task.

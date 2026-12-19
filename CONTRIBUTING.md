@@ -1,6 +1,6 @@
 # Contributing
 
-Check Agent has one rule for every number it shows: it is a count from real runs, with a 95% CI, and no model decides it. Contributions keep that rule.
+Snag has one rule for every number it shows: it is a count from real runs, with a 95% CI, and no model decides it. Contributions keep that rule.
 
 ## Setup
 

@@ -50,7 +50,7 @@ def main() -> None:
     if lift.exists():
         L = json.loads(lift.read_text(encoding="utf-8"))
         w, wo = L["conditions"]["with"], L["conditions"]["without"]
-        print(f"Lift bench: {w['resolved']}/{w['runs']} with Check Agent, {wo['resolved']}/{wo['runs']} without "
+        print(f"Lift bench: {w['resolved']}/{w['runs']} with Snag, {wo['resolved']}/{wo['runs']} without "
               f"(ceiling; no lift measurable).")
 
     for acts in (["search", "view", "edit!"], ["search", "view", "create", "run_repro!", "edit", "run_repro"]):

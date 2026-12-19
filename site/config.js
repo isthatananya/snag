@@ -1,7 +1,7 @@
 // Launch copy is enabled. Source links use REPO_URL.
 window.CA_CONFIG = {
   LAUNCHED: true,
-  REPO_URL: "https://github.com/isthatananya/check-agent",
+  REPO_URL: "https://github.com/isthatananya/snag",
 };
 (function () {
   const C = window.CA_CONFIG;
