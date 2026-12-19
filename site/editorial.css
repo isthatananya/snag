@@ -71,3 +71,16 @@ html[data-theme] .page main>#evidence .grid>div:first-child{padding-left:0!impor
  html[data-theme] .page main>#evidence .grid{grid-template-columns:1fr!important}
  html[data-theme] .page main>#evidence .grid>div{padding-inline:0!important}
 }
+html[data-theme] .page #build .pf-stage-list[hidden]{display:none!important}
+html[data-theme] .page #build .pf-workbench{display:block!important}
+html[data-theme] .page #build .pf-stage-panels article{min-height:0!important;padding:clamp(18px,3vw,36px) 0!important}
+html[data-theme] .page #build .pf-stage-panels article pre{max-width:60ch}
+html[data-theme] .page #build .ob-drawing{pointer-events:none}
+.ob-node-controls{position:absolute;inset:0 0 0 42%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;padding:0 2% 22px;gap:8px;z-index:2;pointer-events:none}
+.ob-node-controls button{pointer-events:auto;align-self:end;min-height:46px;background:#110a19e8;color:#e5cef9;border:1px solid #9a72c599;border-radius:8px;padding:7px;text-align:center;cursor:pointer;font:650 .84rem/1.2 "Manrope Variable",system-ui,sans-serif}
+.ob-node-controls button span{display:block;color:#cfacf3;font:.67rem/1.15 var(--ft-code,monospace);margin-bottom:4px}
+.ob-node-controls button[aria-selected=true]{background:#e0c7ff;color:#1f102e;border-color:#f2e5ff;box-shadow:0 0 27px #bb87ff5c}
+.ob-node-controls button[aria-selected=true] span{color:#4e3367}
+.ob-node-controls button:hover{border-color:#ebd0ff}.ob-node-controls button:focus-visible{outline:2px solid #f5defe;outline-offset:4px}
+@media(min-width:741px){.ob-node-controls button:first-child{transform:translateY(-44px)}.ob-node-controls button:nth-child(2){transform:translateY(-73px)}.ob-node-controls button:last-child{transform:translateY(-92px)}}
+@media(max-width:740px){.ob-node-controls{inset:auto 0 13px;padding:0;gap:6px}}
