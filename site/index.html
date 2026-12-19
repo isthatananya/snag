@@ -229,7 +229,8 @@
 </style>
 <link rel="stylesheet" href="revamp.css">
 <link rel="stylesheet" href="flight-recorder.css"><link rel="stylesheet" href="wrong-turn.css"><link rel="stylesheet" href="cosmos.css"><link rel="stylesheet" href="casefile.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="portfolio.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="sky.css">
-<link rel="stylesheet" href="replay-chapter.css"></head>
+<link rel="stylesheet" href="replay-chapter.css">
+<link rel="stylesheet" href="observatory-ui.css"></head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas><div class="portfolio-sky" aria-hidden="true"><canvas id="star-motion"></canvas></div>
 <div class="page">
@@ -335,12 +336,12 @@
   <div class="tool-intro"><p class="section-index">Log checker</p>
   <h2 id="tool-h">Start with a real log.</h2>
   <p class="sub">Pick a sample or check your own Claude Code or SWE-agent log. Nothing is uploaded.</p></div>
-  <div class="samples" id="samples">
+  <div class="ob-inputs"><div class="ob-input-card"><p class="ob-micro">01 / Load an example</p><div class="samples" id="samples">
     <button type="button" data-s="samples/swe_failed.traj" data-n="SWE-agent run that failed, held-out task">Failed SWE-agent run</button>
     <button type="button" data-s="samples/swe_winner.traj" data-n="SWE-agent run that won, same task">Successful SWE-agent run</button>
     <button type="button" data-s="samples/claude_code_amber.jsonl" data-n="Claude Code session from our bench">Claude Code session with a warning</button>
   </div>
-  <label class="drop" id="drop" for="file">
+  </div><div class="ob-input-card"><p class="ob-micro">02 / Inspect your own</p><label class="drop" id="drop" for="file">
     <p class="t">drop a .jsonl or .traj here</p>
     <p class="h">claude code keeps sessions in ~/.claude/projects/</p>
     <span class="pill" id="drop-go">choose a file</span>
@@ -354,7 +355,7 @@ edit 12:14
 python -m pytest"></textarea>
     <button class="pill" type="button" id="paste-go">check it</button>
   </details>
-  <p class="err" id="err" role="alert" hidden></p>
+  </div></div><p class="err" id="err" role="alert" hidden></p>
 
   <div class="result" id="result" hidden aria-live="polite">
     <div class="verdict" id="verdict"></div>
@@ -396,12 +397,7 @@ python -m pytest"></textarea>
   <p class="pf-kicker">Architecture</p>
   <h2 id="build-title">From a raw log to a warning.</h2>
   <p class="pf-summary">The browser demo shows the same evidence the agent sees. Follow the rejected edit from the log to the graph.</p>
-  <div class="pf-signal" aria-hidden="true" data-stage="0">
-   <div class="pf-signal-line"><i></i></div>
-   <div class="pf-signal-node"><i></i><b>Action log</b><span>20 recorded steps</span></div>
-   <div class="pf-signal-node"><i></i><b>State key</b><span>Group comparable runs</span></div>
-   <div class="pf-signal-node"><i></i><b>Outcome count</b><span>Show the evidence</span></div>
-  </div>
+  <figure class="ob-figure" aria-labelledby="ob-title"><figcaption><span>PIPELINE / SCHEMATIC</span><strong id="ob-title">Turn actions into evidence.</strong><small id="ob-stage">01 / Raw actions</small></figcaption><div class="ob-drawing" id="ob-3d" aria-hidden="true"><svg viewBox="0 0 500 180" fill="none"><path d="M0 136H500 M0 92H500 M0 48H500" stroke="#514263" stroke-dasharray="3 9"/><path d="M40 92H250L435 32 M250 92L435 150" stroke="#ad8bda" stroke-width="3"/><path d="M40 92h140" stroke="#eee1ff" stroke-width="3"/><circle cx="40" cy="92" r="9" fill="#a889da"/><circle cx="250" cy="92" r="12" fill="#d9bdff"/><circle cx="435" cy="32" r="8" fill="#9f9df1"/><circle cx="435" cy="150" r="8" fill="#d1a0ff"/></svg></div></figure>
   <div class="pf-workbench">
    <div class="pf-stage-list" role="tablist" aria-label="Pipeline stages" aria-orientation="vertical">
     <button id="pf-tab-log" type="button" role="tab" aria-selected="true" aria-controls="pf-panel-log" tabindex="0"><b>Read the log</b><span>Claude Code or SWE-agent</span></button>
@@ -436,11 +432,11 @@ python -m pytest"></textarea>
  </div>
 </section>
 <section class="evidence pf-results" id="evidence" aria-label="Evidence">
-  <div class="section-heading"><p class="section-index">Held-out results</p><h2>How often do runs keep going after a warning?</h2><p>Observed outcomes on held-out tasks. These numbers don’t show whether Snag improves success rates.</p></div>
+  <div class="section-heading"><p class="section-index">Held-out results</p><h2>After the point of no return.</h2><p>Observed outcomes on held-out tasks. These numbers don’t show whether Snag improves success rates.</p></div>
   <div class="grid">
-    <div><p class="big blood" id="ev-1">9.7%</p><div class="sky-meter" style="--v:9.7%" aria-hidden="true"><i></i></div><p>of all agent steps came after the run had already lost</p></div>
-    <div><p class="big" id="ev-2">2.2%</p><div class="sky-meter" style="--v:2.2%" aria-hidden="true"><i></i></div><p>of wins lost if you stop runs at their point of no return</p></div>
-    <div><p class="big" id="ev-3">13</p><div class="sky-steps" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i></div><p>median more steps failed runs took after their point of no return</p></div>
+    <div><p class="big blood" id="ev-1">9.7%</p><div class="sky-meter" style="--v:9.7%" aria-hidden="true"><i></i></div><p><b>Wasted effort</b> of all agent steps came after the run had already lost</p></div>
+    <div><p class="big" id="ev-2">2.2%</p><div class="sky-meter" style="--v:2.2%" aria-hidden="true"><i></i></div><p><b>Cost of stopping</b> of wins lost if you stop runs at their point of no return</p></div>
+    <div><p class="big" id="ev-3">13</p><div class="sky-steps" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i></div><p><b>Time to stop</b> median more steps failed runs took after their point of no return</p></div>
   </div>
   <details class="sky-result-notes"><summary>How to read these numbers</summary><p>The two percentages use different denominators: all agent steps, and successful runs. The third number is a median count of steps, not a percentage.</p></details>
   <p class="foot-note">measured on 124 tasks held out while the graphs were built. a clean self-check was associated with +15.1 points against same-task runs; that comparison is observational.</p>
@@ -525,7 +521,7 @@ python -m pytest"></textarea>
 </section>
 <section class="pf-chapter" id="project" aria-labelledby="project-title"><div class="sky-project-cloud" aria-hidden="true"></div>
  <div class="pf-inner pf-project">
-  <div><p class="pf-kicker">Selected project / <a class="pf-author-link" href="https://github.com/isthatananya/check-agent">Ananya Bhattacharya <span aria-hidden="true">↗</span></a></p><h2 id="project-title">Snag</h2><p class="pf-summary">A graph-backed debugging tool: browse agent trajectories, inspect the evidence behind a warning, or surface the same signal in a live coding session.</p></div>
+  <div><div class="ob-project-sigil" aria-hidden="true"><img src="check-agent.svg" alt=""></div><p class="pf-kicker">Selected project / <a class="pf-author-link" href="https://github.com/isthatananya/check-agent">Ananya Bhattacharya <span aria-hidden="true">↗</span></a></p><h2 id="project-title">Snag</h2><p class="pf-summary">A graph-backed debugging tool: browse agent trajectories, inspect the evidence behind a warning, or surface the same signal in a live coding session.</p></div>
   <div class="pf-project-details"><dl><div><dt>Data</dt><dd>28,165 real coding-agent trajectories</dd></div><div><dt>Graph</dt><dd>Relate by Neo4j, queried with Cypher</dd></div><div><dt>Interfaces</dt><dd>Browser analyzer, CLI, Claude Code hook, MCP</dd></div></dl><div class="pf-actions"><a class="pf-primary" href="https://github.com/isthatananya/check-agent">Read the source</a><a href="#tool">Try the analyzer</a></div></div>
  </div>
 </section>
@@ -548,6 +544,7 @@ python -m pytest"></textarea>
 
 <script src="portfolio.js"></script>
 <script src="sky.js"></script>
+<script defer src="observatory-app.js"></script>
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);

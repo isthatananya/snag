@@ -34,7 +34,7 @@
  document.addEventListener('visibilitychange',toggle); addEventListener('resize',resize,{passive:true});resize();toggle();
 
  const signal=document.querySelector('.pf-signal'), tabs=[...document.querySelectorAll('.pf-stage-list [role=tab]')];
- function mark(){signal.dataset.stage=tabs.findIndex(x=>x.getAttribute('aria-selected')==='true');}
+ function mark(){if(signal)signal.dataset.stage=tabs.findIndex(x=>x.getAttribute('aria-selected')==='true');}
  const selection=new MutationObserver(mark);
  tabs.forEach(el=>selection.observe(el,{attributes:true,attributeFilter:['aria-selected']}));
  mark();
