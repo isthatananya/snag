@@ -168,7 +168,7 @@ def run_one(name: str, cond: str, seed: int, model: str, log: Path) -> dict:
            **{k: v for k, v in stats.items() if k != "cwd"},
            "steps": len(steps), "tokens": " ".join(s.token for s in steps),
            "rules_hit": {h["id"]: h["at_steps"][0] for h in hits}, "seconds": secs, "timed_out": timed_out,
-           "hook_msgs": out.count("check agent:\\nlight"),
+           "hook_msgs": out.count("Snag:\\nlight") + out.count("check agent:\\nlight"),
            "hook_calls": len((base / "hook.log").read_text(encoding="utf-8").splitlines()) if (base / "hook.log").exists() else 0,
            "hook_lights": [json.loads(x)["light"] for x in (base / "hook.log").read_text(encoding="utf-8").splitlines()] if (base / "hook.log").exists() else []}
     with log.open("a", encoding="utf-8") as f:

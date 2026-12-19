@@ -65,20 +65,20 @@ def main():
         line = next(s for s in rules.splitlines() if s.startswith(f"| {rule} "))
         return re.search(r"\| -([0-9.]+) \(", line).group(1)
     error, edits = effect("CA003"), effect("CA001")
-    top = '<div class="top"><span><i class="dot"></i>check agent / results</span><span>01 / wrong turn</span></div>'
+    top = '<div class="top"><span><i class="dot"></i>Snag / results</span><span>01 / wrong turn</span></div>'
     render("card_wrong_turn", top + f'<div class="rule"></div><div class="eyebrow">the losing branch</div><div class="big">{pct}<span class="accent">%</span></div>'
            '<div class="label">of failed runs on tasks with a wrong turn took it.</div>'
            f'<div class="secondary">separately, failed runs kept going a median <span class="accent">{steps} more steps</span> after the point of no return.</div>'
            '<div class="footer"><span>held-out tasks</span><span>results/headlines.json</span></div>')
-    top = '<div class="top"><span><i class="dot"></i>check agent / results</span><span>02 / doom loops</span></div>'
+    top = '<div class="top"><span><i class="dot"></i>Snag / results</span><span>02 / doom loops</span></div>'
     render("card_doom_loops", top + '<div class="rule"></div><div class="eyebrow">resolve rate against same-task runs</div>'
            f'<div class="pair"><div class="item"><div class="num">-{error}<small> pts</small></div><div class="desc">the same error 3 times</div></div>'
            f'<div class="item"><div class="num">-{edits}<small> pts</small></div><div class="desc">2 rejected edits in a row</div></div></div>'
            '<div class="footer"><span>held-out; length-matched checks pass</span><span>rules/RESULTS.md</span></div>')
-    render("og", '<div class="top"><span><i class="dot"></i>check agent</span><span>one graph per task</span></div>'
+    render("og", '<div class="top"><span><i class="dot"></i>Snag</span><span>one graph per task</span></div>'
            '<div class="og-title">the wrong <span class="accent">turn.</span></div>'
            '<div class="og-sub">a check-engine light for coding agents.</div>'
-           f'<div class="footer"><span>{summary["runs"]:,} real runs / {summary["tasks"]} tasks</span><span>check agent</span></div>', 630)
+           f'<div class="footer"><span>{summary["runs"]:,} real runs / {summary["tasks"]} tasks</span><span>Snag</span></div>', 630)
 
 
 if __name__ == "__main__":
