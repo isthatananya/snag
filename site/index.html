@@ -230,7 +230,8 @@
 <link rel="stylesheet" href="revamp.css">
 <link rel="stylesheet" href="flight-recorder.css"><link rel="stylesheet" href="wrong-turn.css"><link rel="stylesheet" href="cosmos.css"><link rel="stylesheet" href="casefile.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="portfolio.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="sky.css">
 <link rel="stylesheet" href="replay-chapter.css">
-<link rel="stylesheet" href="observatory-ui.css"></head>
+<link rel="stylesheet" href="observatory-ui.css">
+<link rel="stylesheet" href="editorial.css"></head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas><div class="portfolio-sky" aria-hidden="true"><canvas id="star-motion"></canvas></div>
 <div class="page">
@@ -245,7 +246,7 @@
  <section class="laptop-sect graph-world" id="world" aria-label="Interactive agent-run replay">
 <div id="cinema-scene" data-shot="idle">
 <div class="portfolio-stage case-layout">  <div class="portfolio-intro">
-   <p class="pf-kicker">Snag / Project case study</p>
+   <p class="pf-kicker">SNAG &nbsp; / &nbsp; A FIELD GUIDE TO FAILED RUNS</p>
    <h1 id="hook">Find where<br>the run <span>went wrong.</span></h1>
    <p>A check-engine light for coding agents, backed by the paths real agents took and what happened next.</p>
    <div class="pf-actions"><a id="cinema-enter" class="pf-primary" href="#replay-panel">Replay a real run</a><a href="#tool">Check your own log</a></div>
@@ -333,15 +334,15 @@
   </div>
   </div>
 <section class="sect" id="tool" aria-labelledby="tool-h">
-  <div class="tool-intro"><p class="section-index">Log checker</p>
+  <div class="tool-intro"><p class="section-index">02 / Log checker</p>
   <h2 id="tool-h">Start with a real log.</h2>
   <p class="sub">Pick a sample or check your own Claude Code or SWE-agent log. Nothing is uploaded.</p></div>
-  <div class="ob-inputs"><div class="ob-input-card"><p class="ob-micro">01 / Load an example</p><div class="samples" id="samples">
+  <div class="ob-inputs"><div class="ob-input-card"><p class="ob-micro">SELECT A SAMPLE</p><div class="samples" id="samples">
     <button type="button" data-s="samples/swe_failed.traj" data-n="SWE-agent run that failed, held-out task">Failed SWE-agent run</button>
     <button type="button" data-s="samples/swe_winner.traj" data-n="SWE-agent run that won, same task">Successful SWE-agent run</button>
     <button type="button" data-s="samples/claude_code_amber.jsonl" data-n="Claude Code session from our bench">Claude Code session with a warning</button>
   </div>
-  </div><div class="ob-input-card"><p class="ob-micro">02 / Inspect your own</p><label class="drop" id="drop" for="file">
+  </div><div class="ob-input-card"><p class="ob-micro">BRING YOUR OWN TRACE</p><label class="drop" id="drop" for="file">
     <p class="t">drop a .jsonl or .traj here</p>
     <p class="h">claude code keeps sessions in ~/.claude/projects/</p>
     <span class="pill" id="drop-go">choose a file</span>
@@ -394,7 +395,7 @@ python -m pytest"></textarea>
 
 <section class="pf-chapter" id="build" aria-labelledby="build-title">
  <div class="pf-inner">
-  <p class="pf-kicker">Architecture</p>
+  <p class="pf-kicker">03 / Architecture</p>
   <h2 id="build-title">From a raw log to a warning.</h2>
   <p class="pf-summary">The browser demo shows the same evidence the agent sees. Follow the rejected edit from the log to the graph.</p>
   <figure class="ob-figure" aria-labelledby="ob-title"><figcaption><span>PIPELINE / SCHEMATIC</span><strong id="ob-title">Turn actions into evidence.</strong><small id="ob-stage">01 / Raw actions</small></figcaption><div class="ob-drawing" id="ob-3d" aria-hidden="true"><svg viewBox="0 0 500 180" fill="none"><path d="M0 136H500 M0 92H500 M0 48H500" stroke="#514263" stroke-dasharray="3 9"/><path d="M40 92H250L435 32 M250 92L435 150" stroke="#ad8bda" stroke-width="3"/><path d="M40 92h140" stroke="#eee1ff" stroke-width="3"/><circle cx="40" cy="92" r="9" fill="#a889da"/><circle cx="250" cy="92" r="12" fill="#d9bdff"/><circle cx="435" cy="32" r="8" fill="#9f9df1"/><circle cx="435" cy="150" r="8" fill="#d1a0ff"/></svg></div></figure>
@@ -432,7 +433,7 @@ python -m pytest"></textarea>
  </div>
 </section>
 <section class="evidence pf-results" id="evidence" aria-label="Evidence">
-  <div class="section-heading"><p class="section-index">Held-out results</p><h2>After the point of no return.</h2><p>Observed outcomes on held-out tasks. These numbers don’t show whether Snag improves success rates.</p></div>
+  <div class="section-heading"><p class="section-index">04 / Held-out results</p><h2>After the point of no return.</h2><p>Observed outcomes on held-out tasks. These numbers don’t show whether Snag improves success rates.</p></div>
   <div class="grid">
     <div><p class="big blood" id="ev-1">9.7%</p><div class="sky-meter" style="--v:9.7%" aria-hidden="true"><i></i></div><p><b>Wasted effort</b> of all agent steps came after the run had already lost</p></div>
     <div><p class="big" id="ev-2">2.2%</p><div class="sky-meter" style="--v:2.2%" aria-hidden="true"><i></i></div><p><b>Cost of stopping</b> of wins lost if you stop runs at their point of no return</p></div>
