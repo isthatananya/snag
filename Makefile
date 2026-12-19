@@ -9,7 +9,7 @@ test:
 	$(PY) -m pytest -q
 check:            ## make check ACTIONS="search view edit run_tests!"
 	$(PY) -m checkagent check --actions "$(ACTIONS)"
-mcp:              ## Check Agent MCP server (check_me, wrong_turn, explain) on stdio, read-only
+mcp:              ## Snag MCP server (check_me, wrong_turn, explain) on stdio, read-only
 	$(PY) -m checkagent mcp
 mcp-raw:          ## zero-code route: raw read_cypher over the atlas, read-only
 	relate serve --mcp stdio --database data/atlas.rl --read-only

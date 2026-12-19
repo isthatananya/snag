@@ -1,5 +1,5 @@
 {
- "what": "Input-token overhead of Check Agent on bench v2, Claude Haiku via Claude Code headless, 15 tasks x 3 seeds, runs sequential, same prompt and max turns in every arm.",
+ "what": "Input-token overhead of Snag on bench v2, Claude Haiku via Claude Code headless, 15 tasks x 3 seeds, runs sequential, same prompt and max turns in every arm.",
  "definition": "mean input tokens with / without - 1 over (task, seed) pairs; input = input + cache read + cache creation tokens; 95% CI = cluster bootstrap over tasks (4,000 resamples). Each arm is compared with the 'without' runs of its own run file.",
  "target_pct": 15.0,
  "before": {

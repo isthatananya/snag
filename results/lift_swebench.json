@@ -1,5 +1,6 @@
 {
- "status": "running",
- "note": "started 2026-12-17 on Modal under a $40 cap (agent plus Modal); this file is replaced by the summary when the run ends. Estimate and setup: PROGRESS.md, item 2.",
- "previous_note": "The SWE-bench harness needs one Docker eval image per task (about 1 to 3 GB each). On this machine Docker Desktop has 3.9 GB of memory and the machine 7.7 GB of RAM in total. A single-task smoke test of the harness (gold patch, psf__requests-2317) spent more than 30 minutes pulling one image and pushed free memory to 47 MB, stalling other work; it was stopped. Grading on Modal (the harness's --modal mode) was not used for this item, by the owner's call. No agent runs were made, so nothing was spent."
+ "status": "stopped",
+ "result": null,
+ "note": "Started 2026-12-17: Claude Code (Haiku) on a SWE-bench Verified subset, with vs without Snag, graded on Modal under a $40 cap. The pilot ran and the task list was frozen before any with-arm run. The runner exited after 16 main runs, before grading, with no stop reason logged. No lift result exists from this run; it has not been restarted.",
+ "runner": "bench/swebench/run_swebench.py"
 }

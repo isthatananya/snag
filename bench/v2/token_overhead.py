@@ -1,4 +1,4 @@
-"""Token overhead of Check Agent on bench v2, before and after the compact answers (NEXT.md item 1).
+"""Token overhead of Snag on bench v2, before and after the compact answers.
 
     python bench/v2/token_overhead.py        -> results/token_overhead.json
 
@@ -6,7 +6,7 @@ before: results/lift_v2_runs.jsonl          (full JSON answers, skill also calle
 after:  results/lift_v2_compact_runs.jsonl  (first try: 3-line answers still JSON-wrapped)
         results/lift_v2_compact2_runs.jsonl (3 arms: without, with = MCP and skill, hook = PostToolUse hook)
 
-Overhead = mean input tokens with Check Agent / mean without - 1, over (task, seed) pairs that have both arms.
+Overhead = mean input tokens with Snag / mean without - 1, over (task, seed) pairs that have both arms.
 Input tokens = input + cache read + cache creation, as Claude Code reports them. 95% CI: cluster bootstrap over tasks.
 """
 from __future__ import annotations
@@ -75,7 +75,7 @@ def main():
     final = load("lift_v2_compact2_runs.jsonl")
     after, hook = arm_stats(final, "with"), arm_stats(final, "hook")
     out = {
-        "what": "Input-token overhead of Check Agent on bench v2, Claude Haiku via Claude Code headless, 15 tasks x 3 "
+        "what": "Input-token overhead of Snag on bench v2, Claude Haiku via Claude Code headless, 15 tasks x 3 "
                 "seeds, runs sequential, same prompt and max turns in every arm.",
         "definition": "mean input tokens with / without - 1 over (task, seed) pairs; input = input + cache read + cache "
                       "creation tokens; 95% CI = cluster bootstrap over tasks (4,000 resamples). Each arm is compared "

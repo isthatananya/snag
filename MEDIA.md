@@ -71,7 +71,7 @@ All four are held-out numbers. Card 4 is launch-only (the rulebook is unannounce
 <meta name="twitter:card" content="summary_large_image">
 ```
 
-It needs the final domain (see the Vercel rename steps in PROGRESS.md), so it is not wired in yet. Check it with a link-preview tool signed out after launch.
+It needs the final domain, so it is not wired in yet. Check it with a link-preview tool signed out after launch.
 
 ## Thread
 

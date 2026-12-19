@@ -15,7 +15,7 @@ Setup, fixed before running:
              normalised across the group's episodes at the same turn index. With one scalar per episode
              the shaping would telescope to a constant and cancel (docs/rl.md), so it is credited per turn.
   iterations 3, one gradient step each
-  GPU        one L4; spend cap $15 (logged in DECISIONS.md)
+  GPU        one L4; spend cap $15
 """
 from __future__ import annotations
 
