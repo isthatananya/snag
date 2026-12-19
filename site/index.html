@@ -576,16 +576,6 @@ python -m pytest"></textarea>
     }), { threshold: 0.08, rootMargin: "0px 0px 35px 0px" });
     reveal.forEach((el) => observer.observe(el));
   }
-  const heroCard = document.querySelector(".hero-demo");
-  if (!reduced && matchMedia("(hover: hover)").matches) {
-    heroCard.addEventListener("pointermove", (e) => {
-      const r = heroCard.getBoundingClientRect();
-      heroCard.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 5}deg`);
-      heroCard.style.setProperty("--tilt-y", `${(0.5 - (e.clientY - r.top) / r.height) * 5}deg`);
-    });
-    heroCard.addEventListener("pointerleave", () => { heroCard.style.setProperty("--tilt-x", "0deg"); heroCard.style.setProperty("--tilt-y", "0deg"); });
-  }
-
   // ================= ambient motion: dot field, state sphere, silk =================
   const anim = { bgOn: true, sphereOn: true, silkOn: true };
   const bgC = $("bg"), spC = $("sphere"), skC = $("silk");
