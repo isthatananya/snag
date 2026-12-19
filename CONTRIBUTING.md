@@ -56,11 +56,11 @@ See [checkagent/adapters/TEMPLATE.md](checkagent/adapters/TEMPLATE.md). In short
 | `python bench/v2/run_lift_v2.py --validate` | nothing; checks every bench task | Python |
 | `python bench/v2/run_lift_v2.py --seeds 3` | `results/lift_v2*.json*` | the `claude` CLI, about an hour |
 
-Published numbers (the README's results section) must not move. If a change would move one, add a new versioned result file next to it and say why in `DECISIONS.md`.
+Published numbers (the README's results section) must not move. If a change would move one, add a new versioned result file next to it and say why in the pull request.
 
 ## Style
 
 - Terse copy, short sentences, no em dashes.
 - Every user-facing number gets its support (runs, tasks) and a CI, or `low_support`.
 - Every tool answer includes the Cypher it ran.
-- Log judgment calls in `DECISIONS.md`: one line each, what, why, the alternative.
+- Note judgment calls in the pull request: one line each, what, why, the alternative.

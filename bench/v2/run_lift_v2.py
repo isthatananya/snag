@@ -3,7 +3,7 @@
 For every task in bench/v2/tasks.py and every seed, run Claude Code headless
 (`claude -p`) twice, identical except for one thing:
   without  no MCP servers (--strict-mcp-config with an empty config)
-  with     the Check Agent MCP server (python -m checkagent mcp: check_me, wrong_turn,
+  with     the Snag MCP server (python -m checkagent mcp: check_me, wrong_turn,
            explain, read-only) + the check-agent skill appended to the system prompt
 Same model, prompt, max turns and tools. The agent never sees the grading test: it is
 copied in afterwards and the visible tests are restored first, so editing tests can't
@@ -48,7 +48,7 @@ SKILL = ROOT / "skill" / "check-agent" / "SKILL.md"
 WORK = Path(tempfile.gettempdir()) / "checkagent-bench-v2"
 MAX_TURNS = 40
 TIMEOUT = 900
-# The 15 scored tasks (DECISIONS.md): 5 traps, 6 round-2 tasks, 4 round-1 tasks with the most pilot steps.
+# The 15 scored tasks: 5 traps, 6 round-2 tasks, 4 round-1 tasks with the most pilot steps.
 SCORED = ["config_cascade", "flaky_bucket", "misedit_formats", "import_cycle", "retry_backoff",
           "cron_next", "ledger_replay", "table_width", "stale_totals", "monthly_rrule", "resolver",
           "plugin_tags", "semver_range", "ttl_cache", "interpolate"]
