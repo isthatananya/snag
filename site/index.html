@@ -398,15 +398,17 @@ python -m pytest"></textarea>
   <p class="pf-kicker">03 / Architecture</p>
   <h2 id="build-title">From a raw log to a warning.</h2>
   <p class="pf-summary">The browser demo shows the same evidence the agent sees. Follow the rejected edit from the log to the graph.</p>
-  <figure class="ob-figure" aria-labelledby="ob-title"><figcaption><span>PIPELINE / SCHEMATIC</span><strong id="ob-title">Explore the pipeline</strong><small id="ob-stage">01 / Raw actions</small><span class="ob-hint">Select a node to inspect its evidence.</span></figcaption><div class="ob-drawing" id="ob-3d" aria-hidden="true"><svg viewBox="0 0 500 180" fill="none"><path d="M0 136H500 M0 92H500 M0 48H500" stroke="#514263" stroke-dasharray="3 9"/><path d="M40 92H250L435 32 M250 92L435 150" stroke="#ad8bda" stroke-width="3"/><path d="M40 92h140" stroke="#eee1ff" stroke-width="3"/><circle cx="40" cy="92" r="9" fill="#a889da"/><circle cx="250" cy="92" r="12" fill="#d9bdff"/><circle cx="435" cy="32" r="8" fill="#9f9df1"/><circle cx="435" cy="150" r="8" fill="#d1a0ff"/></svg></div><div class="ob-node-controls" role="tablist" aria-label="Select a stage in the pipeline">
-<button type="button" id="ob-node-log" role="tab" aria-controls="pf-panel-log" aria-selected="true" data-node="0"><span>01</span> Raw actions</button>
-<button type="button" id="ob-node-state" role="tab" aria-controls="pf-panel-state" aria-selected="false" tabindex="-1" data-node="1"><span>02</span> Mapped state</button>
-<button type="button" id="ob-node-evidence" role="tab" aria-controls="pf-panel-evidence" aria-selected="false" tabindex="-1" data-node="2"><span>03</span> Outcomes</button>
+  <figure class="ob-figure" aria-labelledby="ob-title"><figcaption><strong id="ob-title">The edit that split the run</strong><small id="ob-stage">01 / File read</small><span class="ob-hint">Follow the trace or inspect either branch.</span></figcaption><div class="ob-drawing" id="ob-3d" aria-hidden="true"><svg viewBox="0 0 500 180" preserveAspectRatio="none" fill="none"><path d="M54 90H225 C290 90 305 42 390 42H447 M225 90 C290 90 305 139 390 139H447" stroke="#b291e1" stroke-width="2"/></svg></div><div class="ob-node-controls" role="tablist" aria-label="Inspect a step or a branch in the edit trace">
+<button type="button" id="ob-node-log" role="tab" aria-controls="pf-panel-log" aria-selected="true" data-node="0"><span>READ</span> install.py</button>
+<button type="button" id="ob-node-state" role="tab" aria-controls="pf-panel-state" aria-selected="false" tabindex="-1" data-node="1"><span>MAP</span> Rejected state</button>
+<button type="button" id="ob-node-accepted" role="tab" aria-controls="pf-panel-accepted" aria-selected="false" tabindex="-1" data-node="2"><span>81% SOLVED</span> Edit accepted</button>
+<button type="button" id="ob-node-evidence" role="tab" aria-controls="pf-panel-evidence" aria-selected="false" tabindex="-1" data-node="3"><span>0% SOLVED</span> Edit rejected</button>
 </div></figure>
   <div class="pf-workbench">
    <div class="pf-stage-list" role="tablist" aria-label="Pipeline stages" aria-orientation="vertical">
     <button id="pf-tab-log" type="button" role="tab" aria-selected="true" aria-controls="pf-panel-log" tabindex="0"><b>Read the log</b><span>Claude Code or SWE-agent</span></button>
     <button id="pf-tab-state" type="button" role="tab" aria-selected="false" aria-controls="pf-panel-state" tabindex="-1"><b>Map the state</b><span>One graph per task</span></button>
+    <button id="pf-tab-accepted" type="button" role="tab" aria-selected="false" aria-controls="pf-panel-accepted" tabindex="-1">Accepted edit</button>
     <button id="pf-tab-evidence" type="button" role="tab" aria-selected="false" aria-controls="pf-panel-evidence" tabindex="-1"><b>Count outcomes</b><span>Evidence behind the warning</span></button>
    </div>
    <div class="pf-stage-panels">
@@ -425,11 +427,17 @@ python -m pytest"></textarea>
 <span>Last output   </span><span class="pf-warn">X1  /  error</span></pre>
      <p>A state records a small set of milestones, the latest action, and whether that action errored. Runs can share a node without sharing the same exact text.</p>
     </article>
+    <article id="pf-panel-accepted" role="tabpanel" aria-labelledby="ob-node-accepted" tabindex="0" hidden>
+     <p class="pf-kicker">After step 03 / Edit accepted</p>
+     <pre><span>36 runs took this branch</span>
+<span class="pf-warn">81% solved the task</span></pre>
+     <p>After reading the file, these agents made an edit that went through. Compare the alternate branch to see what happened after a rejected edit.</p>
+    </article>
     <article id="pf-panel-evidence" role="tabpanel" aria-labelledby="ob-node-evidence" tabindex="0" hidden>
      <p class="pf-kicker">Same task / This run excluded</p>
-     <pre><span>Task baseline </span>67%
-<span>At this state </span><span class="pf-warn">0 of 10 other runs solved it</span></pre>
-     <p>The checker compares observed outcomes with the task’s baseline. The full trace exposes the Cypher behind the counts.</p>
+     <pre><span>Direct branch </span>0% solved · 7 runs
+<span>At the warning </span><span class="pf-warn">0 of 10 matching runs solved it</span></pre>
+     <p>The seven runs took the rejected edit directly from step three. The ten runs reached the warning state; that is a separate comparison.</p>
      <a id="pf-open-evidence" href="#tool">Open the example trace</a>
     </article>
    </div>

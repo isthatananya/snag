@@ -164,3 +164,16 @@ html[data-theme] .page main>#build .pf-stage-panels article pre{white-space:pre-
  html[data-theme] .page main>#build .ob-figure{margin:25px 0 0}
  html[data-theme] .page main>#build .ob-node-controls button{min-width:56px;font-size:.65rem}
 }
+
+/* Flat trace with data-bearing endpoints, no perspective stage. */
+html[data-theme] .page main>#build .ob-drawing{height:clamp(208px,21vw,290px);background:radial-gradient(ellipse at 53% 52%,#49306445,transparent 66%)}
+html[data-theme] .page main>#build .ob-node-controls{height:clamp(208px,21vw,290px)}
+html[data-theme] .page main>#build .ob-node-controls button{left:var(--trace-x);top:var(--trace-y);transform:translate(-50%,-1px)!important;min-height:47px;color:#eee4fa!important;display:flex;flex-direction:column;align-items:center;gap:11px}
+html[data-theme] .page main>#build .ob-node-controls button span{width:auto;height:auto;margin:0;padding:0 4px;border:0;background:#0e0a16;color:#dbc2f5!important;border-radius:0;box-shadow:none;font:600 .57rem/1 var(--ft-code,monospace);letter-spacing:.08em}
+html[data-theme] .page main>#build .ob-node-controls button::before{content:"";position:absolute;top:-4px;left:calc(50% - 4px);width:8px;height:8px;rotate:45deg;background:#cba3f9;box-shadow:0 0 12px #d1a5f791}
+html[data-theme] .page main>#build .ob-node-controls button span{margin-top:10px}
+html[data-theme] .page main>#build .ob-node-controls button[aria-selected=true] span{border:0;background:#0e0a16;color:#eddaff!important;box-shadow:none}
+html[data-theme] .page main>#build .ob-node-controls button[aria-selected=true]::before{background:#f7ddff;box-shadow:0 0 16px #e4c0ff}
+html[data-theme] .page main>#build .ob-node-controls button:focus-visible::before{outline:2px solid white;outline-offset:3px}
+html[data-theme] .page main>#build .ob-node-controls button:focus-visible span{outline:0}
+#ob-node-log{--trace-x:10.8%;--trace-y:50%}#ob-node-state{--trace-x:45%;--trace-y:50%}#ob-node-accepted{--trace-x:89.4%;--trace-y:23.3%}#ob-node-evidence{--trace-x:89.4%;--trace-y:77.2%}

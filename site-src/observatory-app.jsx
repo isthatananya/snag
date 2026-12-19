@@ -27,56 +27,33 @@ const mount=document.getElementById('ob-3d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const liveNodes=[...document.querySelectorAll('.ob-node-controls button')];
 const stages=[...document.querySelectorAll('.pf-stage-list [role=tab]')],stageLabel=document.querySelector('#ob-stage');
-const labels=['01 / Raw actions','02 / Shared state','03 / Branch outcomes'];
+const labels=['01 / File read','02 / State mapped','03 / Accepted branch','04 / Rejected branch'];
 const current=()=>Math.max(0,stages.findIndex(el=>el.getAttribute('aria-selected')==='true'));
-const view=new IntersectionObserver(entries=>{if(!entries.some(e=>e.isIntersecting))return;view.disconnect();boot();});
-view.observe(mount);
-function boot(){
- let renderer; const surface=document.createElement('canvas');
- try {const context=surface.getContext('webgl2'); renderer=context ? new T.WebGLRenderer({canvas:surface,context,alpha:true,antialias:true,powerPreference:'low-power'}) : new SVGRenderer();} catch {renderer=new SVGRenderer();}
- const scene=new T.Scene(), group=new T.Group();
- const camera=new T.PerspectiveCamera(33,1,.1,100);camera.position.set(0,0,10);
- scene.add(group);
- const points=[[-3,0,0],[-2,0,.4],[-1.1,0,-.15],[0,0,.35],[1.45,.7,-.35],[2.9,1.12,-.65],[1.45,-.65,.1],[2.9,-1.05,.4]].map(a=>new T.Vector3(...a));
- const edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[3,6],[6,7]].map(([a,b])=>{
-  const material=new T.LineBasicMaterial({color:0xa185d1,transparent:true});
-  group.add(new T.Line(new T.BufferGeometry().setFromPoints([points[a],points[b]]),material));return material;
+new MutationObserver(()=>{const i=current();stageLabel.textContent=labels[i];mount.dataset.route=i;}).observe(document.querySelector('.pf-stage-list'),{subtree:true,attributes:true,attributeFilter:['aria-selected']});
+let renderer;
+try {renderer=new SVGRenderer();} catch {}
+if(renderer){
+ const scene=new T.Scene();
+ const camera=new T.OrthographicCamera(0,500,180,0,0.1,100);camera.position.z=10;
+ const vec=(x,y)=>new T.Vector3(x,180-y,0);
+ const paths=[
+  new T.CubicBezierCurve3(vec(54,90),vec(100,90),vec(175,90),vec(225,90)),
+  new T.CubicBezierCurve3(vec(225,90),vec(310,90),vec(307,42),vec(447,42)),
+  new T.CubicBezierCurve3(vec(225,90),vec(310,90),vec(307,139),vec(447,139))
+ ];
+ const lines=paths.map((path,i)=>{
+  const material=new T.LineBasicMaterial({color:[0xdbc0ff,0xb5adff,0xe6a3fc][i],transparent:true,linewidth:2.5});
+  scene.add(new T.Line(new T.BufferGeometry().setFromPoints(path.getPoints(36)),material));return material;
  });
- const palette=[0xa5a5f7,0xa5a5f7,0xa5a5f7,0xe3c5ff,0xb0a7fa,0xb0a7fa,0xc088ee,0xc088ee];
- const meshes=points.map((position,i)=>{
-  const material=new T.MeshBasicMaterial({color:palette[i],transparent:true});
-  const mesh=new T.Mesh(new T.IcosahedronGeometry(i===3?.20:.12,0),material);
-  mesh.position.copy(position);group.add(mesh);return mesh;
- });
- const pulses=Array.from({length:3},()=>{const m=new T.Mesh(new T.SphereGeometry(.044,8,8),new T.MeshBasicMaterial({color:0xf1dfff}));group.add(m);return m;});
- const guide=new T.GridHelper(10,20,0x614781,0x3b2d51);guide.position.y=-1.55;guide.material.transparent=true;guide.material.opacity=.45;group.add(guide);
+ const pulse=new T.Mesh(new T.CircleGeometry(3.7,12),new T.MeshBasicMaterial({color:0xf9e6ff}));scene.add(pulse);
  renderer.domElement.classList.add('ob-rendered');mount.append(renderer.domElement);mount.classList.add('ob-live');
- renderer.domElement.addEventListener('webglcontextlost',()=>mount.classList.remove('ob-live'));
- let active=current(),visible=false,frame=0;
- function draw(now){
-  const t=reduced.matches?0:now*.001;
-  group.rotation.y=-.16+Math.sin(t*.5)*.15;
-  group.rotation.x=.10+Math.sin(t*.36)*.08;
-  edges.forEach((m,i)=>m.opacity=i<(active===0?3:active===1?5:7)?.87:.22);
-  meshes.forEach((m,i)=>{m.material.opacity=i<=(active===0?2:active===1?3:7)?1:.38;m.scale.setScalar(i===active+1?1.3:1)});
-  pulses.forEach((m,i)=>{m.visible=!reduced.matches && (i===0||active===2);const path=i===0?[0,1,2,3]:i===1?[3,4,5]:[3,6,7];const progress=((t*.81+i*.7)%(path.length-1));const j=Math.floor(progress);m.position.copy(points[path[j]]).lerp(points[path[j+1]],progress-j);});
-  if(liveNodes.length){
-   group.updateMatrixWorld(true);camera.updateMatrixWorld(true);
-   const v=new T.Vector3();[0,3,5].forEach((index,j)=>{
-    v.copy(points[index]);group.localToWorld(v);v.project(camera);
-    liveNodes[j].style.setProperty('--ob-x',((v.x+1)*50).toFixed(3)+'%');
-    liveNodes[j].style.setProperty('--ob-y',((1-v.y)*50).toFixed(3)+'%');
-   });
-  }
-  renderer.render(scene,camera);
- }
- function tick(t){draw(t);frame=requestAnimationFrame(tick);}
- function sync(){cancelAnimationFrame(frame);draw(performance.now());if(visible&&!reduced.matches&&!document.hidden)frame=requestAnimationFrame(tick);}
- function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.position.z=camera.aspect<2?12:10;camera.updateProjectionMatrix();renderer.setPixelRatio?.(Math.min(devicePixelRatio||1,1.5));renderer.setSize(w,h,false);draw(performance.now());}
- new ResizeObserver(resize).observe(mount);
+ let id=0,visible=false;
+ function draw(t){const state=current();lines.forEach((m,i)=>m.opacity=(i===0||(state===i+1))?1:.38);
+ pulse.visible=!reduced.matches;const path=paths[state<2?0:state-1];pulse.position.copy(path.getPoint((t%3000)/3000));renderer.render(scene,camera);}
+ function loop(t){draw(t);id=requestAnimationFrame(loop);}
+ function sync(){cancelAnimationFrame(id);draw(performance.now());if(visible&&!reduced.matches&&!document.hidden)id=requestAnimationFrame(loop);}
+ new ResizeObserver(()=>{renderer.setSize(mount.clientWidth||500,mount.clientHeight||180);sync();}).observe(mount);
  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();}).observe(mount);
+ new MutationObserver(sync).observe(document.querySelector('.pf-stage-list'),{subtree:true,attributes:true,attributeFilter:['aria-selected']});
  reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
- const stageObserver=new MutationObserver(()=>{active=current();stageLabel.textContent=labels[active];draw(performance.now());});
- stages.forEach(el=>stageObserver.observe(el,{attributes:true,attributeFilter:['aria-selected']}));
- resize();
 }
