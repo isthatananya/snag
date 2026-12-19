@@ -61,3 +61,13 @@ html[data-theme] .page #project .ob-project-sigil{border:0;background:none;borde
  html[data-theme] .page #evidence .grid,html[data-theme] .page #rules .grid,html[data-theme] .page #install .cols{grid-template-columns:1fr}
  html[data-theme] .page #evidence .grid>div+div,html[data-theme] .page #rules .grid>.pf-rule-card+.pf-rule-card,html[data-theme] .page #install .cols>div+div{border-left:0!important;border-top:1px solid #9475b275!important}
 }
+/* Explicit instrument layout, independent of the legacy evidence grid. */
+html[data-theme] .page main>#build .pf-inner{padding-block:0!important}
+html[data-theme] .page main>#build .pf-workbench,html[data-theme] .page main>#evidence .grid{border-radius:0!important}
+html[data-theme] .page main>#evidence .grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch;overflow:visible}
+html[data-theme] .page main>#evidence .grid>div{min-width:0;min-height:0!important}
+html[data-theme] .page main>#evidence .grid>div:first-child{padding-left:0!important}
+@media(max-width:740px){
+ html[data-theme] .page main>#evidence .grid{grid-template-columns:1fr!important}
+ html[data-theme] .page main>#evidence .grid>div{padding-inline:0!important}
+}
