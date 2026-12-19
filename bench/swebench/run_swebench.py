@@ -1,4 +1,4 @@
-"""Lift on real tasks: Claude Code (Haiku) on a SWE-bench Verified subset, with vs without Check Agent.
+"""Lift on real tasks: Claude Code (Haiku) on a SWE-bench Verified subset, with vs without Snag.
 
 "with" is the default install (the PostToolUse hook); "without" has no hook. Nothing else differs.
 
@@ -15,7 +15,7 @@ The agent works on a checkout of the repo at the task's base commit on this mach
 installed; same for both arms). Its patch is the git diff of tracked files, excluding files the task's test
 patch touches. Patches are graded by the official SWE-bench harness (swebench.harness.run_evaluation, on
 Modal because the eval images don't fit this machine). Same prompt, same max turns, runs sequential.
-Spend is the Claude Code reported cost; the runner stops at the cap (DECISIONS.md) and reports what it has.
+Spend is the Claude Code reported cost; the runner stops at the cap and reports what it has.
 """
 from __future__ import annotations
 

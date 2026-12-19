@@ -3,7 +3,7 @@
 For every task in bench/tasks.py and every seed, run Claude Code headless
 (`claude -p`) twice, identical except for one thing:
   without -- no MCP servers (--strict-mcp-config, empty config)
-  with    -- the Check Agent MCP (relate serve --mcp stdio --read-only on a
+  with    -- the Snag MCP (relate serve --mcp stdio --read-only on a
              snapshot of data/atlas.rl) + the skill telling it when to call it
 Same model, same prompt, same max turns, same tools. The agent never sees the
 grading test; it is copied in afterwards (SWE-bench style) and the original

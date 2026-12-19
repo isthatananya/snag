@@ -1,4 +1,4 @@
-/* Check Agent / Flight Recorder. Presentation only; the original atlas and replay are untouched. */
+/* Snag / Flight Recorder. Presentation only; the original atlas and replay are untouched. */
 :root{--ft-bg:#111118;--ft-base:#161621;--ft-raised:#1a1a26;--ft-line:#373749;--ft-faint:#272736;--ft-text:#e8e9f1;--ft-sub:#b8b8c5;--ft-soft:#8f8fa7;--ft-signal:#c267ec;--ft-acid:#a7abf3;--ft-hero:#0e0e17;--ft-grid:#7d7eaa1c;--ft-case:#18181f;--ft-ui:"Geist",system-ui,sans-serif;--ft-code:"Geist Mono",ui-monospace,monospace}
 html[data-theme=light]{--ft-bg:#e2e3e9;--ft-base:#ecedf4;--ft-raised:#f0f1fc;--ft-line:#a8a8a8;--ft-faint:#cbcbcb;--ft-text:#20202c;--ft-sub:#424259;--ft-soft:#545468;--ft-signal:#7d29a4;--ft-acid:#262856;--ft-case:#e8e9f0;--ft-grid:#7d7eaa24}
 html,body{background:var(--ft-bg);color:var(--ft-text)}

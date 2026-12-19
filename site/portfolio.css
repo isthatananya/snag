@@ -1,4 +1,4 @@
-/* Check Agent, portfolio case study. One continuous sky behind every chapter. */
+/* Snag, portfolio case study. One continuous sky behind every chapter. */
 html[data-theme=dark]{
  --pf-sky:#090916;--pf-nav:#0b0b1cee;--pf-ink:#f9f9fe;--pf-muted:#c4c5e4;--pf-dim:#a9aad3;--pf-stroke:#646598;--pf-rule:#a0a2f335;--pf-coral:#d79df2;--pf-blue:#cbcbf8;--pf-panel:#121327e8;
  --cx-bg:var(--pf-sky);--cx-nav:var(--pf-nav);--cx-ink:var(--pf-ink);--cx-sub:var(--pf-muted);--cx-muted:var(--pf-dim);--cx-panel:#181933ef;--cx-raised:#21213f;--cx-edge:var(--pf-stroke);--cx-hair:var(--pf-rule);--cx-lime:#dfe0fb;--cx-warn:var(--pf-coral);--cx-violet:var(--pf-blue)
