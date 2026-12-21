@@ -1,0 +1,250 @@
+{
+ "rule": "reference patch passes on Modal; pilot pass rate in [0.2, 0.8] over 2 'without' runs; at most 30 (seeded)",
+ "gold_failed": [
+  "psf__requests-1724",
+  "psf__requests-1766"
+ ],
+ "frozen_at": "2026-12-17 21:22",
+ "pilot_rates": {
+  "mwaskom__seaborn-3069": [
+   1,
+   1
+  ],
+  "psf__requests-1142": [
+   1,
+   1
+  ],
+  "psf__requests-5414": [
+   1,
+   1
+  ],
+  "pydata__xarray-3095": [
+   1,
+   1
+  ],
+  "pydata__xarray-3305": [
+   1,
+   1
+  ],
+  "pydata__xarray-3677": [
+   1,
+   1
+  ],
+  "pydata__xarray-4075": [
+   1,
+   1
+  ],
+  "pydata__xarray-4094": [
+   1,
+   1
+  ],
+  "pydata__xarray-4356": [
+   1,
+   1
+  ],
+  "pydata__xarray-4687": [
+   1,
+   1
+  ],
+  "pydata__xarray-4695": [
+   1,
+   1
+  ],
+  "pydata__xarray-6721": [
+   1,
+   1
+  ],
+  "pydata__xarray-6744": [
+   1,
+   1
+  ],
+  "pydata__xarray-6938": [
+   0,
+   0
+  ],
+  "pydata__xarray-7229": [
+   0,
+   0
+  ],
+  "pylint-dev__pylint-4604": [
+   0,
+   0
+  ],
+  "pylint-dev__pylint-4661": [
+   0,
+   0
+  ],
+  "pylint-dev__pylint-4970": [
+   0,
+   0
+  ],
+  "pylint-dev__pylint-6386": [
+   1,
+   0
+  ],
+  "pylint-dev__pylint-6528": [
+   1,
+   0
+  ],
+  "pylint-dev__pylint-6903": [
+   1,
+   1
+  ],
+  "pylint-dev__pylint-7277": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-10051": [
+   1,
+   0
+  ],
+  "pytest-dev__pytest-10081": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-5631": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-5809": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-6202": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-7205": [
+   1,
+   0
+  ],
+  "pytest-dev__pytest-7432": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-7490": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-7521": [
+   1,
+   1
+  ],
+  "pytest-dev__pytest-7982": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-10323": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-10673": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-11445": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-7440": [
+   0,
+   1
+  ],
+  "sphinx-doc__sphinx-7454": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-7462": [
+   0,
+   0
+  ],
+  "sphinx-doc__sphinx-7748": [
+   0,
+   0
+  ],
+  "sphinx-doc__sphinx-7757": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-7889": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-7910": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-8035": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-8056": [
+   1,
+   0
+  ],
+  "sphinx-doc__sphinx-8120": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-8265": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-8269": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-8459": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-8551": [
+   0,
+   0
+  ],
+  "sphinx-doc__sphinx-8595": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-8621": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-9258": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-9281": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-9367": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-9591": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-9602": [
+   0,
+   0
+  ],
+  "sphinx-doc__sphinx-9658": [
+   1,
+   1
+  ],
+  "sphinx-doc__sphinx-9673": [
+   1,
+   1
+  ]
+ },
+ "tasks": [
+  "pylint-dev__pylint-6386",
+  "pylint-dev__pylint-6528",
+  "pytest-dev__pytest-10051",
+  "pytest-dev__pytest-7205",
+  "sphinx-doc__sphinx-7440",
+  "sphinx-doc__sphinx-8056"
+ ]
+}

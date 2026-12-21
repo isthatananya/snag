@@ -1,0 +1,79 @@
+{
+ "runs": 10,
+ "excluded_gold_failed": [],
+ "by_model_arm": {
+  "nemotron/base": {
+   "runs": 5,
+   "resolved": 2,
+   "rate": 0.4,
+   "wilson95": [
+    0.118,
+    0.769
+   ],
+   "mean_turns": 35.6,
+   "mean_snag_calls": 0.0,
+   "stops": {
+    "error": 1,
+    "submit": 1,
+    "turn_budget": 3
+   },
+   "empty_patches": 2,
+   "mean_prompt_tokens": 294943,
+   "mean_completion_tokens": 11438,
+   "fireworks_usd": 0.031,
+   "usd_total_est": 0.074
+  },
+  "nemotron/snag": {
+   "runs": 5,
+   "resolved": 3,
+   "rate": 0.6,
+   "wilson95": [
+    0.231,
+    0.882
+   ],
+   "mean_turns": 30.6,
+   "mean_snag_calls": 0.0,
+   "stops": {
+    "error": 1,
+    "submit": 2,
+    "turn_budget": 2
+   },
+   "empty_patches": 1,
+   "mean_prompt_tokens": 313477,
+   "mean_completion_tokens": 13304,
+   "fireworks_usd": 0.035,
+   "usd_total_est": 0.073
+  }
+ },
+ "paired": {
+  "nemotron": {
+   "pairs": 5,
+   "tasks": 5,
+   "snag_minus_base": 0.2,
+   "cluster_bootstrap95": [
+    -0.4,
+    0.8
+   ],
+   "snag_only_solved": [
+    [
+     "sympy__sympy-19346",
+     1
+    ],
+    [
+     "django__django-11206",
+     1
+    ]
+   ],
+   "base_only_solved": [
+    [
+     "django__django-12193",
+     1
+    ]
+   ],
+   "mcnemar_exact_p": 1.0,
+   "both_solved": 1,
+   "neither_solved": 1
+  }
+ },
+ "spend_usd_est": 0.147
+}

@@ -1,0 +1,103 @@
+18:47:10 phase calib: 50 gold checks, 50 runs; ledger $5.32 of $60.0
+18:47:26 gold django__django-11206: resolved=True errored=False 9.4s ~$0.004
+18:47:43 gold django__django-12193: resolved=True errored=False 12.3s ~$0.005
+18:48:05 gold django__django-11790: resolved=True errored=False 47.6s ~$0.019
+18:48:26 gold django__django-11066: resolved=True errored=False 70.7s ~$0.028
+18:48:28 gold django__django-11239: resolved=True errored=False 70.8s ~$0.028
+18:48:45 gold django__django-11265: resolved=True errored=False 88.0s ~$0.034
+18:48:52 gold django__django-12663: resolved=True errored=False 45.7s ~$0.018
+18:49:01 gold django__django-11099: resolved=True errored=False 104.5s ~$0.041
+18:49:09 gold astropy__astropy-12907: resolved=True errored=False 117.2s ~$0.046
+18:49:14 gold django__django-12419: resolved=True errored=False 90.1s ~$0.035
+18:49:17 gold astropy__astropy-14508: resolved=True errored=False 121.9s ~$0.048
+18:49:25 gold django__django-13821: resolved=True errored=False 14.3s ~$0.006
+18:49:40 gold django__django-13121: resolved=True errored=False 72.4s ~$0.028
+18:50:04 gold django__django-13670: resolved=True errored=False 70.1s ~$0.027
+18:50:31 gold django__django-13315: resolved=True errored=False 121.4s ~$0.047
+18:50:32 gold django__django-14493: resolved=True errored=False 65.4s ~$0.026
+18:50:42 gold django__django-14351: resolved=True errored=False 80.8s ~$0.032
+18:51:05 gold django__django-16256: resolved=True errored=False 82.8s ~$0.032
+18:51:10 gold django__django-13401: resolved=True errored=False 143.2s ~$0.056
+18:51:19 gold django__django-13925: resolved=True errored=False 121.9s ~$0.048
+18:51:29 gold django__django-13809: resolved=True errored=False 146.7s ~$0.057
+18:51:37 gold psf__requests-1766: resolved=False errored=False 6.3s ~$0.002
+18:51:53 gold django__django-16527: resolved=True errored=False 107.0s ~$0.042
+18:52:16 gold django__django-16950: resolved=True errored=False 102.0s ~$0.040
+18:52:42 gold psf__requests-1921: resolved=False errored=False 63.2s ~$0.025
+18:52:53 gold django__django-16901: resolved=True errored=False 140.0s ~$0.055
+18:52:57 gold psf__requests-2931: resolved=True errored=False 61.8s ~$0.024
+18:53:01 gold pydata__xarray-7229: resolved=True errored=False 17.0s ~$0.007
+18:53:01 gold pylint-dev__pylint-4661: resolved=True errored=False 6.3s ~$0.002
+18:53:06 gold pydata__xarray-6721: resolved=True errored=False 48.1s ~$0.019
+18:53:20 gold scikit-learn__scikit-learn-11310: resolved=True errored=False 15.5s ~$0.006
+18:53:21 gold matplotlib__matplotlib-13989: resolved=True errored=False 155.7s ~$0.061
+18:53:23 gold pytest-dev__pytest-7982: resolved=True errored=False 18.3s ~$0.007
+18:53:27 gold pylint-dev__pylint-6528: resolved=True errored=False 29.2s ~$0.011
+18:54:21 gold scikit-learn__scikit-learn-13439: resolved=True errored=False 73.4s ~$0.029
+18:54:35 gold scikit-learn__scikit-learn-14629: resolved=True errored=False 72.6s ~$0.028
+18:54:36 gold scikit-learn__scikit-learn-9288: resolved=True errored=False 67.4s ~$0.026
+18:54:48 gold sphinx-doc__sphinx-7440: resolved=True errored=False 11.2s ~$0.004
+18:54:56 gold sphinx-doc__sphinx-9658: resolved=True errored=False 6.6s ~$0.003
+18:55:28 gold scikit-learn__scikit-learn-25747: resolved=True errored=False 123.0s ~$0.048
+18:55:43 gold scikit-learn__scikit-learn-25232: resolved=True errored=False 140.1s ~$0.055
+18:55:53 gold sympy__sympy-19346: resolved=True errored=False 8.1s ~$0.003
+18:55:59 gold matplotlib__matplotlib-26466: resolved=True errored=False 277.9s ~$0.109
+18:56:08 gold matplotlib__matplotlib-26113: resolved=True errored=False 301.4s ~$0.118
+18:56:10 gold sympy__sympy-13480: resolved=True errored=False 72.5s ~$0.028
+18:56:10 gold sphinx-doc__sphinx-8638: resolved=True errored=False 90.6s ~$0.035
+18:56:13 gold sphinx-doc__sphinx-10435: resolved=True errored=False 109.6s ~$0.043
+18:56:20 gold sympy__sympy-17318: resolved=True errored=False 50.2s ~$0.020
+18:56:52 gold matplotlib__matplotlib-26342: resolved=True errored=False 340.4s ~$0.133
+18:57:05 gold sympy__sympy-20801: resolved=True errored=False 69.9s ~$0.027
+18:58:12 nemotron:django__django-11066:base:s0                          resolved=True  stop=submit      turns=14  checks=0err/0sub selfcalls=0 tok=55704/1632 fw=$0.0011 modal~$0.0119 38.8s
+18:59:06 nemotron:django__django-11099:base:s0                          resolved=True  stop=submit      turns=11  checks=0err/0sub selfcalls=0 tok=31315/2554 fw=$0.0010 modal~$0.0306 50.7s
+18:59:43 nemotron:django__django-11239:base:s0                          resolved=False stop=submit      turns=47  checks=0err/0sub selfcalls=0 tok=414114/10395 fw=$0.0070 modal~$0.0237 138.7s
+18:59:56 nemotron:django__django-11206:base:s0                          resolved=True  stop=submit      turns=39  checks=0err/0sub selfcalls=0 tok=511165/26457 fw=$0.0116 modal~$0.0257 153.7s
+19:00:12 nemotron:django__django-11265:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=1044705/10976 fw=$0.0140 modal~$0.0278 166.5s
+19:00:25 nemotron:django__django-12193:base:s0                          resolved=False stop=submit      turns=40  checks=0err/0sub selfcalls=0 tok=337684/12626 fw=$0.0066 modal~$0.0211 115.8s
+19:00:41 nemotron:astropy__astropy-14508:base:s0                        resolved=True  stop=submit      turns=41  checks=0err/0sub selfcalls=0 tok=578576/15571 fw=$0.0101 modal~$0.0392 159.4s
+19:00:41 nemotron:django__django-11790:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=772725/16643 fw=$0.0120 modal~$0.0285 201.1s
+19:00:44 nemotron:django__django-12419:base:s0                          resolved=True  stop=submit      turns=36  checks=0err/0sub selfcalls=0 tok=257354/4970 fw=$0.0041 modal~$0.0159 82.7s
+19:01:45 nemotron:astropy__astropy-12907:base:s0                        resolved=True  stop=submit      turns=28  checks=0err/0sub selfcalls=0 tok=318188/30899 fw=$0.0102 modal~$0.0529 211.6s
+19:01:47 nemotron:django__django-13121:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=497475/9103 fw=$0.0075 modal~$0.0153 108.3s
+19:02:08 nemotron:django__django-12663:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=967342/18943 fw=$0.0146 modal~$0.0201 142.2s
+19:02:14 nemotron:django__django-13315:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=684252/11551 fw=$0.0100 modal~$0.0167 118.2s
+19:03:03 nemotron:django__django-13809:base:s0                          resolved=True  stop=submit      turns=28  checks=0err/0sub selfcalls=0 tok=191786/5499 fw=$0.0035 modal~$0.0348 73.9s
+19:03:25 nemotron:django__django-13670:base:s0                          resolved=True  stop=submit      turns=36  checks=0err/0sub selfcalls=0 tok=324632/9219 fw=$0.0058 modal~$0.0256 146.7s
+19:03:40 nemotron:django__django-13821:base:s0                          resolved=True  stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=895835/13427 fw=$0.0126 modal~$0.0265 153.7s
+19:03:47 nemotron:django__django-14493:base:s0                          resolved=False stop=submit      turns=26  checks=0err/0sub selfcalls=0 tok=157760/4752 fw=$0.0030 modal~$0.0175 79.5s
+19:04:25 nemotron:django__django-16527:base:s0                          resolved=True  stop=submit      turns=8   checks=0err/0sub selfcalls=0 tok=13210/1007 fw=$0.0004 modal~$0.0257 16.0s
+19:04:31 nemotron:django__django-13925:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=695821/12442 fw=$0.0104 modal~$0.0231 163.3s
+19:04:47 nemotron:django__django-13401:base:s0                          resolved=True  stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=725297/15116 fw=$0.0112 modal~$0.0509 192.0s
+19:04:50 nemotron:django__django-16256:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=596986/9780 fw=$0.0087 modal~$0.0217 153.6s
+19:05:58 nemotron:psf__requests-1766:base:s0                            resolved=False stop=submit      turns=24  checks=0err/0sub selfcalls=0 tok=107783/6478 fw=$0.0027 modal~$0.0099 56.9s
+19:06:05 nemotron:django__django-14351:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=896376/27981 fw=$0.0161 modal~$0.0357 251.9s
+19:06:21 nemotron:django__django-16901:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=809452/12515 fw=$0.0115 modal~$0.0245 173.3s
+19:07:02 nemotron:matplotlib__matplotlib-13989:base:s0                  resolved=True  stop=submit      turns=34  checks=0err/0sub selfcalls=0 tok=295056/8053 fw=$0.0052 modal~$0.0440 121.2s
+19:07:04 nemotron:django__django-16950:base:s0                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=800375/19163 fw=$0.0128 modal~$0.0275 194.5s
+19:07:21 nemotron:matplotlib__matplotlib-26113:base:s0                  resolved=True  stop=submit      turns=20  checks=0err/0sub selfcalls=0 tok=180045/6602 fw=$0.0037 modal~$0.0528 57.0s
+19:07:25 nemotron:matplotlib__matplotlib-26342:base:s0                  resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=1651516/14352 fw=$0.0213 modal~$0.0239 169.0s
+19:08:03 nemotron:psf__requests-1921:base:s0                            resolved=False stop=submit      turns=39  checks=0err/0sub selfcalls=0 tok=202896/6807 fw=$0.0038 modal~$0.0226 98.5s
+19:08:09 nemotron:matplotlib__matplotlib-26466:base:s0                  resolved=False stop=submit      turns=31  checks=0err/0sub selfcalls=0 tok=299680/7539 fw=$0.0052 modal~$0.0480 118.8s
+19:08:52 nemotron:psf__requests-2931:base:s0                            resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=471583/12428 fw=$0.0078 modal~$0.0257 152.1s
+19:09:12 nemotron:pytest-dev__pytest-7982:base:s0                       resolved=True  stop=submit      turns=29  checks=0err/0sub selfcalls=0 tok=133084/4896 fw=$0.0027 modal~$0.0199 79.9s
+19:09:26 nemotron:scikit-learn__scikit-learn-13439:base:s0              resolved=True  stop=submit      turns=28  checks=0err/0sub selfcalls=0 tok=143397/3449 fw=$0.0025 modal~$0.0135 58.9s
+19:10:56 nemotron:scikit-learn__scikit-learn-11310:base:s0              resolved=True  stop=submit      turns=42  checks=0err/0sub selfcalls=0 tok=368737/9097 fw=$0.0061 modal~$0.0280 152.4s
+19:11:25 nemotron:pylint-dev__pylint-4661:base:s0                       resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=990347/25559 fw=$0.0162 modal~$0.0376 250.7s
+19:12:04 nemotron:pydata__xarray-7229:base:s0                           resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=1067122/26865 fw=$0.0174 modal~$0.0465 282.9s
+19:13:27 nemotron:scikit-learn__scikit-learn-9288:base:s0               resolved=True  stop=submit      turns=24  checks=0err/0sub selfcalls=0 tok=209807/7112 fw=$0.0042 modal~$0.0242 124.0s
+19:13:37 nemotron:scikit-learn__scikit-learn-25232:base:s0              resolved=True  stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=824127/15279 fw=$0.0126 modal~$0.0466 224.6s
+19:13:36 nemotron:scikit-learn__scikit-learn-14629:base:s0              resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=804767/31284 fw=$0.0153 modal~$0.0425 262.7s
+19:14:57 nemotron:scikit-learn__scikit-learn-25747:base:s0              resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=1113523/37707 fw=$0.0200 modal~$0.0497 307.4s
+19:15:01 nemotron:sphinx-doc__sphinx-7440:base:s0                       resolved=True  stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=782164/12382 fw=$0.0113 modal~$0.0273 163.6s
+19:15:18 nemotron:sympy__sympy-13480:base:s0                            resolved=False stop=submit      turns=26  checks=0err/0sub selfcalls=0 tok=140363/6033 fw=$0.0030 modal~$0.0176 81.3s
+19:15:18 nemotron:sphinx-doc__sphinx-10435:base:s0                      resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=594530/24307 fw=$0.0116 modal~$0.0317 224.0s
+19:16:32 nemotron:pydata__xarray-6721:base:s0                           resolved=True  stop=submit      turns=60  checks=0err/0sub selfcalls=0 tok=843865/16072 fw=$0.0126 modal~$0.1030 537.3s
+19:17:35 nemotron:sphinx-doc__sphinx-9658:base:s0                       resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=941698/22546 fw=$0.0151 modal~$0.0357 223.9s
+19:17:45 nemotron:sphinx-doc__sphinx-8638:base:s0                       resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=679738/19495 fw=$0.0117 modal~$0.0379 242.5s
+19:17:48 nemotron:sympy__sympy-17318:base:s0                            resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=687165/18127 fw=$0.0116 modal~$0.0236 166.6s
+19:18:10 nemotron:sympy__sympy-19346:base:s0                            resolved=True  stop=submit      turns=46  checks=0err/0sub selfcalls=0 tok=449507/13691 fw=$0.0080 modal~$0.0277 176.8s
+19:19:04 nemotron:pylint-dev__pylint-6528:base:s0                       resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=851226/14367 fw=$0.0134 modal~$0.1061 671.2s
+19:19:58 nemotron:sympy__sympy-20801:base:s0                            resolved=True  stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=631519/34161 fw=$0.0140 modal~$0.0414 265.2s
+19:20:00 sandboxes still running at end of phase, terminated: 0
+19:20:01 done: {"phase": "calib", "sandboxes_terminated_at_end": 0, "ledger_usd_all_phases": 9.093, "cap_usd": 60.0, "stopped_by_cap": false, "finished_at": "2026-12-21 19:20:00"}
