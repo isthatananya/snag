@@ -12,10 +12,10 @@
   width: 100%;
   height: 100%;
   transform: translateX(-50%);
-  opacity: 0.45;
+  opacity: 0.79;
   mask-image:
-    linear-gradient(to top, transparent, black 12%, black 24%, #0006 43%, transparent 65%),
-    linear-gradient(to right, black, #000d 10%, #0006 26%, #0009 38%, transparent 56%);
+    linear-gradient(to top, transparent, black 9%, black 24%, #0005 43%, transparent 62%),
+    linear-gradient(to right, black, #000e 13%, #0009 26%, #000d 38%, transparent 56%);
   mask-composite: intersect;
 }
 .plot::before,
@@ -173,8 +173,8 @@
   #surface {
     height: 46%;
     top: 0;
-    opacity: 0.3;
-    mask-image: linear-gradient(to top, transparent, black 14%, #0004 36%, transparent 65%);
+    opacity: 0.65;
+    mask-image: linear-gradient(to top, transparent, black 14%, #0004 30%, transparent 49%);
   }
   #pin {
     padding: 3px 9px 3px 3px;
@@ -337,12 +337,15 @@
   pointer-events: none;
   z-index: -3;
   background:
-    radial-gradient(ellipse 23% 54% at var(--pool, 30%) 46%, #fff, transparent),
-    radial-gradient(ellipse 26% 58% at 0% 49%, #a5acb42b, transparent),
-    radial-gradient(ellipse 27% 48% at var(--pool, 30%) 83%, #a2a6b02e, transparent);
+    radial-gradient(ellipse 26% 42% at 27% 48%, #fff 8%, #ffffffbb 45%, transparent 93%),
+    linear-gradient(127deg, transparent 19%, #ffffffc7 var(--pool, 30%), transparent 41%),
+    radial-gradient(ellipse 34% 43% at 1% 86%, #989fa9, transparent 94%),
+    radial-gradient(ellipse 24% 46% at 40% 85%, #a6adb6, transparent 89%),
+    radial-gradient(ellipse 32% 46% at 1% 28%, #bcc2cb, transparent 95%),
+    #e2e5e8;
   mask-image:
-    linear-gradient(transparent, #000 25%, #000 75%, transparent),
-    linear-gradient(90deg, #000 30%, transparent 55%);
+    linear-gradient(transparent, #000 28%, #000 83%, transparent),
+    linear-gradient(90deg, #000 32%, transparent 58%);
   mask-composite: intersect;
 }
 [data-theme="dark"] #world::before {
@@ -350,8 +353,13 @@
 }
 @media (max-width: 760px) {
   #world::before {
-    height: 48%;
-    mask-image: linear-gradient(transparent, black 36%, black 60%, transparent);
+    height: 50%;
+    background:
+      radial-gradient(ellipse 78% 51% at 62% 45%, #fff, transparent),
+      linear-gradient(127deg, transparent 8%, #ffffff88 var(--pool, 30%), transparent 57%),
+      radial-gradient(ellipse 65% 39% at 10% 88%, #929ba7, transparent),
+      linear-gradient(133deg, #acb4bf, #f2f3f4 51%, #aab2be);
+    mask-image: linear-gradient(transparent, black 29%, black 80%, transparent);
   }
   [data-theme="dark"] #world::before {
     background: radial-gradient(ellipse 65% 62% at var(--pool, 30%) 44%, #ced0d81a, transparent);
@@ -430,14 +438,17 @@ body {
   color: var(--red);
 }
 #evidence {
-  --ink: #f7f7f4;
-  --text: #c5c7c6;
-  --dim: #afb1ad;
-  --rule: #393a39;
-  --red: #ff815c;
-  background: #171817;
+  --paper: #ff642e;
+  --ink: #16130f;
+  --text: #251810;
+  --dim: #371c11;
+  --rule: #27130855;
+  --red: #000;
+  --accent: var(--ink);
+  --contrast: #fff4df;
+  background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 0 0 100vmax #171817;
+  box-shadow: 0 0 0 100vmax var(--paper);
   clip-path: inset(0 -100vmax);
   border: 0;
 }
@@ -447,8 +458,15 @@ body {
 #evidence a {
   color: var(--text);
 }
-#evidence a:hover {
+#evidence a:hover,
+#evidence summary:hover {
   color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+}
+#evidence ::selection {
+  background: var(--ink);
+  color: var(--contrast);
 }
 .finding {
   display: grid;
@@ -464,7 +482,7 @@ body {
   margin: 16px 0;
 }
 .finding .stop {
-  color: #ff622f;
+  color: var(--contrast);
 }
 .eyeline {
   font: 450 12px/1.4 var(--mono);
@@ -508,16 +526,16 @@ body {
   max-width: none;
   grid-column: 1/-1;
   height: 6px;
-  background: #3b3c3c;
+  background: #33140732;
 }
 .measure i {
   display: block;
   height: 100%;
-  background: #ff7949;
+  background: var(--ink);
   transform-origin: left;
 }
 .measures > div + div i {
-  background: #c4c5c4;
+  background: var(--contrast);
 }
 .finding-note {
   font-size: 15px;
@@ -589,7 +607,7 @@ body {
   left: 0;
   top: 9px;
   bottom: -12px;
-  border-left: 1px solid #ff7041;
+  border-left: 1px solid var(--ink);
 }
 .duration figcaption {
   font: 450 12px/1.5 var(--mono);
@@ -599,7 +617,7 @@ body {
   justify-content: space-between;
 }
 .duration figcaption span:first-child {
-  color: #ff8a62;
+  color: var(--ink);
 }
 .duration figcaption span:first-child:before {
   content: "";
@@ -609,8 +627,8 @@ body {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #ff7540;
-  box-shadow: 0 0 0 5px #ff754022;
+  background: var(--ink);
+  box-shadow: 0 0 0 5px #28140622;
 }
 .duration-row {
   margin-top: 25px;
@@ -636,15 +654,15 @@ body {
 .step-strip i {
   flex: 1;
   height: 26px;
-  background: #d0d2d1;
+  background: var(--contrast);
   border-radius: 2px;
 }
 #median-strip i {
-  background: #ff7544;
+  background: var(--ink);
 }
 #median-strip i.empty,
 .step-strip i.empty {
-  background: repeating-linear-gradient(-45deg, transparent 0 3px, #454745 3px 4px);
+  background: repeating-linear-gradient(-45deg, transparent 0 3px, #2a110873 3px 4px);
 }
 @keyframes tick-in {
   from {
