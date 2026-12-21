@@ -44,6 +44,11 @@
     by('rx-counter').firstChild.nodeValue = fmt(i);
     range.setAttribute('aria-valuetext', 'Step ' + i + ' of ' + count + ': ' + label);
     if (user || warning && was !== i) by('rx-announcer').textContent = range.getAttribute('aria-valuetext') + (row.n ? '. ' + row.k + ' of ' + row.n + ' other runs solved the task.' : '');
+    const pin = by('pin');
+    pin.firstElementChild.textContent = fmt(i);
+    pin.lastElementChild.textContent = label;
+    pin.classList.toggle('warning', warning);
+    by('ticks').style.setProperty('--played', ((i - 1) / (count - 1) * 100) + '%');
     redraw?.();
   }
   function pause() {
@@ -74,10 +79,24 @@
   window.addEventListener('check-agent-replay-data', ({ detail }) => {
     replay = detail.replay; redraw = detail.redraw;
     range.max = replay.steps.length - 1;
+    for (let i = 1; i < replay.steps.length; i++) {
+      const tick = document.createElement('span');
+      if (i === replay.first_red_step) tick.className = 'warning';
+      by('ticks').append(tick);
+    }
     let d = '', connect = false;
     for (let i = 1; i < replay.steps.length; i++) {
       const rate = replay.steps[i].rate;
       if (rate == null) { connect = false; continue; }
+      // A single measured step between two gaps needs a point of its own.
+      if (!connect && replay.steps[i+1]?.rate == null) {
+        const marker = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        marker.setAttribute('cx', x(i));
+        marker.setAttribute('cy', y(rate));
+        marker.setAttribute('r', '.25');
+        marker.setAttribute('class', 'isolated');
+        by('rx-line').after(marker);
+      }
       d += (connect ? 'L' : 'M') + x(i).toFixed(2) + ' ' + y(rate).toFixed(2) + ' ';
       connect = true;
     }
@@ -85,29 +104,4 @@
     render(replay.first_red_step);
   }, { once:true });
 
-  // Highlight the selected replay's actual shared state keys in the existing atlas projection.
-  // Skip any state the cross-task atlas doesn't contain; don't invent a connecting edge.
-  window.checkAgentReplayOverlay = (ctx, projected, indices) => {
-    if (!replay || !projected.length) return;
-    const history = replay.path.slice(Math.max(0, active - 5), active + 1);
-    const warning = active === replay.first_red_step;
-    const rgba = warning ? '196,132,255' : '160,175,255';
-    ctx.save(); ctx.lineCap = 'round';
-    for (let j = 1; j < history.length; j++) {
-      const a = projected[indices.get(history[j - 1])], b = projected[indices.get(history[j])];
-      if (!a || !b || a === b) continue;
-      const last = j === history.length - 1;
-      ctx.lineWidth = last ? 5 : 3; ctx.strokeStyle = 'rgba(' + rgba + ',' + (last ? '.93' : '.38') + ')';
-      ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
-    }
-    const p = projected[indices.get(replay.path[active])];
-    if (p) {
-      ctx.shadowColor = 'rgb(' + rgba + ')'; ctx.shadowBlur = 20;
-      ctx.fillStyle = 'rgb(' + rgba + ')';
-      ctx.beginPath(); ctx.arc(p[0],p[1],warning ? 11 : 9,0,2*Math.PI); ctx.fill();
-      ctx.shadowBlur = 0; ctx.fillStyle = '#f5f6fe';
-      ctx.beginPath(); ctx.arc(p[0],p[1],4,0,2*Math.PI); ctx.fill();
-    }
-    ctx.restore();
-  };
 })();

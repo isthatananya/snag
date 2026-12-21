@@ -1,53 +1,37 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Explore runs · Snag</title>
+<meta name="theme-color" content="#f9f9f6">
+<script>try { const saved = localStorage.getItem('check-agent-theme'); document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light'; } catch {}</script>
 <link rel="icon" href="check-agent.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<style>
-  .tabs { display: flex; gap: 6px; margin: 18px 0 16px; }
-  .tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 2px; margin-right: 18px; cursor: pointer; color: var(--dim); font-family: var(--cond); font-weight: 700; font-size: 20px; }
-  .tabs button[aria-selected="true"] { color: var(--dial); border-bottom-color: var(--red); }
-  .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; gap: 0; min-height: 70vh; }
-  .list { border-right: 1px solid var(--rule); overflow: auto; max-height: 78vh; }
-  .list input { width: calc(100% - 24px); margin: 12px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; color: var(--dial); font: inherit; font-size: 14px; }
-  .list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--rule); padding: 10px 14px; cursor: pointer; font-size: 13px; }
-  .list button:hover, .list button[aria-current="true"] { background: var(--panel-2); }
-  .list .t { font-weight: 600; word-break: break-all; }
-  .list .m { color: var(--dim); font-family: var(--mono); font-size: 11px; margin-top: 2px; }
-  .center { min-width: 0; display: flex; flex-direction: column; }
-  .center .head { padding: 14px 18px; border-bottom: 1px solid var(--rule); display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 14px; }
-  .center .subway-scroll { padding: 12px 8px; flex: 1; }
-  .side { border-left: 1px solid var(--rule); padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; overflow: auto; max-height: 78vh; }
-  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
-  .kv dt { color: var(--dim); }
-  .kv dd { margin: 0; font-family: var(--mono); font-size: 12px; word-break: break-all; }
-  .moves div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 2px 0; }
-  select, .btn { background: var(--panel-2); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; color: var(--dial); font: inherit; font-size: 13px; }
-  .btn { cursor: pointer; font-weight: 600; }
-  input[type=range] { width: 260px; accent-color: var(--amber); }
-  .bigcel .cel { font-size: 44px; }
-  .atlas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .atlas .bezel { padding: 20px; }
-  .atlas table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .atlas td, .atlas th { text-align: left; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  .atlas th { color: var(--dim); font-weight: 500; }
-  .atlas td.n { font-family: var(--mono); white-space: nowrap; }
-  .bar-ci { position: relative; height: 10px; width: 140px; background: var(--paper-2); border-radius: 2px; }
-  .bar-ci i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
-  .bar-ci b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--dial); }
-  .bar-ci .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--faint); left: 50%; }
-  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .list, .side { max-height: 300px; border: 0; } .atlas { grid-template-columns: 1fr; } }
-</style>
+<link rel="stylesheet" href="explore.css">
 </head>
 <body>
-<div class="wrap" style="max-width: 1500px">
-  <header class="bar">
-    <a class="brand" href="./" id="brand"><img src="check-agent.svg" width="32" height="32" alt="" aria-hidden="true">Snag</a>
-    <nav class="nav"><a href="./">Overview</a><a href="explore.html" aria-current="page">Explore runs</a><a data-source="GitHub" href="https://github.com/isthatananya/snag">GitHub</a></nav>
-  </header>
+<header class="mast">
+ <nav class="shell" aria-label="Main">
+  <a class="brand" href="./"><img src="check-agent.svg" width="34" height="34" alt="">Snag</a>
+  <div id="links">
+   <a href="./#replay-panel">Replay</a><a href="./#tool">Log checker</a><a href="./#build">How it works</a><a href="./#evidence">Results</a><a href="explore.html" aria-current="page">Explorer</a>
+  </div>
+  <div class="utilities">
+   <button id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Dark mode" aria-pressed="false">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+     <path class="moon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>
+     <path class="sun" d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/>
+    </svg>
+   </button>
+   <a class="source" href="https://github.com/isthatananya/snag">GitHub <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+   <button id="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h20M2 16h20"/></svg></button>
+  </div>
+ </nav>
+</header>
+<main class="explorer">
+  <h1>Run explorer</h1>
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-tasks" aria-selected="true">Task graphs</button>
     <button role="tab" id="tab-atlas" aria-selected="false">Atlas</button>
@@ -70,8 +54,9 @@
       <div class="bezel"><h3>States that predict the outcome</h3><div id="a-states"></div><pre class="cypher" id="a-st-cy" style="margin-top:14px"></pre></div>
     </div>
   </div>
-  <p class="small dim" style="margin:16px 0 40px">Data exported from the graph stores by <code>scripts/export_viewer.py</code>. Station colour: share of runs that won from there against the task's base rate. Red: under 5% of at least 10 runs won.</p>
-</div>
+  <p class="small dim" style="margin:16px 0 40px">Data exported from the graph stores by <code>scripts/export_viewer.py</code>. Station colors show how often runs succeeded compared with the task average. Red marks states where fewer than 5% of at least ten runs succeeded.</p>
+</main>
+<script src="ui.js"></script>
 <script src="config.js"></script>
 <script src="cluster.js"></script>
 <script>
@@ -82,48 +67,76 @@
   // tabs
   const tab = (t) => {
     $("tab-tasks").setAttribute("aria-selected", t === "tasks"); $("tab-atlas").setAttribute("aria-selected", t === "atlas");
+    if (t === "atlas") pause();
     $("pane-tasks").hidden = t !== "tasks"; $("pane-atlas").hidden = t !== "atlas";
   };
   $("tab-tasks").onclick = () => tab("tasks"); $("tab-atlas").onclick = () => tab("atlas");
 
+  let T, sw, runIdx = 0, timer;
+  function pause() {
+    clearInterval(timer);
+    timer = undefined;
+    if ($("playbtn")) $("playbtn").textContent = "Play";
+  }
   // task list
   function renderList() {
     const f = $("filter").value.toLowerCase();
     $("tasks").innerHTML = tasks.filter((t) => t.id.toLowerCase().includes(f)).map((t) =>
-      `<button data-id="${t.id}"><div class="t">${t.id.replace("__", "/")}</div><div class="m">${t.n_runs} runs, base ${CA.pct(t.base_rate)}, split ${t.split}, gap ${CA.pct(t.gap)}</div></button>`).join("");
+      `<button data-id="${t.id}" aria-current="${t.id === T?.task.id}"><div class="t">${t.id.replace("__", "/")}</div><div class="m">${t.n_runs} runs, base ${CA.pct(t.base_rate)}, split ${t.split}, gap ${CA.pct(t.gap)}</div></button>`).join("") || '<p class="dim empty">No matching tasks.</p>';
   }
   $("filter").oninput = renderList;
   $("tasks").onclick = (e) => { const b = e.target.closest("button"); if (b) open(b.dataset.id); };
   renderList();
 
-  let T, sw, runIdx = 0;
   async function open(id, runId) {
+    pause();
     T = await CA.load(`data/task/${id}.json`);
     document.querySelectorAll("#tasks button").forEach((b) => b.setAttribute("aria-current", b.dataset.id === id));
     const w = T.wrong_turn;
     $("head").innerHTML = `<b>${id}</b><span class="dim">${T.task.n_runs} runs, ${T.nodes.length} states, base rate ${CA.pct(T.task.base_rate)} (CI ${CA.pct(T.task.ci_lo)} to ${CA.pct(T.task.ci_hi)})</span>` +
       (w ? `<span>Wrong turn: <span class="pos">${w.winners_next} ${CA.pct(w.winners_rate)} of ${w.winners_n}</span> vs <span class="neg">${w.losers_next}${w.losers_next_state.endsWith("X1") ? " (error)" : ""} ${CA.pct(w.losers_rate)} of ${w.losers_n}</span></span>` : "");
     runIdx = runId ? Math.max(0, T.runs.findIndex((r) => r.id === runId)) : T.runs.findIndex((r) => !r.resolved);
+    renderControls();
     drawRun(runId ? null : 0);
+  }
+  function renderControls() {
+    const opts = T.runs.map((r, i) => `<option value="${i}" ${i === runIdx ? "selected" : ""}>${r.resolved ? "won" : "lost"}: ${r.id.split("#")[1]} (${r.path.length - 1} steps)</option>`).join("");
+    $("replay").innerHTML = `<span id="run-light"></span>
+      <label>Run <select id="runsel">${opts}</select></label>
+      <label>Step <input type="range" id="slider" min="0"></label>
+      <span class="tele" id="step-position"></span><button class="btn" id="playbtn" type="button">Play</button>
+      <span class="small dim" id="step-caption"></span>`;
+    $("runsel").onchange = e => { pause(); runIdx = +e.target.value; drawRun(0); };
+    $("slider").oninput = e => { pause(); drawRun(+e.target.value); };
+    $("playbtn").onclick = () => {
+      if (timer) return pause();
+      let step = 0;
+      $("playbtn").textContent = "Stop";
+      timer = setInterval(() => {
+        drawRun(step);
+        if (++step >= T.runs[runIdx].path.length) pause();
+      }, 500);
+    };
   }
   function drawRun(step) {
     const run = T.runs[runIdx];
     sw = CA.subway($("map"), T, { paths: [run.path], onPick: inspect });
     const st = step == null ? run.path.length - 1 : step;
     sw.drawPaths(run.path, null, st);
-    const opts = T.runs.map((r, i) => `<option value="${i}" ${i === runIdx ? "selected" : ""}>${r.resolved ? "won" : "lost"}: ${r.id.split("#")[1]} (${r.path.length - 1} steps)</option>`).join("");
     const node = T.nodes[run.path[st]];
     const light = node.n >= 10 && node.rate < 0.05 ? "red" : node.n < 5 ? "unknown" : node.rate < T.task.base_rate ? "amber" : "green";
-    $("replay").innerHTML = `<span class="bigcel">${CA.cel(light)}</span>
-      <label>Run <select id="runsel">${opts}</select></label>
-      <label>Step <input type="range" id="slider" min="0" max="${run.path.length - 1}" value="${st}"></label>
-      <span class="tele">${st} / ${run.path.length - 1}</span><button class="btn" id="playbtn" type="button">Play</button>
-      <span class="small dim" style="flex-basis:100%">${node.label}. ${node.k} of ${node.n} runs here won (${CA.pct(node.rate)}). In-sample: this run is one of them; the landing page replay leaves it out.</span>`;
-    $("runsel").onchange = (e) => { runIdx = +e.target.value; drawRun(0); };
-    $("slider").oninput = (e) => drawRun(+e.target.value);
-    $("playbtn").onclick = () => { let s = 0; const t = setInterval(() => { drawRun(s); if (++s >= run.path.length) clearInterval(t); }, 500); };
+    $("run-light").innerHTML = CA.cel(light);
+    $("slider").max = run.path.length - 1;
+    $("slider").value = st;
+    $("step-position").textContent = `${st} / ${run.path.length - 1}`;
+    $("step-caption").textContent = `${node.label}. ${node.k} of ${node.n} runs here won (${CA.pct(node.rate)}). The explorer includes this run in the count. The homepage replay excludes it.`;
     inspect(run.path[st], node, true);
-    sw.scrollTo(run.path[st], $("map"));
+    const [x, y] = sw.pos[run.path[st]];
+    const map = $("map");
+    // Keep lane names in view until the selected station needs more room.
+    map.scrollLeft = x < map.clientWidth - 28 ? 0 : x - map.clientWidth / 2;
+    if (y < map.scrollTop || y > map.scrollTop + map.clientHeight - 42)
+      map.scrollTop = y - map.clientHeight / 2;
   }
   function inspect(i, n) {
     const out = T.edges.filter((e) => e.a === i && e.n >= 2).sort((a, b) => b.rate - a.rate || b.n - a.n).slice(0, 6);
@@ -151,9 +164,8 @@
   $("a-beh-cy").innerHTML = CA.cypherHTML(S.cypher.behaviors.trim());
   $("a-st-cy").innerHTML = CA.cypherHTML(S.cypher.atlas_states.trim());
 
-  // start on the landing-page replay (#replay) or the top task
-  if (location.hash === "#replay") open(R.task, R.run);
-  else open(R.task, R.run);
+  // Open the same task and run as the homepage replay.
+  open(R.task, R.run);
 })();
 </script>
 </body>
