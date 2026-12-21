@@ -1,0 +1,17 @@
+17:49:10 phase smoke: 5 gold checks, 10 runs; ledger $0.00 of $60.0
+17:49:26 gold django__django-11206: resolved=True errored=False 10.0s ~$0.002
+17:49:55 gold sympy__sympy-19346: resolved=True errored=False 38.8s ~$0.008
+17:50:07 gold django__django-12193: resolved=True errored=False 50.1s ~$0.010
+17:50:22 gold django__django-13821: resolved=True errored=False 65.7s ~$0.013
+17:50:26 gold scikit-learn__scikit-learn-11310: resolved=True errored=False 68.8s ~$0.013
+17:51:23 nemotron:scikit-learn__scikit-learn-11310:snag:s1              resolved=False stop=error: InvalidError: Total length of CMD arguments cannot exceed 65536 bytes (ARG_MAX). Got 81945 bytes. turns=15  snag=0 tok=67755/2447 fw=$0.0017 modal~$0.0034 44.4s
+17:51:24 nemotron:scikit-learn__scikit-learn-11310:base:s1              resolved=False stop=error: InvalidError: Total length of CMD arguments cannot exceed 65536 bytes (ARG_MAX). Got 82029 bytes. turns=20  snag=0 tok=103696/3796 fw=$0.0024 modal~$0.0036 47.0s
+17:52:03 nemotron:django__django-12193:base:s1                          resolved=True  stop=submit      turns=38  snag=0 tok=226464/8116 fw=$0.0049 modal~$0.0091 72.5s
+17:52:14 nemotron:django__django-13821:snag:s1                          resolved=True  stop=turn_budget turns=40  snag=0 tok=414586/7865 fw=$0.0064 modal~$0.0083 80.0s
+17:52:22 nemotron:django__django-13821:base:s1                          resolved=True  stop=turn_budget turns=40  snag=0 tok=310765/8255 fw=$0.0053 modal~$0.0101 88.4s
+17:52:26 nemotron:django__django-12193:snag:s1                          resolved=False stop=submit      turns=34  snag=0 tok=322350/19144 fw=$0.0084 modal~$0.0095 94.3s
+17:52:29 nemotron:sympy__sympy-19346:snag:s1                            resolved=True  stop=submit      turns=24  snag=0 tok=159578/5066 fw=$0.0036 modal~$0.0052 51.4s
+17:52:35 nemotron:django__django-11206:base:s1                          resolved=False stop=turn_budget turns=40  snag=0 tok=423950/24913 fw=$0.0110 modal~$0.0093 123.2s
+17:52:55 nemotron:django__django-11206:snag:s1                          resolved=True  stop=turn_budget turns=40  snag=0 tok=603116/31999 fw=$0.0147 modal~$0.0120 134.1s
+17:53:38 nemotron:sympy__sympy-19346:base:s1                            resolved=False stop=turn_budget turns=40  snag=0 tok=409838/12112 fw=$0.0076 modal~$0.0104 122.2s
+17:53:40 done: {"phase": "smoke", "ledger_usd_all_phases": 0.192, "cap_usd": 60.0, "stopped_by_cap": false, "finished_at": "2026-12-21 17:53:39"}
