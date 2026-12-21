@@ -1,14 +1,22 @@
-"""The agent for the SWE-bench lift run: one tool-calling loop, two arms.
+"""The agent for the SWE-bench lift run: one tool-calling loop, three arms.
 
-Both arms: the same model, system prompt, tools (bash, edit, create, submit), temperature, seed and turn budget,
-working in the task's official SWE-bench image (repo at /testbed, the task's conda env active). The only difference:
-in the "snag" arm the loop also connects to Snag's MCP server over stdio and offers its `check_me` and `explain`
-tools, and the system prompt gets Snag's own one-line instruction. `wrong_turn(task_id)` is not offered: it answers
-only for tasks in Snag's atlas, and no SWE-bench Verified task or repo is in it.
+All arms: the same model, base system prompt, repo tools (bash, edit, create, submit), temperature, seed and turn
+budget, working in the task's official SWE-bench image (repo at /testbed, the task's conda env active).
 
-Every model turn counts against the budget, including turns spent calling Snag. After each repo action the loop
-appends {"action", "observation"} to a SWE-agent style .traj file; `check_me` reads that file (session_path is
-filled in by the loop, the model calls it with no arguments). Snag's own calls are not written to the .traj.
+  base   nothing else.
+  snag   the loop runs Snag's MCP server over stdio. At two moments it calls `check_me` itself and shows the answer:
+         after a repo tool error (appended to that tool's output) and at the first submit (the submit is held back
+         with Snag's answer; calling submit again finishes). The model can also call `check_me` / `explain` itself.
+  nudge  the same two moments, the same held-back first submit, but a fixed generic reminder instead of Snag's answer.
+         Controls for "being interrupted and told to check" without Snag's content.
+
+A "tool error" is the same rule in every arm: bash exits non-zero or prints a Python traceback, or edit/create fails.
+`wrong_turn(task_id)` is not offered: it answers only for tasks in Snag's atlas, and no SWE-bench Verified task or
+repo is in it.
+
+Every model turn counts against the budget, including turns after a held-back submit and turns calling Snag. After
+each repo action the loop appends {"action", "observation"} to a SWE-agent style .traj file; `check_me` reads that
+file. Snag's own calls are not written to the .traj.
 
 The patch graded is the diff of everything the agent changed, minus files the task's test patch touches, whether or
 not the agent called submit.
@@ -28,8 +36,10 @@ from pathlib import Path
 MODELS = {
     "nemotron": {"id": "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b", "price": (0.05, 0.01, 0.20),
                  "temperature": 0.6, "top_p": 0.95, "context": 262144},
+    "glm": {"id": "accounts/fireworks/models/glm-5p3-flash", "price": (0.15, 0.03, 0.50),
+            "temperature": 1.0, "top_p": 0.95, "context": 1048576},
 }
-MAX_TURNS = 40
+MAX_TURNS = 60
 MAX_TOKENS = 8192            # per model turn, reasoning included
 CMD_TIMEOUT = 180            # seconds per bash call
 WALL_LIMIT = 30 * 60         # seconds per run; the loop stops at the first turn past it
@@ -48,7 +58,18 @@ Make one tool call per turn. You have at most {max_turns} turns in total; when t
 Work like this: find the relevant code, reproduce the issue with a small script, fix the source code, check the fix, then submit.
 Do not modify existing tests."""
 
-SNAG_PROMPT = "\n\nYou also have Snag's tools (check_me, explain): {instructions}"
+SNAG_PROMPT = ("\n\nSnag checks your run after a tool error and when you submit. You can also call its tools "
+               "(check_me, explain) yourself. {instructions}")
+NUDGE_PROMPT = "\n\nAfter a tool error and when you submit, you will get a reminder to double-check your work."
+NUDGE_ERROR = "Double-check your last step before continuing."
+NUDGE_SUBMIT = "Double-check your fix against the issue before you finish."
+HOLD = "Not finished yet.\n[{who}] {text}\nIf you still want to finish, call submit again."
+
+
+def tool_error(name: str, obs: str) -> bool:
+    if name == "bash":
+        return "\n[exit code " in obs or "Traceback (most recent call last)" in obs
+    return obs.startswith("Error")
 
 USER = """<issue>
 {issue}
@@ -229,6 +250,7 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
     _, base = box.exec("git rev-parse HEAD", timeout=30)
     base = base.strip().splitlines()[-1]
 
+    assert arm in ("base", "snag", "nudge"), arm
     snag = Snag() if arm == "snag" else None
     tools = list(TOOLS)
     system = SYSTEM.format(repo=row["repo"], cmd_timeout=CMD_TIMEOUT, max_turns=MAX_TURNS)
@@ -236,9 +258,25 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
         await snag.start()
         tools += snag.tools
         system += SNAG_PROMPT.format(instructions=snag.instructions)
+    elif arm == "nudge":
+        system += NUDGE_PROMPT
+    checks: list[dict] = []
+    held = False
+
+    async def check(kind: str) -> str:
+        if snag:
+            text = await snag.call("check_me", {}, traj)
+            who = "Snag check_me"
+        else:
+            text = NUDGE_ERROR if kind == "error" else NUDGE_SUBMIT
+            who = "Check"
+        checks.append({"turn": turns, "kind": kind, "text": text,
+                       "light": text.split()[1] if snag and text.startswith("light:") else None})
+        return who, text
     messages = [{"role": "system", "content": system},
                 {"role": "user", "content": USER.format(issue=row["problem_statement"].strip())}]
-    usage = {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "reasoning_tokens": 0}
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "reasoning_tokens": 0,
+             "fireworks_reported_usd": 0.0}
     turns, snag_calls, stop, api_errors, trimmed, last_prompt = 0, 0, "turn_budget", 0, 0, 0
     log: list[dict] = []
     try:
@@ -261,6 +299,7 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
             usage["cached_tokens"] += (getattr(det, "cached_tokens", 0) or 0) if det else 0
             odet = getattr(u, "completion_tokens_details", None)
             usage["reasoning_tokens"] += (getattr(odet, "reasoning_tokens", 0) or 0) if odet else 0
+            usage["fireworks_reported_usd"] += float((u.model_extra or {}).get("cost") or 0)
             msg = resp.choices[0].message
             calls = msg.tool_calls or []
             entry = {"turn": turns, "reasoning": getattr(msg, "reasoning_content", None), "content": msg.content,
@@ -285,7 +324,12 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
                 if k > 0:
                     obs = "Not run: one tool call per turn."
                 elif name == "submit":
-                    obs, done = "Submitted.", True
+                    if arm != "base" and not held:      # first submit is held back once, in snag and nudge
+                        held = True
+                        who, text = await check("submit")
+                        obs = HOLD.format(who=who, text=text)
+                    else:
+                        obs, done = "Submitted.", True
                 elif name in ("check_me", "explain") and snag:
                     snag_calls += 1
                     obs = await snag.call(name, args, traj)
@@ -293,6 +337,9 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
                     obs, action = await asyncio.to_thread(do_tool, box, name, args)
                     steps.append({"action": action, "observation": obs})
                     traj.write_text(json.dumps({"trajectory": steps}), encoding="utf-8")
+                    if arm != "base" and tool_error(name, obs):
+                        who, text = await check("error")
+                        obs += f"\n\n[{who}] {text}"
                 else:
                     obs = f"Error: unknown tool {name}"
                 messages.append({"role": "tool", "tool_call_id": c.id, "content": obs})
@@ -307,7 +354,8 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
         if snag:
             await snag.close()
     patch = await asyncio.to_thread(patch_of, box, row, base)
-    return {"turns": turns, "snag_calls": snag_calls, "stop": stop, "error": bool(api_errors), **usage,
+    return {"turns": turns, "snag_calls": snag_calls, "checks": checks, "checks_error": sum(c["kind"] == "error" for c in checks),
+            "checks_submit": sum(c["kind"] == "submit" for c in checks), "stop": stop, "error": bool(api_errors), **usage,
             "fireworks_usd": round(cost_usd(model, usage), 5), "trimmed_outputs": trimmed,
             "repo_steps": len(steps), "wall_s": round(time.time() - t0, 1), "model_patch": patch,
             "system_prompt": system, "tool_names": [t["function"]["name"] for t in tools], "log": log, "traj": steps}

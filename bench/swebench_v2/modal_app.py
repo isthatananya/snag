@@ -34,10 +34,10 @@ CAP_USD, MARGIN_USD, RESERVE_PER_JOB = 60.0, 2.0, 0.6
 CONCURRENCY = 8
 # Modal list prices, USD/s; sandboxes billed at their (higher) sandbox rate. Over-estimates on purpose.
 SB_CORE_S, SB_GIB_S, FN_CORE_S, FN_GIB_S = 0.00003942, 0.00000672, 0.0000131, 0.00000222
-# Smoke test (2026-12-21): Modal's billing report said $0.81 where these rates gave $0.13 (image pulls and builds,
-# the self-test and container overheads are not in the per-run wall time). Estimates are scaled up by this factor so
-# the cap check errs high; the report is re-read after every phase.
-MODAL_FACTOR = 6.5
+# Estimates are scaled up by this factor so the cap check errs high (image pulls and container overheads are not in
+# per-run wall time). The first smoke tests' bills were inflated by leaked grading sandboxes (fixed in grade_job);
+# the ledger was synced to Modal's billing report after them, and the report is re-read between chunks.
+MODAL_FACTOR = 2.0
 AGENT_SB = {"cpu": 1.0, "memory": 4096}
 GRADE_SB_CPU = 4            # the harness's own setting
 
@@ -119,15 +119,36 @@ def run_job(task: str, arm: str, seed: int, model: str, phase: str) -> dict:
 
 @app.function(image=grade_image, cpu=0.5, memory=2048, timeout=60 * 60)
 def grade_job(task: str, patch: str, label: str) -> dict:
-    from swebench.harness.modal_eval.run_evaluation_modal import run_instance_modal
+    from swebench.harness.modal_eval import run_evaluation_modal as rem
     from swebench.harness.utils import make_test_spec
+
+    # The harness never terminates its sandbox (it builds ModalSandboxRuntime outside a `with`, and __exit__ only
+    # terminates while output streams are open); under its own short-lived app, app shutdown cleaned up. Under this
+    # deployed app each one billed 4 CPUs until its 30-minute timeout. Record and terminate them; grading unchanged.
+    made = []
+    if not getattr(rem.ModalSandboxRuntime, "_lift_tracked", False):
+        orig_init = rem.ModalSandboxRuntime.__init__
+
+        def init(self, *a, **k):
+            orig_init(self, *a, **k)
+            rem.ModalSandboxRuntime._lift_made.append(self)
+        rem.ModalSandboxRuntime.__init__ = init
+        rem.ModalSandboxRuntime._lift_tracked = True
+    rem.ModalSandboxRuntime._lift_made = made
     t0 = time.time()
     if not patch.strip():
         return {"task": task, "label": label, "resolved": False, "empty_patch": True, "errored": False, "seconds": 0,
                 "modal_usd_est": 0.0}
     ts = make_test_spec(_rows()[task])
     pred = {"instance_id": task, "model_name_or_path": label, "model_patch": patch}
-    out = run_instance_modal.local(ts, pred, f"{label}_{int(t0)}")
+    try:
+        out = rem.run_instance_modal.local(ts, pred, f"{label}_{int(t0)}")
+    finally:
+        for r in made:
+            try:
+                r.sandbox.terminate()
+            except Exception:  # noqa: BLE001
+                pass
     secs = time.time() - t0
     rep = json.loads(out.report_json_str) if out.report_json_str else {}
     r = rep.get(task, {})
@@ -271,7 +292,7 @@ def orchestrate(phase: str, jobs: list, gold: list) -> dict:
             rec["usd_total_est"] = round(rec["fireworks_usd"] + rec["modal_usd_est"] + g["modal_usd_est"], 4)
             append("runs.jsonl", rec)
             log(f"{rid:<62} resolved={str(g['resolved']):<5} stop={rec['stop']:<11} turns={rec['turns']:<3} "
-                f"snag={rec['snag_calls']} tok={rec['prompt_tokens']}/{rec['completion_tokens']} "
+                f"checks={rec['checks_error']}err/{rec['checks_submit']}sub selfcalls={rec['snag_calls']} tok={rec['prompt_tokens']}/{rec['completion_tokens']} "
                 f"fw=${rec['fireworks_usd']:.4f} modal~${rec['modal_usd_est'] + g['modal_usd_est']:.4f} {rec['wall_s']}s")
         finally:
             ledger.done()
@@ -280,7 +301,14 @@ def orchestrate(phase: str, jobs: list, gold: list) -> dict:
     with ThreadPoolExecutor(CONCURRENCY) as ex:
         list(ex.map(gold_one, gold))
         list(ex.map(job_one, jobs))
-    summary = {"phase": phase, "ledger_usd_all_phases": round(ledger.total(), 3), "cap_usd": CAP_USD,
+    # safety net: nothing of this app's should still be running when a phase ends
+    leaked = 0
+    for sb in modal.Sandbox.list(app_id=modal.App.lookup(APP).app_id):
+        if sb.poll() is None:
+            sb.terminate()
+            leaked += 1
+    log(f"sandboxes still running at end of phase, terminated: {leaked}")
+    summary = {"phase": phase, "sandboxes_terminated_at_end": leaked, "ledger_usd_all_phases": round(ledger.total(), 3), "cap_usd": CAP_USD,
                "stopped_by_cap": stopped["cap"], "finished_at": time.strftime("%Y-%m-%d %H:%M:%S")}
     (out / "orchestrator_summary.json").write_text(json.dumps(summary, indent=1))
     vol.commit()

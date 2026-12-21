@@ -27,7 +27,39 @@ scikit-learn runs died on a harness bug (a file write passed through a command-l
 after this smoke test; `django-11206/base` has an empty patch because its last turn ran `git stash` and the budget ran
 out (a real outcome, kept).
 
+Correction (after smoke2): the grading sandboxes of both smoke tests leaked (see below), so the Modal figure here is
+inflated.
+
 Spend: Fireworks $0.066 (exact, from token usage), Modal $0.81 (Modal's billing report, includes a self-test and
 first image pulls). Per run: `smoke/costs.json`. Files: `runs.jsonl` (one record per run, graded), `trajectories/`
 (every turn: reasoning, tool calls, outputs, the .traj Snag read), `gold.jsonl` (reference patches: 5 of 5 pass),
 `progress.log`, `ledger.jsonl`.
+
+## smoke2/ (2026-12-21): 5 tasks x 3 arms x seed 1, 60 turns; GLM 5.3 Flash baseline
+
+Changes since smoke: 60 turns; the harness calls `check_me` over MCP after every repo tool error (answer appended to
+that tool's output) and at the first submit (held back with the answer; a second submit finishes); a third arm
+`nudge` gets a fixed generic reminder at the same moments with the same hold; the ARG_MAX bug is fixed.
+
+| model / arm | solved | mean turns | checks per run (error / submit) |
+|---|---|---|---|
+| Nemotron / base | 4 / 5 | 53.4 | 0 / 0 |
+| Nemotron / snag | 4 / 5 | 50.2 | 9.0 / 0.6 |
+| Nemotron / nudge | 4 / 5 | 38.6 | 7.4 / 1.0 |
+| GLM 5.3 Flash / base | 5 / 5 | 18.4 | 0 / 0 |
+
+Snag answered 48 times: 45 amber, 3 green. Most frequent advice: CA003 "error echo" (17), "view" (10), "runs here
+did worse than their task's base rate; recheck your last change" (8), "create" (8). The model itself never called
+Snag's tools.
+
+Two problems found:
+
+- Snag misread most of these runs. 539 of 682 Nemotron commands start with `cd /testbed && ...`; Snag's grammar
+  classifies a command by its first word, so all of them became `other` (except pytest), and Snag saw no searches,
+  views or repro runs. Its states and advice in smoke2 rest on that misreading.
+- The SWE-bench harness's `run_instance_modal` never terminates its grading sandbox; under this deployed app each
+  kept 4 CPUs until a 30-minute timeout. 18 were found running after smoke2 and terminated. `grade_job` now
+  terminates them (verified: 0 left after a grade) and the orchestrator sweeps at the end of each phase.
+
+Spend so far, all phases: $5.15 (Modal billing report $4.88, mostly the leak; Fireworks $0.28). The ledger on the
+volume was synced to this figure. Per run: `smoke2/costs.json`.

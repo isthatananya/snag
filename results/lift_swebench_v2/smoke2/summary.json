@@ -1,0 +1,162 @@
+{
+ "runs": 20,
+ "excluded_gold_failed": [],
+ "by_model_arm": {
+  "glm/base": {
+   "runs": 5,
+   "resolved": 5,
+   "rate": 1.0,
+   "wilson95": [
+    0.566,
+    1.0
+   ],
+   "mean_turns": 18.4,
+   "mean_model_snag_calls": 0.0,
+   "mean_checks_error": 0.0,
+   "checks_submit": 0,
+   "submitted_after_hold": 0,
+   "stops": {
+    "submit": 5
+   },
+   "empty_patches": 0,
+   "mean_prompt_tokens": 82911,
+   "mean_completion_tokens": 5381,
+   "fireworks_usd": 0.03,
+   "usd_total_est": 0.288
+  },
+  "nemotron/base": {
+   "runs": 5,
+   "resolved": 4,
+   "rate": 0.8,
+   "wilson95": [
+    0.376,
+    0.964
+   ],
+   "mean_turns": 53.4,
+   "mean_model_snag_calls": 0.0,
+   "mean_checks_error": 0.0,
+   "checks_submit": 0,
+   "submitted_after_hold": 0,
+   "stops": {
+    "submit": 2,
+    "turn_budget": 3
+   },
+   "empty_patches": 1,
+   "mean_prompt_tokens": 690091,
+   "mean_completion_tokens": 40605,
+   "fireworks_usd": 0.083,
+   "usd_total_est": 0.641
+  },
+  "nemotron/nudge": {
+   "runs": 5,
+   "resolved": 4,
+   "rate": 0.8,
+   "wilson95": [
+    0.376,
+    0.964
+   ],
+   "mean_turns": 38.6,
+   "mean_model_snag_calls": 0.0,
+   "mean_checks_error": 7.4,
+   "checks_submit": 5,
+   "submitted_after_hold": 4,
+   "stops": {
+    "submit": 4,
+    "turn_budget": 1
+   },
+   "empty_patches": 0,
+   "mean_prompt_tokens": 429486,
+   "mean_completion_tokens": 14409,
+   "fireworks_usd": 0.042,
+   "usd_total_est": 0.405
+  },
+  "nemotron/snag": {
+   "runs": 5,
+   "resolved": 4,
+   "rate": 0.8,
+   "wilson95": [
+    0.376,
+    0.964
+   ],
+   "mean_turns": 50.2,
+   "mean_model_snag_calls": 0.0,
+   "mean_checks_error": 9.0,
+   "checks_submit": 3,
+   "submitted_after_hold": 3,
+   "stops": {
+    "submit": 3,
+    "turn_budget": 2
+   },
+   "empty_patches": 1,
+   "mean_prompt_tokens": 615883,
+   "mean_completion_tokens": 19450,
+   "fireworks_usd": 0.058,
+   "usd_total_est": 0.509
+  }
+ },
+ "paired": {
+  "nemotron: snag - base": {
+   "pairs": 5,
+   "tasks": 5,
+   "diff": 0.0,
+   "cluster_bootstrap95": [
+    -0.6,
+    0.6
+   ],
+   "snag_only_solved": [
+    [
+     "django__django-11206",
+     1
+    ]
+   ],
+   "base_only_solved": [
+    [
+     "django__django-13821",
+     1
+    ]
+   ],
+   "mcnemar_exact_p": 1.0,
+   "both_solved": 3,
+   "neither_solved": 0
+  },
+  "nemotron: nudge - base": {
+   "pairs": 5,
+   "tasks": 5,
+   "diff": 0.0,
+   "cluster_bootstrap95": [
+    0.0,
+    0.0
+   ],
+   "nudge_only_solved": [],
+   "base_only_solved": [],
+   "mcnemar_exact_p": 1.0,
+   "both_solved": 4,
+   "neither_solved": 1
+  },
+  "nemotron: snag - nudge": {
+   "pairs": 5,
+   "tasks": 5,
+   "diff": 0.0,
+   "cluster_bootstrap95": [
+    -0.6,
+    0.6
+   ],
+   "snag_only_solved": [
+    [
+     "django__django-11206",
+     1
+    ]
+   ],
+   "nudge_only_solved": [
+    [
+     "django__django-13821",
+     1
+    ]
+   ],
+   "mcnemar_exact_p": 1.0,
+   "both_solved": 3,
+   "neither_solved": 0
+  }
+ },
+ "spend_usd_est": 1.843
+}

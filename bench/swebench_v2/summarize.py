@@ -3,7 +3,7 @@
     python bench/swebench_v2/summarize.py results/lift_swebench_v2/smoke
 
 Writes summary.json next to runs.jsonl: solve rate per (model, arm) with a 95% Wilson interval; for each model the
-paired difference snag - base by (task, seed) with a 95% cluster bootstrap over tasks (10,000 resamples, seed 0) and
+paired differences (snag - base, nudge - base, snag - nudge) by (task, seed) with a 95% cluster bootstrap over tasks (10,000 resamples, seed 0) and
 an exact McNemar test on discordant pairs; tasks where Snag changed the outcome; spend; and how runs ended.
 Tasks whose reference patch did not pass our grader are excluded (listed).
 """
@@ -33,6 +33,26 @@ def mcnemar_p(b: int, c: int) -> float:
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
 
 
+def paired(pairs: list, a: str, b: str) -> dict:
+    tasks = sorted({x["task"] for x, _ in pairs})
+    per = {t: [(int(x["resolved"]), int(y["resolved"])) for x, y in pairs if x["task"] == t] for t in tasks}
+    diff = sum(x - y for v in per.values() for x, y in v) / len(pairs)
+    rng = random.Random(0)
+    boots = []
+    for _ in range(10000):
+        xs = [p for _ in tasks for p in per[rng.choice(tasks)]]
+        boots.append(sum(x - y for x, y in xs) / len(xs))
+    boots.sort()
+    only_a = [(x["task"], x["seed"]) for x, y in pairs if x["resolved"] and not y["resolved"]]
+    only_b = [(x["task"], x["seed"]) for x, y in pairs if y["resolved"] and not x["resolved"]]
+    return {"pairs": len(pairs), "tasks": len(tasks), "diff": round(diff, 3),
+            "cluster_bootstrap95": [round(boots[249], 3), round(boots[9749], 3)],
+            f"{a}_only_solved": only_a, f"{b}_only_solved": only_b,
+            "mcnemar_exact_p": round(mcnemar_p(len(only_a), len(only_b)), 4),
+            "both_solved": sum(x["resolved"] and y["resolved"] for x, y in pairs),
+            "neither_solved": sum(not x["resolved"] and not y["resolved"] for x, y in pairs)}
+
+
 def main(d: Path) -> dict:
     runs = [json.loads(l) for l in (d / "runs.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     gold = {}
@@ -49,7 +69,10 @@ def main(d: Path) -> dict:
         out["by_model_arm"][f"{m}/{a}"] = {
             "runs": len(rs), "resolved": k, "rate": round(k / len(rs), 3), "wilson95": wilson(k, len(rs)),
             "mean_turns": round(sum(r["turns"] for r in rs) / len(rs), 1),
-            "mean_snag_calls": round(sum(r["snag_calls"] for r in rs) / len(rs), 2),
+            "mean_model_snag_calls": round(sum(r["snag_calls"] for r in rs) / len(rs), 2),
+            "mean_checks_error": round(sum(r.get("checks_error", 0) for r in rs) / len(rs), 2),
+            "checks_submit": sum(r.get("checks_submit", 0) for r in rs),
+            "submitted_after_hold": sum(r.get("checks_submit", 0) > 0 and r["stop"] == "submit" for r in rs),
             "stops": dict(sorted(defaultdict(int, {s: sum(r["stop"].split(":")[0] == s for r in rs)
                                                    for s in {r["stop"].split(":")[0] for r in rs}}).items())),
             "empty_patches": sum(not r["model_patch"].strip() for r in rs),
@@ -62,27 +85,10 @@ def main(d: Path) -> dict:
         for r in runs:
             if r["model"] == m:
                 by[(r["task"], r["seed"])][r["arm"]] = r
-        pairs = [(v["snag"], v["base"]) for v in by.values() if "snag" in v and "base" in v]
-        if not pairs:
-            continue
-        tasks = sorted({s["task"] for s, _ in pairs})
-        per = {t: [(int(s["resolved"]), int(b["resolved"])) for s, b in pairs if s["task"] == t] for t in tasks}
-        diff = sum(s - b for v in per.values() for s, b in v) / len(pairs)
-        rng = random.Random(0)
-        boots = []
-        for _ in range(10000):
-            xs = [p for _ in tasks for p in per[rng.choice(tasks)]]
-            boots.append(sum(s - b for s, b in xs) / len(xs))
-        boots.sort()
-        helped = [(s["task"], s["seed"]) for s, b in pairs if s["resolved"] and not b["resolved"]]
-        hurt = [(s["task"], s["seed"]) for s, b in pairs if b["resolved"] and not s["resolved"]]
-        out["paired"][m] = {
-            "pairs": len(pairs), "tasks": len(tasks), "snag_minus_base": round(diff, 3),
-            "cluster_bootstrap95": [round(boots[249], 3), round(boots[9749], 3)],
-            "snag_only_solved": helped, "base_only_solved": hurt,
-            "mcnemar_exact_p": round(mcnemar_p(len(helped), len(hurt)), 4),
-            "both_solved": sum(s["resolved"] and b["resolved"] for s, b in pairs),
-            "neither_solved": sum(not s["resolved"] and not b["resolved"] for s, b in pairs)}
+        for a, b in (("snag", "base"), ("nudge", "base"), ("snag", "nudge")):
+            pairs = [(v[a], v[b]) for v in by.values() if a in v and b in v]
+            if pairs:
+                out["paired"][f"{m}: {a} - {b}"] = paired(pairs, a, b)
     out["spend_usd_est"] = round(sum(r["usd_total_est"] for r in runs), 3)
     (d / "summary.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     return out
