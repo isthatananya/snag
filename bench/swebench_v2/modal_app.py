@@ -107,7 +107,7 @@ def run_job(task: str, arm: str, seed: int, model: str, phase: str) -> dict:
     fn_s = time.time() - t0
     modal_usd = MODAL_FACTOR * sb_s * (AGENT_SB["cpu"] * SB_CORE_S + AGENT_SB["memory"] / 1024 * SB_GIB_S) + fn_s * (0.5 * FN_CORE_S + FN_GIB_S)
     rec.update({"id": rid, "task": task, "arm": arm, "seed": seed, "model": model, "model_id": agent.MODELS[model]["id"],
-                "max_turns": agent.MAX_TURNS, "sandbox_startup_s": round(t_sb - t0, 1),
+                "max_turns": agent.MAX_TURNS, "max_total_turns": agent.MAX_TOTAL_TURNS, "sandbox_startup_s": round(t_sb - t0, 1),
                 "modal_usd_est": round(modal_usd, 5), "modal_factor": MODAL_FACTOR})
     # full trajectory to the volume; the orchestrator keeps the slim record
     d = Path("/vol") / phase / "trajectories"
@@ -291,7 +291,7 @@ def orchestrate(phase: str, jobs: list, gold: list) -> dict:
             rec |= {"resolved": g["resolved"], "grade": {k: v for k, v in g.items() if k != "test_output_tail"}}
             rec["usd_total_est"] = round(rec["fireworks_usd"] + rec["modal_usd_est"] + g["modal_usd_est"], 4)
             append("runs.jsonl", rec)
-            log(f"{rid:<62} resolved={str(g['resolved']):<5} stop={rec['stop']:<11} turns={rec['turns']:<3} "
+            log(f"{rid:<62} resolved={str(g['resolved']):<5} stop={rec['stop']:<11} turns={rec['own_turns']}+{rec['harness_turns']} "
                 f"checks={rec['checks_error']}err/{rec['checks_submit']}sub selfcalls={rec['snag_calls']} tok={rec['prompt_tokens']}/{rec['completion_tokens']} "
                 f"fw=${rec['fireworks_usd']:.4f} modal~${rec['modal_usd_est'] + g['modal_usd_est']:.4f} {rec['wall_s']}s")
         finally:

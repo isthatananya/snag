@@ -75,6 +75,8 @@ def main(d: Path) -> dict:
         out["by_model_arm"][f"{m}/{a}"] = {
             "runs": len(rs), "resolved": k, "rate": round(k / len(rs), 3), "wilson95": wilson(k, len(rs)),
             "mean_turns": round(sum(r["turns"] for r in rs) / len(rs), 1),
+            "mean_own_turns": round(sum(r.get("own_turns", r["turns"]) for r in rs) / len(rs), 1),
+            "mean_harness_turns": round(sum(r.get("harness_turns", 0) for r in rs) / len(rs), 1),
             "mean_model_snag_calls": round(sum(r["snag_calls"] for r in rs) / len(rs), 2),
             "mean_checks_error": round(sum(r.get("checks_error", 0) for r in rs) / len(rs), 2),
             "checks_submit": sum(r.get("checks_submit", 0) for r in rs),
@@ -87,6 +89,7 @@ def main(d: Path) -> dict:
             "fireworks_usd": round(sum(r["fireworks_usd"] for r in rs), 3),
             # secondary: all turns / all spend of the arm divided by tasks it solved (None if it solved none)
             "turns_per_solved": round(sum(r["turns"] for r in rs) / k, 1) if k else None,
+            "own_turns_per_solved": round(sum(r.get("own_turns", r["turns"]) for r in rs) / k, 1) if k else None,
             "usd_list": round(sum(list_usd(r) for r in rs), 3),
             "usd_list_per_solved": round(sum(list_usd(r) for r in rs) / k, 4) if k else None,
             "usd_total_est": round(sum(r["usd_total_est"] for r in rs), 3)}

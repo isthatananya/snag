@@ -14,7 +14,9 @@ A "tool error" is the same rule in every arm: bash exits non-zero or prints a Py
 `wrong_turn(task_id)` is not offered: it answers only for tasks in Snag's atlas, and no SWE-bench Verified task or
 repo is in it.
 
-Every model turn counts against the budget, including turns after a held-back submit and turns calling Snag. After
+Turn budget: MAX_TURNS turns of the agent's own work in every arm. A "harness turn" does not count: a submit the
+harness held back, and the agent's first turn after a check message (a Snag answer or a nudge, after an error or at a
+held submit). Both counts are logged; MAX_TOTAL_TURNS caps all model turns. Turns calling Snag's tools count. After
 each repo action the loop appends {"action", "observation"} to a SWE-agent style .traj file; `check_me` reads that
 file. Snag's own calls are not written to the .traj.
 
@@ -40,7 +42,8 @@ MODELS = {
     "glm": {"id": "accounts/fireworks/models/glm-5p3-flash", "price": (0.15, 0.03, 0.50),
             "temperature": 1.0, "top_p": 0.95, "context": 1048576},
 }
-MAX_TURNS = 60
+MAX_TURNS = 60               # the agent's own turns
+MAX_TOTAL_TURNS = 120        # all model turns, harness turns included (safety cap)
 MAX_TOKENS = 8192            # per model turn, reasoning included
 CMD_TIMEOUT = 180            # seconds per bash call
 WALL_LIMIT = 30 * 60         # seconds per run; the loop stops at the first turn past it
@@ -291,15 +294,21 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "reasoning_tokens": 0,
              "fireworks_reported_usd": 0.0}
     turns, snag_calls, stop, api_errors, trimmed, last_prompt = 0, 0, "turn_budget", 0, 0, 0
+    own_turns, harness_turns, reply_pending = 0, 0, False
     log: list[dict] = []
     try:
-        while turns < MAX_TURNS:
+        while own_turns < MAX_TURNS:
+            if turns >= MAX_TOTAL_TURNS:
+                stop = "total_turn_cap"
+                break
             if time.time() - t0 > WALL_LIMIT:
                 stop = "wall_limit"
                 break
             if last_prompt > 0.7 * cfg["context"]:
                 trimmed += trim(messages)
             turns += 1
+            is_reply, reply_pending = reply_pending, False
+            n_checks = len(checks)
             t1 = time.time()
             resp = await client.chat.completions.create(
                 model=cfg["id"], messages=messages, tools=tools, temperature=cfg["temperature"],
@@ -322,6 +331,9 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
                              **({"tool_calls": [c.model_dump() for c in calls]} if calls else {})})
             if not calls:
                 messages.append({"role": "user", "content": "Call one of the tools (submit when you are done)."})
+                entry["counted"] = not is_reply
+                own_turns += entry["counted"]
+                harness_turns += not entry["counted"]
                 log.append(entry)
                 continue
             done = False
@@ -357,6 +369,12 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
                     obs = f"Error: unknown tool {name}"
                 messages.append({"role": "tool", "tool_call_id": c.id, "content": obs})
                 entry["tools"].append({"name": name, "args": args, "obs": obs})
+            checked_now = len(checks) > n_checks
+            held_now = checked_now and checks[-1]["kind"] == "submit"
+            entry["counted"] = not (is_reply or held_now)
+            own_turns += entry["counted"]
+            harness_turns += not entry["counted"]
+            reply_pending = checked_now        # the agent's next turn answers this check
             log.append(entry)
             if done:
                 stop = "submit"
@@ -367,7 +385,7 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
         if snag:
             await snag.close()
     patch = await asyncio.to_thread(patch_of, box, row, base)
-    return {"turns": turns, "snag_calls": snag_calls, "checks": checks, "checks_error": sum(c["kind"] == "error" for c in checks),
+    return {"turns": turns, "own_turns": own_turns, "harness_turns": harness_turns, "snag_calls": snag_calls, "checks": checks, "checks_error": sum(c["kind"] == "error" for c in checks),
             "checks_submit": sum(c["kind"] == "submit" for c in checks), "stop": stop, "error": bool(api_errors), **usage,
             "fireworks_usd": round(cost_usd(model, usage), 5), "trimmed_outputs": trimmed,
             "repo_steps": len(steps), "wall_s": round(time.time() - t0, 1), "model_patch": patch,
