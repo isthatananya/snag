@@ -77,8 +77,8 @@
     <div class="rx-score rc-evidence"><strong id="rx-count">0 / 10</strong><span>other runs that reached this state solved the task.</span></div>
    </article>
    <figure class="rc-figure"><figcaption><span class="rc-label">Outcome trace</span><span class="rc-legend">Selected step</span></figcaption><p>Share of matching runs that solved the task</p>
-    <div class="rc-chart"><div class="rc-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div><div class="rc-plot"><svg id="rc-trace" viewBox="0 -4 570 64" preserveAspectRatio="none" aria-hidden="true"><path class="rc-grids" d="M0 -1H570 M0 25.5H570 M0 52H570"/><path id="rx-line" pathLength="1" fill="none"/><path id="rx-cursor" d="M90 1V58"/><circle id="rx-point" cx="90" cy="52" r=".25"/></svg></div></div>
-    <div class="rc-axis-x" aria-hidden="true"><span>01</span><span>10</span><span>20</span></div><p class="rc-note">Gaps indicate too few matching runs to plot a rate.</p>
+    <div class="rc-chart"><div class="rc-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div><div class="rc-plot"><svg id="rc-trace" viewBox="0 -4 570 64" preserveAspectRatio="none" aria-hidden="true"><path class="rc-grids" d="M0 -1H570 M0 25.5H570 M0 52H570"/><path id="rx-line" pathLength="1" fill="none"/><path id="rx-cursor" d="M90 1V58"/><circle id="rx-point" cx="90" cy="52" r="2"/></svg></div></div>
+    <div class="rc-axis-x" aria-hidden="true"><span>01</span><span>10</span><span>20</span></div><p class="rc-note">Select a point to inspect that step. Gaps indicate too few matches.</p>
    </figure>
   </div>
  </div>
@@ -86,15 +86,20 @@
  <div id="branch-details" hidden class="rc-comparison"><header><p class="rc-label">Step 03 / Branch comparison</p><h3>Same file. Two next moves.</h3><p>These counts include only runs that edited the file immediately after reading it.</p></header><dl><div><dt>Edit accepted</dt><dd id="branch-win">81% solved · 36 runs</dd></div><div><dt>Edit rejected</dt><dd id="branch-loss">0% solved · 7 runs</dd></div></dl></div>
 </section>
 <section class="chapter" id="tool" aria-labelledby="tool-h">
-  <header class="chapter-head"><h2 id="tool-h">Log checker</h2><p>Logs stay in your browser.</p></header>
+  <header class="chapter-head"><h2 id="tool-h">Log checker</h2><p class="private-log"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>Logs stay in your browser</p></header>
   <div class="ob-inputs"><div class="ob-input-card"><p class="ob-micro">Try a sample</p><div class="samples" id="samples">
-    <button type="button" data-s="samples/swe_failed.traj" data-n="SWE-agent run that failed, held-out task">Failed SWE-agent run</button>
-    <button type="button" data-s="samples/swe_winner.traj" data-n="SWE-agent run that won, same task">Successful SWE-agent run</button>
-    <button type="button" data-s="samples/claude_code_amber.jsonl" data-n="Claude Code session from our bench">Claude Code session with a warning</button>
+    <button type="button" data-s="samples/swe_failed.traj" data-n="SWE-agent run that failed, held-out task"><span>Failed SWE-agent run<small>20 steps</small></span></button>
+    <button type="button" data-s="samples/swe_winner.traj" data-n="SWE-agent run that won, same task"><span>Successful SWE-agent run<small>18 steps</small></span></button>
+    <button type="button" data-s="samples/claude_code_amber.jsonl" data-n="Claude Code session from our bench"><span>Claude Code warning<small>6 steps</small></span></button>
   </div>
   </div><div class="ob-input-card"><p class="ob-micro">Use your own log</p><label class="drop" id="drop" for="file">
-    <p class="t"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 14v6h18v-6M12 16V3M6 9l6-6 6 6"/></svg> Drop a .jsonl or .traj file here</p>
-    <p class="h">Claude Code saves sessions in <code>~/.claude/projects/</code></p>
+    <svg class="papers" aria-hidden="true" viewBox="0 0 104 68" fill="none">
+     <g class="sheet back"><rect x="34" y="9" width="36" height="47" rx="4"/><path d="M41 19h21m-21 6h14m-14 7h21m-21 6h16"/></g>
+     <g class="sheet middle"><rect x="34" y="9" width="36" height="47" rx="4"/><path d="M41 19h21m-21 6h14m-14 7h21m-21 6h16"/></g>
+     <g class="sheet"><path d="M37 5h21l12 12v31a4 4 0 0 1-4 4H37a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Z"/><path d="M58 5v12h12"/><path class="file-wave" d="M40 32h6l3-7 4 13 4-8 2 2h5"/></g>
+    </svg>
+    <p class="t">Drop a .jsonl or .traj file here</p>
+    <p class="h">Claude Code sessions live in <code>~/.claude/projects/</code></p>
     <span class="pill" id="drop-go">Choose a file</span>
     <input type="file" id="file" accept=".jsonl,.json,.traj,.txt,.log">
   </label>
@@ -122,20 +127,20 @@ python -m pytest"></textarea>
 
 <section class="chapter" id="build" aria-labelledby="build-title">
  <header class="chapter-head"><h2 id="build-title">How it works</h2></header>
- <p class="lead">Snag builds one graph per task. Runs that reach the same state share a node. Select a step to see how a rejected edit led to the warning.</p>
+ <p class="lead">Snag merges runs that reach the same state on a task. Select a branch to see where their outcomes diverged.</p>
  <div class="method">
  <figure class="diagram">
   <svg viewBox="0 0 500 180" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-   <path d="M54 90H225 C290 90 305 42 390 42H447 M225 90 C290 90 305 139 390 139H447"/>
-   <path class="signal read" pathLength="1" d="M54 90H225"/>
-   <path class="signal accepted" pathLength="1" d="M225 90 C290 90 305 42 390 42H447"/>
-   <path class="signal rejected" pathLength="1" d="M225 90 C290 90 305 139 390 139H447"/>
+   <path d="M54 90H200 C280 90 273 42 358 42H410 M200 90 C280 90 273 139 358 139H410"/>
+   <path class="signal read" pathLength="1" d="M54 90H200"/>
+   <path class="signal accepted" pathLength="1" d="M200 90 C280 90 273 42 358 42H410"/>
+   <path class="signal rejected" pathLength="1" d="M200 90 C280 90 273 139 358 139H410"/>
   </svg>
 <div class="ob-node-controls" role="tablist" aria-label="Inspect a step or a branch in the edit trace">
-<button type="button" id="ob-node-log" role="tab" aria-controls="pf-panel-log" aria-selected="true" data-node="0"><span>READ</span> install.py</button>
-<button type="button" id="ob-node-state" role="tab" aria-controls="pf-panel-state" aria-selected="false" tabindex="-1" data-node="1"><span>MAP</span> State key</button>
-<button type="button" id="ob-node-accepted" role="tab" aria-controls="pf-panel-accepted" aria-selected="false" tabindex="-1" data-node="2"><span>81% SOLVED</span> Edit accepted</button>
-<button type="button" id="ob-node-evidence" role="tab" aria-controls="pf-panel-evidence" aria-selected="false" tabindex="-1" data-node="3"><span>0% SOLVED</span> Edit rejected</button>
+<button type="button" id="ob-node-log" role="tab" aria-controls="pf-panel-log" aria-selected="true" data-node="0"><span>Read file</span>install.py</button>
+<button type="button" id="ob-node-state" role="tab" aria-controls="pf-panel-state" aria-selected="false" tabindex="-1" data-node="1"><span>Map state</span>Step 04</button>
+<button type="button" id="ob-node-accepted" role="tab" aria-controls="pf-panel-accepted" aria-selected="false" tabindex="-1" data-node="2"><span>81% solved</span>Accepted</button>
+<button type="button" id="ob-node-evidence" role="tab" aria-controls="pf-panel-evidence" aria-selected="false" tabindex="-1" data-node="3"><span>0% solved</span>Rejected</button>
 </div></figure>
    <div class="pf-stage-panels">
     <article id="pf-panel-log" role="tabpanel" aria-labelledby="ob-node-log" tabindex="0">
@@ -181,11 +186,18 @@ python -m pytest"></textarea>
   <div class="finding-copy">
    <p class="eyeline">124 held-out tasks</p>
    <h3><span id="ev-3">13</span> more steps<span class="stop">.</span></h3>
-   <p>After the first warning, half of the failed runs that reached it continued for at least that long.</p>
+   <p>That’s how long a typical failed run kept going after its first warning.</p>
   </div>
-  <figure class="slices">
-   <svg id="step-stack" viewBox="0 0 600 290" aria-hidden="true"></svg>
-   <figcaption><span>First warning</span><span>One silver ring per extra step</span></figcaption>
+  <figure class="duration" aria-label="Steps after the first warning">
+    <figcaption><span>First warning</span><span>Steps after warning</span></figcaption>
+    <div class="duration-row">
+      <div class="duration-label"><span>Median for failed runs</span><b id="median-label">13 steps</b></div>
+      <div id="median-strip" class="step-strip" aria-hidden="true"></div>
+    </div>
+    <div class="duration-row">
+      <div class="duration-label"><a href="#replay-panel">Replay example <span aria-hidden="true">↗</span></a><b id="example-label">16 steps</b></div>
+      <div id="example-strip" class="step-strip" aria-hidden="true"></div>
+    </div>
   </figure>
  </div>
  <dl class="measures">
@@ -206,7 +218,7 @@ python -m pytest"></textarea>
 </section>
 <section id="install" class="chapter" aria-labelledby="install-h">
  <header class="chapter-head"><h2 id="install-h">Use Snag</h2><a href="https://github.com/isthatananya/snag#install-claude-code">Setup guide <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></header>
- <div class="commands">
+ <div class="commands" aria-label="Integrations">
  <details open><summary>Claude Code</summary>
   <pre>python -m checkagent install claude-code</pre>
   <p>The hook stays quiet while the light is green. Add <code>--mcp</code> for three tools the agent can call.</p>
@@ -245,6 +257,7 @@ python -m pytest"></textarea>
 <script type="module" src="effects/mesh.js"></script>
 <script src="globe.js"></script>
 <script src="findings.js"></script>
+<script src="interactions.js"></script>
 <script src="checker.js"></script>
 </body>
 </html>

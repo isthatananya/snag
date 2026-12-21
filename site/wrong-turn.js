@@ -91,15 +91,12 @@
     for (let i = 1; i < replay.steps.length; i++) {
       const rate = replay.steps[i].rate;
       if (rate == null) { connect = false; continue; }
-      // A single measured step between two gaps needs a point of its own.
-      if (!connect && replay.steps[i+1]?.rate == null) {
-        const marker = document.createElementNS('http://www.w3.org/2000/svg','circle');
-        marker.setAttribute('cx', x(i));
-        marker.setAttribute('cy', y(rate));
-        marker.setAttribute('r', '.25');
-        marker.setAttribute('class', 'isolated');
-        by('rx-line').after(marker);
-      }
+      const marker = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      marker.setAttribute('cx', x(i));
+      marker.setAttribute('cy', y(rate));
+      marker.setAttribute('r', '.45');
+      marker.setAttribute('class', 'sample-point');
+      by('rx-line').after(marker);
       d += (connect ? 'L' : 'M') + x(i).toFixed(2) + ' ' + y(rate).toFixed(2) + ' ';
       connect = true;
     }

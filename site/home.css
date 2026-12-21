@@ -71,6 +71,9 @@ strong {
   background: var(--red);
   color: var(--panel);
 }
+.secondary {
+  background: var(--paper);
+}
 .secondary:hover {
   border-color: var(--ink);
   background: var(--soft);
@@ -423,10 +426,30 @@ details p {
   stroke: var(--rule);
   stroke-dasharray: 3 4;
 }
-.isolated {
+.sample-point {
+  fill: var(--ink);
   stroke: var(--ink);
-  stroke-width: 4;
+  stroke-width: 3px;
 }
+#rc-trace {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.rc-plot {
+  position: relative;
+}
+.chart-hint {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  font: 500 11px var(--mono);
+  white-space: nowrap;
+  padding: 5px 8px;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 5px;
+}
+
 #rx-line {
   stroke: var(--ink);
   stroke-width: 2;
@@ -435,7 +458,7 @@ details p {
 #rx-point {
   fill: var(--accent);
   stroke: var(--accent);
-  stroke-width: 9;
+  stroke-width: 5;
 }
 #rx-cursor {
   stroke: var(--accent);
@@ -506,7 +529,7 @@ details p {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 20px 0;
+  padding: 15px 0;
   border-bottom: 1px solid var(--rule);
   text-align: left;
   font-weight: 475;
@@ -531,8 +554,9 @@ details p {
   align-items: center;
   flex-direction: column;
   border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
   border-radius: 8px;
-  padding: 27px 14px;
+  padding: 21px 12px 26px;
   cursor: pointer;
   text-align: center;
 }
@@ -781,52 +805,54 @@ textarea {
   color: var(--line);
 }
 .diagram button {
+  --node: var(--ink);
   position: absolute;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  width: 26%;
-  left: 0;
   top: 50%;
-  transform: translateY(-50%);
-  min-height: 76px;
+  left: 10.8%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  grid-template-rows: 22px 40px 22px;
+  white-space: nowrap;
+  min-width: 20%;
   font-size: 15px;
-  font-weight: 510;
+  font-weight: 540;
+  color: var(--ink);
 }
 .diagram button:nth-child(2) {
-  left: 32%;
+  left: 40%;
 }
-.diagram button:nth-child(3),
-.diagram button:nth-child(4) {
-  left: auto;
-  right: 0;
-  top: 23.3%;
+.diagram button:nth-child(3) {
+  --node: var(--green);
+  left: 82%;
+  top: 23.33%;
 }
 .diagram button:nth-child(4) {
-  top: 77%;
+  --node: var(--red);
+  left: 82%;
+  top: 77.22%;
 }
 .diagram button span {
-  display: block;
-  margin-bottom: 4px;
-  font: 500 11px var(--mono);
-  color: var(--dim);
+  color: var(--node);
+  font: 500 12px/1.4 var(--mono);
 }
-.diagram button:nth-child(3) span {
-  color: var(--green);
+.diagram button:before {
+  content: "";
+  grid-row: 2;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--node);
+  background: var(--paper);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--paper);
 }
-.diagram button:nth-child(4) span {
-  color: var(--red);
-}
-.diagram button:hover {
-  border-color: var(--ink);
-}
-.diagram button[aria-selected="true"] {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
-.diagram button[aria-selected="true"] span {
-  color: inherit;
+.diagram button:is(:hover, [aria-selected="true"]):before {
+  background: var(--node);
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 4px var(--node),
+    0 0 0 10px color-mix(in srgb, var(--node) 9%, transparent);
 }
 .pf-stage-panels article {
   min-height: 265px;
@@ -1101,47 +1127,14 @@ footer img {
     margin-left: 0;
   }
   .diagram {
-    height: 200px;
-    isolation: isolate;
-  }
-  .diagram:before,
-  .diagram:after {
-    z-index: -1;
+    height: 220px;
+    width: 94%;
   }
   .diagram button {
-    width: 30%;
-    min-height: 62px;
     font-size: 13px;
-    line-height: 1.25;
   }
   .diagram button span {
-    font-size: 10px;
-  }
-  .diagram button:nth-child(2) {
-    left: 34%;
-  }
-  .diagram button:nth-child(n + 3) {
-    width: 32%;
-  }
-  .diagram svg {
-    display: none;
-  }
-  .diagram:before,
-  .diagram:after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 30%;
-    width: 36%;
-    border-top: 1px solid var(--line);
-  }
-  .diagram:after {
-    top: 23%;
-    bottom: 23%;
-    left: 66%;
-    width: 2%;
-    border: 1px solid var(--line);
-    border-right: 0;
+    font-size: 11px;
   }
   .lead {
     margin-bottom: 24px;

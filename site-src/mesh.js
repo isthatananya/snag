@@ -50,7 +50,7 @@ function render() {
     vertex.fromBufferAttribute(position, i).applyMatrix4(view);
     const light = face.fromBufferAttribute(normal, i).dot(sun);
     const x = vertex.x * 1.11 + 0.095 * sin(vertex.y * 3 - vertex.x + t * 0.7);
-    points[i].set(((x + 1) * width) / 2, (0.75 - vertex.y * (mobile ? 0.35 : 0.54)) * height, light);
+    points[i].set(((1 - x) * width) / 2, (0.79 - vertex.y * (mobile ? 0.38 : 0.49)) * height, light);
   }
 
   // Shade adjacent strips in batches, using the face normal to place the highlights.
@@ -93,7 +93,7 @@ function render() {
     ctx.fill(path);
   });
   const sheen = ctx.createLinearGradient(0, 0, width, 0);
-  const crest = 0.63 + pointer * 0.14 + 0.09 * sin(t);
+  const crest = 0.3 + pointer * 0.035 + 0.03 * sin(t);
   sheen.addColorStop(0, "rgba(" + ink + ",.15)");
   sheen.addColorStop(crest - 0.22, "rgba(" + ink + ",.22)");
   sheen.addColorStop(crest, "rgba(" + ink + ",.08)");
@@ -106,8 +106,8 @@ function render() {
   ctx.strokeStyle = "rgba(" + ink + ",.15)";
   ctx.stroke(cross);
   world.style.setProperty("--pool", crest * 100 + "%");
-  world.style.setProperty("--glint", 48 + pointer * 24 + 9 * sin(t) + "%");
-  world.style.setProperty("--shade", 5 - pointer * 9 + "%");
+  world.style.setProperty("--glint", 44 + pointer * 6 + 3 * sin(t) + "%");
+  world.style.setProperty("--shade", 3 - pointer * 2 + "%");
 }
 function resize() {
   width = document.documentElement.clientWidth;

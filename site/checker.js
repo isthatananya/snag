@@ -31,7 +31,7 @@
   $("ev-2").textContent = `${Number(es[1].wins_lost_pct).toFixed(1)}%`;
   $("ev-3").textContent = String(Number(H.median_steps_wasted_after_no_return.value));
 
-  window.dispatchEvent(new Event("findings-ready"));
+  window.dispatchEvent(new CustomEvent("findings-ready", { detail: { median: Number(H.median_steps_wasted_after_no_return.value), example: R.steps_after_red } }));
   const redQ = () => stateQuery(R.task, red.state, R.run);
   $("stmt-q").textContent = redQ() + `\n// returns runs: ${red.n}, won: ${red.k}`;
   // ================= the tool =================
