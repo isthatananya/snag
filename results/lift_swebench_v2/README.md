@@ -63,3 +63,24 @@ Two problems found:
 
 Spend so far, all phases: $5.15 (Modal billing report $4.88, mostly the leak; Fireworks $0.28). The ledger on the
 volume was synced to this figure. Per run: `smoke2/costs.json`.
+
+## snagcheck/ (2026-12-21): snag arm only, 5 smoke tasks, seed 1, after the cd-prefix fix
+
+In the history Snag reads, a leading `cd <path> &&` / `cd <path>;` is now stripped (the agent's commands run
+unchanged). Re-classifying smoke2's commands this way moves `other` from 543 to 84. Solved 5 of 5. Snag answered 37
+times: 13 green, 24 amber, 0 red. Advice was a bare action type ("view", "search", "other", "edit_test",
+"run_tests") in 13 of 37 answers: the atlas stores 9 action types and no targets, and the compact answer prints the
+top-ranked next move even when its interval spans zero (e.g. "view +0.2 pts [-3.1, +3.4]") or is negative.
+Snag is used as shipped; this is a property of the product, not of the harness.
+
+## calib/ (2026-12-21): difficulty calibration, base arm only, 50 tasks, seed 0; excluded from the analysis
+
+Reference patches: 48 of 50 pass; `psf__requests-1766` and `psf__requests-1921` fail and are replaced, by the rule
+fixed in `select_tasks.py`, with the first reserve tasks whose reference patch passes (`astropy__astropy-14096`,
+`django__django-15278`; `calib/reserve_gold.jsonl`). The final list is `final` in `bench/swebench_v2/tasks.json`.
+
+Nemotron, no Snag, 60 turns: 22 of 48 solved, 45.8% (Wilson 95% 32.6% to 59.7%); "<15 min" tasks 11/16,
+"15 min - 1 hour" 11/32. 26 of 48 runs ended at the turn budget, 12 with an empty patch. Turns per solved task 102.5;
+cost per solved task $0.057 at list price. Below the 70% line, so no harder tasks were swapped in.
+
+Spend so far, all phases: $7.36 (Modal billing report $6.57, Fireworks $0.79).

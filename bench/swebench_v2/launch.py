@@ -49,8 +49,8 @@ def main() -> None:
     elif phase == "calib":                         # difficulty check: base arm, seed 0 (never used in the main run)
         gold = spec["tasks"]
         jobs = [[t, "base", 0, "nemotron"] for t in spec["tasks"]]
-    elif phase == "full":
-        tasks = gold = spec["tasks"]
+    elif phase == "full":                          # final list; its reference patches all passed already
+        tasks, gold = spec["final"], []
         jobs = jobs_for(tasks, [1, 2, 3, 4], ["nemotron"])
     else:
         raise SystemExit(f"unknown phase {phase}")
