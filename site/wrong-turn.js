@@ -32,6 +32,9 @@
       : 'Success counts compare other runs on the same task.';
     panel.dataset.phase = warning ? 'warning' : 'normal';
     if (active !== was) {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        by('rx-count').animate([{opacity:.6, translate:'0 3px'}, {opacity:1, translate:'0 0'}], {duration:180, easing:'ease-out'});
+      }
       panel.dataset.hit = 'false';
       if (warning && !reducedMotion) requestAnimationFrame(() => { if (active === i) panel.dataset.hit = 'true'; });
     }

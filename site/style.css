@@ -287,3 +287,81 @@ pre {
     animation: none !important;
   }
 }
+
+/* Shared motion for the replay, samples and task explorer */
+@keyframes surface-in {
+  from {
+    opacity: 0.3;
+    translate: 0 11px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes swap-in {
+  from {
+    opacity: 0.6;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seen {
+    animation: surface-in 0.52s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  }
+  .ob-input-card:nth-child(2).seen,
+  .atlas .bezel:nth-child(2).seen,
+  .pf-stage-panels.seen {
+    animation-delay: 0.085s;
+  }
+  .bezel,
+  .rc-console,
+  .drop,
+  .pf-stage-panels pre {
+    transition:
+      box-shadow 0.28s,
+      border-color 0.28s,
+      background 0.24s;
+  }
+  .bezel:is(:hover, :focus-within),
+  .rc-console:is(:hover, :focus-within),
+  .drop:is(:hover, :focus-within),
+  .pf-stage-panels:is(:hover, :focus-within) pre {
+    box-shadow:
+      0 10px 32px -19px #171a2130,
+      0 3px 7px -5px #171a2120;
+    border-color: var(--line);
+  }
+  .side h3,
+  .side .kv,
+  .state-card code {
+    animation: swap-in 0.22s ease-out;
+  }
+  #tasks button,
+  .samples button {
+    transition:
+      color 0.2s,
+      background-color 0.2s,
+      padding-inline 0.24s,
+      box-shadow 0.24s;
+  }
+  .samples button:is(:hover, :focus-visible) {
+    padding-inline: 8px;
+  }
+  #tasks button:is(:hover, :focus-visible) {
+    padding-inline-start: 19px;
+  }
+  #tasks button[aria-current="true"] {
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .atlas tr {
+    transition: background-color 0.2s;
+  }
+  .atlas tr:has(td):hover {
+    background: var(--soft);
+  }
+}

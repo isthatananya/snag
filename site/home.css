@@ -97,7 +97,6 @@ strong {
   cursor: grabbing;
 }
 #pin {
-  pointer-events: none;
   display: flex;
   position: absolute;
   top: 0;
@@ -349,8 +348,7 @@ details a,
 .rc-figure p,
 .lead,
 .method article > p:last-of-type,
-details p,
-.metrics dd {
+details p {
   color: var(--text);
   text-wrap: pretty;
 }
@@ -847,22 +845,6 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5%;
-  margin-bottom: 46px;
-}
-.metrics dt {
-  font-size: clamp(52px, 5.3vw, 78px);
-  letter-spacing: -0.075em;
-  font-weight: 490;
-  line-height: 1.1;
-}
-.metrics dd {
-  max-width: 30ch;
-  margin-top: 12px;
-}
 details {
   border-top: 1px solid var(--rule);
 }
@@ -1017,8 +999,7 @@ footer img {
   }
   .rc-panels,
   .rc-comparison,
-  .ob-inputs,
-  .metrics {
+  .ob-inputs {
     grid-template-columns: 1fr;
   }
   .rc-event {
@@ -1118,23 +1099,6 @@ footer img {
   }
   .qbtn {
     margin-left: 0;
-  }
-  .metrics {
-    gap: 26px;
-    margin-bottom: 30px;
-  }
-  .metrics > div {
-    display: grid;
-    grid-template-columns: 32% 1fr;
-    gap: 12px;
-    align-items: center;
-  }
-  .metrics dt {
-    font-size: clamp(36px, 11vw, 50px);
-  }
-  .metrics dd {
-    font-size: 15px;
-    margin: 0;
   }
   .diagram {
     height: 200px;

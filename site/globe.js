@@ -20,6 +20,13 @@
     pointer,
     phase = 0,
     frame;
+  const browse = by("inspect-states");
+  let points = [],
+    hover = -1,
+    selectedNode = -1,
+    inspector,
+    focusSource,
+    travelled = 0;
   const dots = [];
   for (let i = 1; i < 101; i++) {
     const lat = PI * (i / 101 - 0.5);
@@ -95,7 +102,7 @@
       }
       ctx.fill();
     });
-    const points = atlas.nodes.map((n) => project(n.xyz));
+    points = atlas.nodes.map((n) => project(n.xyz));
     for (const [from, to] of atlas.links) {
       const A = points[from],
         B = points[to];
@@ -115,6 +122,11 @@
         circle(pt, r, ink, strength);
       }
     });
+    const inspectIndex = selectedNode >= 0 ? selectedNode : hover;
+    if (inspectIndex >= 0) {
+      circle(points[inspectIndex], 11 * scale, accent, 0.17);
+      circle(points[inspectIndex], 9 * scale, accent, 1, 1.6);
+    }
     if (!replay) return;
     const point = (key) => points[indices.get(key)];
     const active = Number(by("rx-range").value);
@@ -144,6 +156,29 @@
       circle(pt, 5.5 * scale, paper);
       circle(pt, 4 * scale, accent);
     });
+    // A single tracer follows the measured transitions, skipping repeated states.
+    if (!motion.matches && !manual && !focusSource && hover < 0 && path.length > 1) {
+      const edges = [];
+      let total = 0;
+      path.slice(1).forEach((pt, i) => {
+        const from = path[i];
+        if (!pt || !from || pt === from) return;
+        const length = Math.hypot(pt[0] - from[0], pt[1] - from[1]);
+        if (length > 0) edges.push({ from, pt, length, start: total });
+        total += length;
+      });
+      const distance = total * (travelled % 1.42);
+      const leg = edges.find((e) => distance < e.start + e.length);
+      if (leg) {
+        const f = (distance - leg.start) / leg.length;
+        const dot = leg.pt.map((v, i) => leg.from[i] + f * (v - leg.from[i]));
+        circle(dot, 6 * scale, accent, 0.35);
+        circle(dot, 3.8 * scale, accent);
+        circle(dot, 2.2 * scale, paper);
+      }
+      const ripple = (travelled % 1.42) - 0.96;
+      if (ripple > 0) circle(selected, (14 + 34 * ripple) * scale, accent, 0.7 - 1.5 * ripple, 1.5);
+    }
     pin.hidden = false;
     const pw = pin.offsetWidth,
       ph = pin.offsetHeight;
@@ -163,6 +198,7 @@
     ctx.globalAlpha = 1;
   }
   function resize() {
+    if (focusSource) dismiss();
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     radius = Math.min(width * 0.451, height * 0.472);
@@ -178,6 +214,7 @@
   function animate(now) {
     if (now - last >= 50) {
       phase += Math.min(80, now - last) * 0.00023;
+      travelled += Math.min(80, now - last) / 2150;
       last = now;
       draw();
     }
@@ -185,23 +222,146 @@
   }
   function sync() {
     cancelAnimationFrame(frame);
-    if (atlas && visible && !document.hidden && !motion.matches && !manual) frame = requestAnimationFrame(animate);
+    if (atlas && visible && !document.hidden && !motion.matches && !manual && !focusSource && hover < 0)
+      frame = requestAnimationFrame(animate);
   }
-  canvas.addEventListener("pointerdown", (e) => {
-    manual = true;
+  // Hit-test the projected data, never the stippled surface behind it.
+  function nearest(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left,
+      y = e.clientY - rect.top;
+    let distance = e.pointerType === "touch" ? 19 : 11,
+      found = -1;
+    points.forEach(([px, py], i) => {
+      const d = Math.hypot(px - x, py - y);
+      if (d < distance) {
+        distance = d;
+        found = i;
+      }
+    });
+    return found;
+  }
+  function highlight(index) {
+    if (hover === index) return;
+    hover = index;
+    canvas.classList.toggle("target", index >= 0);
     sync();
-    pointer = [e.clientX, e.clientY];
+    draw();
+  }
+  const loadInspector = () => (inspector ||= import("./effects/inspector.js"));
+  // Keep slow imports from blocking the replay. A click can retry failed preloads.
+  const preload = () =>
+    loadInspector().catch(() => {
+      inspector = null;
+    });
+  function dismiss(fromPopover = false) {
+    if (!focusSource) return;
+    if (!fromPopover) inspector?.then((module) => module.show(null)).catch(() => {});
+    focusSource = null;
+    selectedNode = -1;
+    pin.setAttribute("aria-expanded", "false");
+    browse.setAttribute("aria-expanded", "false");
+    sync();
+    draw();
+  }
+  function inspect(source, index = -1) {
+    if (!atlas || !replay) return;
+    if (source === focusSource && selectedNode === index) return dismiss();
+    focusSource = source;
+    selectedNode = index;
+    pin.setAttribute("aria-expanded", String(index === -1));
+    browse.setAttribute("aria-expanded", String(source === browse));
+    highlight(-1);
+    sync();
+    draw();
+    const anchor =
+      source === canvas && index >= 0
+        ? {
+            getBoundingClientRect() {
+              const { left, top } = canvas.getBoundingClientRect();
+              const [x, y] = points[index];
+              return new DOMRect(left + x - 5, top + y - 5, 10, 10);
+            },
+          }
+        : index === -1
+          ? pin
+          : browse;
+    const step = Number(by("rx-range").value);
+    const data =
+      index === -1
+        ? {
+            step,
+            row: replay.steps[step],
+            base: replay.base_rate_excl_this_run,
+            title: by("rx-action").textContent,
+            context: by("rx-context").textContent,
+          }
+        : {
+            nodes: atlas.nodes,
+            index,
+            onSelect: (i) => {
+              selectedNode = i;
+              draw();
+            },
+          };
+    loadInspector()
+      .then((module) => {
+        if (focusSource === source && selectedNode === index)
+          module.show({ ...data, source, anchor, onDismiss: () => dismiss(true) });
+      })
+      .catch(() => {
+        inspector = null;
+        dismiss(true);
+        location.hash = index < 0 ? "replay-panel" : "build";
+      });
+  }
+  pin.addEventListener("click", () => inspect(pin));
+  browse.addEventListener("click", () => inspect(browse, 0));
+  for (const el of [pin, browse, canvas]) {
+    el.addEventListener("pointerenter", preload, { once: true });
+    el.addEventListener("focus", preload, { once: true });
+  }
+  canvas.addEventListener("pointerleave", () => highlight(-1));
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    pointer = { x: e.clientX, y: e.clientY, drag: false };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!pointer) return;
-    yaw += (e.clientX - pointer[0]) / radius;
-    pitch += (e.clientY - pointer[1]) / radius;
-    pointer = [e.clientX, e.clientY];
+    if (!pointer) {
+      if (e.pointerType === "mouse" && !focusSource) highlight(nearest(e));
+      return;
+    }
+    const dx = e.clientX - pointer.x,
+      dy = e.clientY - pointer.y;
+    if (!pointer.drag && Math.hypot(dx, dy) < 5) return;
+    pointer.drag = true;
+    manual = true;
+    highlight(-1);
+    sync();
+    yaw += dx / radius;
+    pitch += dy / radius;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
     draw();
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (pointer && !pointer.drag) {
+      const i = nearest(e);
+      if (i >= 0) {
+        const current = indices.get(replay?.path[Number(by("rx-range").value)]);
+        inspect(canvas, i === current ? -1 : i);
+      }
+    }
+    pointer = null;
   });
   canvas.addEventListener("lostpointercapture", () => (pointer = null));
   canvas.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      inspect(canvas);
+      return;
+    }
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
     e.preventDefault();
     manual = true;
@@ -217,7 +377,19 @@
   }).observe(canvas);
   motion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
-  window.redrawAtlas = draw;
+  window.redrawAtlas = () => {
+    if (focusSource) dismiss();
+    else draw();
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!focusSource) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight) dismiss();
+    },
+    { passive: true },
+  );
   window.addEventListener("check-agent-replay-data", (e) => {
     replay = e.detail.replay;
     draw();

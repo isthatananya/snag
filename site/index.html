@@ -16,6 +16,7 @@
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="motion-layer.css">
 </head>
 <body>
 <header class="mast">
@@ -38,6 +39,7 @@
 </header>
 <main class="shell" id="top">
  <section id="world" aria-labelledby="hook">
+  <canvas id="surface" aria-hidden="true"></canvas>
   <div class="intro">
    <h1 id="hook">Find where your<br>agent went wrong<span>.</span></h1>
    <p>Snag compares each step of a coding agent’s run with <strong id="proof-runs">28,165</strong> real runs across <strong id="proof-tasks">620</strong> tasks to find where successful and failed paths split.</p>
@@ -48,12 +50,13 @@
   </div>
   <figure class="globe" aria-label="Interactive state graph with the replay path highlighted">
    <div class="plot">
-    <canvas id="sphere" tabindex="0" aria-label="State atlas. Drag or use the arrow keys to rotate."></canvas>
-    <div id="pin" hidden><b>04</b><span>Edit rejected</span></div>
+    <canvas id="sphere" tabindex="0" aria-label="State atlas. Drag or use the arrow keys to rotate. Select a dot to inspect it or press Enter to inspect the replay step."></canvas>
+    <button type="button" id="pin" aria-haspopup="dialog" aria-expanded="false" hidden><b>04</b><span>Edit rejected</span></button>
+    <div id="inspector"></div>
    </div>
    <figcaption>
     <span class="rotate"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12c0-3 4-5 9-5s9 2 9 5-4 5-9 5h-2m3-3-3 3 3 3M3 12l-2-3m2 3 3-2"/></svg> Drag to rotate</span>
-    <span><b id="world-states">152</b> states <i>·</i> <b id="world-moves">320</b> moves</span>
+    <button id="inspect-states" aria-haspopup="dialog" aria-expanded="false"><b id="world-states">152</b> states <i>·</i> <b id="world-moves">320</b> moves <span aria-hidden="true">↗</span></button>
    </figcaption>
   </figure>
  </section>
@@ -74,7 +77,7 @@
     <div class="rx-score rc-evidence"><strong id="rx-count">0 / 10</strong><span>other runs that reached this state solved the task.</span></div>
    </article>
    <figure class="rc-figure"><figcaption><span class="rc-label">Outcome trace</span><span class="rc-legend">Selected step</span></figcaption><p>Share of matching runs that solved the task</p>
-    <div class="rc-chart"><div class="rc-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div><div class="rc-plot"><svg id="rc-trace" viewBox="0 -4 570 64" preserveAspectRatio="none" aria-hidden="true"><path class="rc-grids" d="M0 -1H570 M0 25.5H570 M0 52H570"/><path id="rx-line" fill="none"/><path id="rx-cursor" d="M90 1V58"/><circle id="rx-point" cx="90" cy="52" r=".25"/></svg></div></div>
+    <div class="rc-chart"><div class="rc-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div><div class="rc-plot"><svg id="rc-trace" viewBox="0 -4 570 64" preserveAspectRatio="none" aria-hidden="true"><path class="rc-grids" d="M0 -1H570 M0 25.5H570 M0 52H570"/><path id="rx-line" pathLength="1" fill="none"/><path id="rx-cursor" d="M90 1V58"/><circle id="rx-point" cx="90" cy="52" r=".25"/></svg></div></div>
     <div class="rc-axis-x" aria-hidden="true"><span>01</span><span>10</span><span>20</span></div><p class="rc-note">Gaps indicate too few matching runs to plot a rate.</p>
    </figure>
   </div>
@@ -124,6 +127,9 @@ python -m pytest"></textarea>
  <figure class="diagram">
   <svg viewBox="0 0 500 180" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
    <path d="M54 90H225 C290 90 305 42 390 42H447 M225 90 C290 90 305 139 390 139H447"/>
+   <path class="signal read" pathLength="1" d="M54 90H225"/>
+   <path class="signal accepted" pathLength="1" d="M225 90 C290 90 305 42 390 42H447"/>
+   <path class="signal rejected" pathLength="1" d="M225 90 C290 90 305 139 390 139H447"/>
   </svg>
 <div class="ob-node-controls" role="tablist" aria-label="Inspect a step or a branch in the edit trace">
 <button type="button" id="ob-node-log" role="tab" aria-controls="pf-panel-log" aria-selected="true" data-node="0"><span>READ</span> install.py</button>
@@ -171,14 +177,24 @@ python -m pytest"></textarea>
 </section>
 <section class="chapter" id="evidence" aria-labelledby="results-title">
  <header class="chapter-head"><h2 id="results-title">Results</h2><a href="https://github.com/isthatananya/snag#snag">Full evaluation <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></header>
- <p class="lead">On 124 held-out tasks, Snag flagged states where fewer than 5% of at least ten comparable runs succeeded. Two live benchmarks found no measurable improvement in solve rate from giving agents warnings.</p>
- <dl class="metrics">
-  <div><dt id="ev-1">9.7%</dt><dd>of all steps came after a run reached a flagged state.</dd></div>
-  <div><dt id="ev-2">2.2%</dt><dd>of successful runs would have been lost by stopping at that point.</dd></div>
-  <div><dt id="ev-3">13</dt><dd>more steps after the first warning, on the median failed run that reached one.</dd></div>
+ <div class="finding">
+  <div class="finding-copy">
+   <p class="eyeline">124 held-out tasks</p>
+   <h3><span id="ev-3">13</span> more steps<span class="stop">.</span></h3>
+   <p>After the first warning, half of the failed runs that reached it continued for at least that long.</p>
+  </div>
+  <figure class="slices">
+   <svg id="step-stack" viewBox="0 0 600 290" aria-hidden="true"></svg>
+   <figcaption><span>First warning</span><span>One silver ring per extra step</span></figcaption>
+  </figure>
+ </div>
+ <dl class="measures">
+  <div><dt id="ev-1">9.7%</dt><dd>of all steps came after the first warning.</dd><dd class="measure" aria-hidden="true"><i></i></dd></div>
+  <div><dt id="ev-2">2.2%</dt><dd>of successful runs would have been lost by stopping there.</dd><dd class="measure" aria-hidden="true"><i></i></dd></div>
  </dl>
+ <p class="finding-note">Two live benchmarks found no measurable improvement in solve rate from giving agents warnings.</p>
  <details id="limits"><summary>How to read these numbers</summary>
- <p>The replay excludes the selected run from its comparison. At step four, none of ten other runs succeeded. A future run could still recover.</p>
+ <p>Snag flagged states where fewer than 5% of at least ten comparable runs succeeded. The replay excludes the selected run from its comparison. At step four, none of ten other runs succeeded. A future run could still recover.</p>
  <p>The first percentage counts steps. The second counts successful runs. A clean self-check was associated with a 15.1 percentage point increase against same-task runs. These comparisons are observational.</p>
  </details>
  <template data-launch>
@@ -190,7 +206,8 @@ python -m pytest"></textarea>
 </section>
 <section id="install" class="chapter" aria-labelledby="install-h">
  <header class="chapter-head"><h2 id="install-h">Use Snag</h2><a href="https://github.com/isthatananya/snag#install-claude-code">Setup guide <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></header>
- <details><summary>Claude Code</summary>
+ <div class="commands">
+ <details open><summary>Claude Code</summary>
   <pre>python -m checkagent install claude-code</pre>
   <p>The hook stays quiet while the light is green. Add <code>--mcp</code> for three tools the agent can call.</p>
  </details>
@@ -209,6 +226,7 @@ python -m pytest"></textarea>
   <a href="https://github.com/isthatananya/snag/blob/main/docs/rl.md">Read the training guide <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
  </details>
  </template>
+ </div>
 </section>
 </main>
 <footer id="project"><div class="shell">
@@ -224,7 +242,9 @@ python -m pytest"></textarea>
 
 <script src="portfolio.js"></script>
 <script src="ui.js"></script>
+<script type="module" src="effects/mesh.js"></script>
 <script src="globe.js"></script>
+<script src="findings.js"></script>
 <script src="checker.js"></script>
 </body>
 </html>
