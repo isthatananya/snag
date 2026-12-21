@@ -214,6 +214,14 @@ pre {
 .source {
   gap: 6px;
 }
+.source::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  -webkit-mask: url("github-mark.svg") center / contain no-repeat;
+  mask: url("github-mark.svg") center / contain no-repeat;
+}
 .source .icon {
   width: 16px;
 }
