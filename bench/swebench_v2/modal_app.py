@@ -108,7 +108,7 @@ def run_job(task: str, arm: str, seed: int, model: str, phase: str) -> dict:
     modal_usd = MODAL_FACTOR * sb_s * (AGENT_SB["cpu"] * SB_CORE_S + AGENT_SB["memory"] / 1024 * SB_GIB_S) + fn_s * (0.5 * FN_CORE_S + FN_GIB_S)
     rec.update({"id": rid, "task": task, "arm": arm, "seed": seed, "model": model, "model_id": agent.MODELS[model]["id"],
                 "max_turns": agent.MAX_TURNS, "sandbox_startup_s": round(t_sb - t0, 1),
-                "modal_usd_est": round(modal_usd, 5)})
+                "modal_usd_est": round(modal_usd, 5), "modal_factor": MODAL_FACTOR})
     # full trajectory to the volume; the orchestrator keeps the slim record
     d = Path("/vol") / phase / "trajectories"
     d.mkdir(parents=True, exist_ok=True)

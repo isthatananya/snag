@@ -27,6 +27,7 @@ import asyncio
 import base64
 import json
 import os
+import re
 import shlex
 import time
 from pathlib import Path
@@ -89,6 +90,18 @@ TOOLS = [
     {"type": "function", "function": {"name": "submit", "description": "Finish; your changes are your answer.",
      "parameters": {"type": "object", "properties": {}}}},
 ]
+
+# Snag's grammar classifies a command by its first word; "cd /testbed && python x.py" reads as `other`. In the
+# history Snag reads (the .traj), leading "cd <path> &&" / "cd <path>;" are stripped. The agent's commands run unchanged.
+_CD = re.compile(r"""^\s*cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)\s*(?:&&|;)\s*""")
+
+
+def for_snag(action: str) -> str:
+    prev = None
+    while prev != action:
+        prev, action = action, _CD.sub("", action, count=1)
+    return action
+
 
 ENV = "source /opt/miniconda3/bin/activate && conda activate testbed && cd /testbed && "
 
@@ -335,7 +348,7 @@ async def run(row: dict, arm: str, seed: int, model: str, box: Box, client, work
                     obs = await snag.call(name, args, traj)
                 elif name in ("bash", "edit", "create"):
                     obs, action = await asyncio.to_thread(do_tool, box, name, args)
-                    steps.append({"action": action, "observation": obs})
+                    steps.append({"action": for_snag(action), "observation": obs, "command": action})
                     traj.write_text(json.dumps({"trajectory": steps}), encoding="utf-8")
                     if arm != "base" and tool_error(name, obs):
                         who, text = await check("error")

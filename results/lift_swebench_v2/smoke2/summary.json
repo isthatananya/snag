@@ -22,6 +22,9 @@
    "mean_prompt_tokens": 82911,
    "mean_completion_tokens": 5381,
    "fireworks_usd": 0.03,
+   "turns_per_solved": 18.4,
+   "usd_list": 0.07,
+   "usd_list_per_solved": 0.014,
    "usd_total_est": 0.288
   },
   "nemotron/base": {
@@ -45,6 +48,9 @@
    "mean_prompt_tokens": 690091,
    "mean_completion_tokens": 40605,
    "fireworks_usd": 0.083,
+   "turns_per_solved": 66.8,
+   "usd_list": 0.169,
+   "usd_list_per_solved": 0.0422,
    "usd_total_est": 0.641
   },
   "nemotron/nudge": {
@@ -68,6 +74,9 @@
    "mean_prompt_tokens": 429486,
    "mean_completion_tokens": 14409,
    "fireworks_usd": 0.042,
+   "turns_per_solved": 48.2,
+   "usd_list": 0.098,
+   "usd_list_per_solved": 0.0245,
    "usd_total_est": 0.405
   },
   "nemotron/snag": {
@@ -91,6 +100,9 @@
    "mean_prompt_tokens": 615883,
    "mean_completion_tokens": 19450,
    "fireworks_usd": 0.058,
+   "turns_per_solved": 62.8,
+   "usd_list": 0.127,
+   "usd_list_per_solved": 0.0317,
    "usd_total_est": 0.509
   }
  },

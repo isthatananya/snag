@@ -1,0 +1,8 @@
+18:41:59 phase snagcheck: 0 gold checks, 5 runs; ledger $5.15 of $60.0
+18:44:00 nemotron:sympy__sympy-19346:snag:s1                            resolved=True  stop=submit      turns=30  checks=2err/1sub selfcalls=0 tok=213360/8570 fw=$0.0045 modal~$0.0174 98.5s
+18:44:15 nemotron:django__django-12193:snag:s1                          resolved=True  stop=submit      turns=38  checks=8err/1sub selfcalls=0 tok=273610/9884 fw=$0.0052 modal~$0.0203 118.8s
+18:44:18 nemotron:scikit-learn__scikit-learn-11310:snag:s1              resolved=True  stop=submit      turns=45  checks=6err/1sub selfcalls=0 tok=436224/8250 fw=$0.0068 modal~$0.0225 110.7s
+18:44:33 nemotron:django__django-13821:snag:s1                          resolved=True  stop=submit      turns=48  checks=9err/1sub selfcalls=0 tok=493159/12295 fw=$0.0082 modal~$0.0232 133.1s
+18:46:39 nemotron:django__django-11206:snag:s1                          resolved=True  stop=submit      turns=53  checks=7err/1sub selfcalls=0 tok=818135/44194 fw=$0.0183 modal~$0.0416 254.6s
+18:46:39 sandboxes still running at end of phase, terminated: 0
+18:46:41 done: {"phase": "snagcheck", "sandboxes_terminated_at_end": 0, "ledger_usd_all_phases": 5.323, "cap_usd": 60.0, "stopped_by_cap": false, "finished_at": "2026-12-21 18:46:40"}

@@ -53,6 +53,12 @@ def paired(pairs: list, a: str, b: str) -> dict:
             "neither_solved": sum(not x["resolved"] and not y["resolved"] for x, y in pairs)}
 
 
+def list_usd(r: dict) -> float:
+    """Fireworks (exact) + Modal at list price (the cap estimate divided by the safety factor it used)."""
+    f = r.get("modal_factor", 6.5)       # runs before the factor was recorded used 6.5
+    return r["fireworks_usd"] + (r["modal_usd_est"] + r["grade"]["modal_usd_est"]) / f
+
+
 def main(d: Path) -> dict:
     runs = [json.loads(l) for l in (d / "runs.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     gold = {}
@@ -79,6 +85,10 @@ def main(d: Path) -> dict:
             "mean_prompt_tokens": round(sum(r["prompt_tokens"] for r in rs) / len(rs)),
             "mean_completion_tokens": round(sum(r["completion_tokens"] for r in rs) / len(rs)),
             "fireworks_usd": round(sum(r["fireworks_usd"] for r in rs), 3),
+            # secondary: all turns / all spend of the arm divided by tasks it solved (None if it solved none)
+            "turns_per_solved": round(sum(r["turns"] for r in rs) / k, 1) if k else None,
+            "usd_list": round(sum(list_usd(r) for r in rs), 3),
+            "usd_list_per_solved": round(sum(list_usd(r) for r in rs) / k, 4) if k else None,
             "usd_total_est": round(sum(r["usd_total_est"] for r in rs), 3)}
     for m in sorted({r["model"] for r in runs}):
         by = defaultdict(dict)
