@@ -1,13 +1,14 @@
 """The hook against the events Claude Code sends (field names from events recorded on 2.1.355), and the installer."""
 import io
 import json
-import shutil
+import os
 import subprocess
 
 import pytest
 
-from checkagent import hook
-from checkagent.install import EVENTS, add_hook, event_command, remove_hook
+from checkagent import hook, install
+from checkagent.adapters.claude_code import parse_events
+from checkagent.install import EVENTS, add_hook, hook_entry, remove_hook
 
 CWD = "C:\\work\\shop"
 TB = 'Exit code 1\nTraceback (most recent call last):\r\n  File "C:\\work\\shop\\repro.py", line 1\r\nTypeError: bad date'
@@ -78,6 +79,16 @@ def test_rejected_edits_come_in_the_batch_event(session):
     assert "2 failed edits in a row on app.py: String to replace not found in file." in out["additionalContext"]
 
 
+def test_calls_repeated_in_the_transcript_count_once(session):
+    """Claude Code also logs each API request, which holds the same tool calls and results again."""
+    for _ in range(2):
+        out = session.fail(BASH, TB)
+        session.lines += [{"type": "api-request-blob", "message": e["message"]} for e in session.lines[-2:]]
+    assert "same error" not in str(out)
+    assert "same error 3 times" in session.fail(BASH, TB)["additionalContext"]
+    assert [s.token for s in parse_events(session.lines, end_with_submit=False)[0]] == ["run_repro!"] * 3
+
+
 def test_batch_ignores_calls_that_sent_their_own_event(session):
     for _ in range(3):
         tid = session.use(BASH)
@@ -112,7 +123,7 @@ def test_goal_check_only_looks_at_edits_that_happened(session, monkeypatch):
 # ---- installer ----
 
 def ours(cfg):
-    return {e: sum("checkagent hook" in x["command"] for h in hs for x in h["hooks"]) for e, hs in cfg.get("hooks", {}).items()}
+    return {e: sum(install._is_ours(x) for h in hs for x in h["hooks"]) for e, hs in cfg.get("hooks", {}).items()}
 
 
 def test_install_upgrades_a_post_tool_use_only_install(tmp_path):
@@ -138,10 +149,33 @@ def test_uninstall_leaves_nothing_behind(tmp_path):
     assert remove_hook(f) and json.loads(f.read_text()) == {}
 
 
-@pytest.mark.skipif(not shutil.which("bash"), reason="needs bash")
-def test_batch_command_starts_python_only_for_a_rejected_call(monkeypatch):
-    monkeypatch.setattr("checkagent.install.hook_command", lambda: "cat")
-    run = lambda text: subprocess.run([shutil.which("bash"), "-c", event_command("PostToolBatch")], input=text.encode(), capture_output=True).stdout.decode()
-    assert run('{"tool_response": "ok"}') == ""
-    said = json.dumps({"tool_response": NOT_FOUND + " 100% \\n $HOME `x`"})
-    assert run(said) == said
+def launch(ev: dict, home, **env):
+    """The installed command, run the way Claude Code runs it."""
+    e = hook_entry()
+    return subprocess.run([e["command"], *e["args"]], input=json.dumps(ev, ensure_ascii=False).encode(), capture_output=True,
+                          env={**os.environ, "HOME": str(home), "USERPROFILE": str(home), "TMPDIR": str(home), **env})
+
+
+def test_installed_command_end_to_end(tmp_path):
+    """From a bare home: it builds its table without site-packages, then answers; non-ASCII input is UTF-8."""
+    calls = [{"tool_name": "Edit", "tool_input": {**EDIT[1], "new_string": "naïve “ł” 日本"}, "tool_use_id": i, "tool_response": NOT_FOUND} for i in "ab"]
+    ev = {"session_id": "s", "cwd": CWD, "hook_event_name": "PostToolBatch", "tool_calls": calls[1:]}
+    log = tmp_path / "s.jsonl"
+    log.write_text("\n".join(json.dumps(x) for c in calls for x in (
+        {"message": {"content": [{"type": "tool_use", "id": c["tool_use_id"], "name": "Edit", "input": c["tool_input"]}]}},
+        {"message": {"content": [{"type": "tool_result", "tool_use_id": c["tool_use_id"], "content": NOT_FOUND, "is_error": True}]}})), encoding="utf-8")
+    r = launch({**ev, "transcript_path": str(log)}, tmp_path)
+    assert "2 failed edits in a row" in r.stdout.decode(), r.stderr.decode()
+    assert (tmp_path / ".snag" / "lights.json").exists()
+
+
+def test_batch_without_a_rejection_stops_at_once(tmp_path):
+    r = launch({"hook_event_name": "PostToolBatch", "tool_calls": [{"tool_name": "Bash", "tool_response": "ok"}]}, tmp_path)
+    assert (r.returncode, r.stdout, r.stderr) == (0, b"", b"") and not (tmp_path / ".snag").exists()
+
+
+def test_install_refuses_a_claude_code_without_exec_hooks(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setattr(install, "claude_version", lambda: (2, 1, 100))
+    assert install.main(["claude-code"]) == 1 and "too old" in capsys.readouterr().out
+    assert not (tmp_path / "settings.json").exists()

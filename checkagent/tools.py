@@ -13,8 +13,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import relate
-
 from .adapters import Step, detect
 from .adapters.claude_code import ClaudeCodeAdapter, latest_session
 from .check import ATLAS, check
@@ -78,9 +76,10 @@ def check_me(steps=None, session_path=None, atlas: Path = ATLAS, cwd=None) -> di
     return check_steps(st, source, atlas)
 
 
-def check_steps(st, source: str = "steps", atlas: Path = ATLAS) -> dict:
+def check_steps(st, source: str = "steps", atlas: Path = ATLAS, look=None) -> dict:
+    """`look(tokens)`: where the state's row comes from; default: query 09 on the atlas."""
     toks = [s.token for s in st]
-    v = check(toks, atlas)
+    v = look(toks) if look else check(toks, atlas)
     from .rules import fire
     hits = fire(st)
     state_light = v["light"]
@@ -120,6 +119,7 @@ def _task_store(task_id: str) -> Path:
 
 
 def wrong_turn(task_id: str) -> dict:
+    import relate
     store = _task_store(task_id)
     with relate.connect(str(store), read_only=True) as c:
         rec = c.execute(_q("01_wrong_turn.cypher")).single()
@@ -132,6 +132,7 @@ def wrong_turn(task_id: str) -> dict:
 
 
 def explain(state: str, task_id: str | None = None) -> dict:
+    import relate
     with relate.connect(str(ATLAS), read_only=True) as c:
         rec = c.execute(_q("10_explain.cypher"), {"state": state}).single()
     out = {"state": state, "in_atlas": rec is not None, "atlas": rec.data() if rec else None,

@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
 
 MIN_TERMS = 2
 EXTS = "py|js|jsx|ts|tsx|go|rs|java|rb|php|c|h|cc|cpp|hpp|cs|swift|kt|css|scss|html|vue|svelte|sql|sh|json|ya?ml|toml|cfg|ini|md|rst|txt|lock|env"
@@ -39,13 +38,11 @@ traceback typeerror valueerror keyerror attributeerror indexerror assertionerror
 modulenotfounderror nameerror file line module test tests init main args kwargs str int dict list""".split())
 
 
-@dataclass
 class Event:
     """One thing the agent did. kind: view, search, edit, create, run, other."""
-    kind: str
-    path: str = ""
-    query: str = ""
-    output: str = ""
+
+    def __init__(self, kind: str, path: str = "", query: str = "", output: str = ""):
+        self.kind, self.path, self.query, self.output = kind, path, query, output
 
 
 def norm(p: str, cwd: str | None = None) -> str:
@@ -195,6 +192,8 @@ def read_session(lines) -> tuple[str, list[Event]]:
     for line in lines:
         ev = json.loads(line) if isinstance(line, str) else line
         if ev.get("isSidechain") or ev.get("parent_tool_use_id") or ev.get("isMeta"):
+            continue
+        if ev.get("type", "user") not in ("user", "assistant"):       # api-request-blob repeats earlier calls
             continue
         cwd = cwd or ev.get("cwd")
         content = (ev.get("message") or {}).get("content")

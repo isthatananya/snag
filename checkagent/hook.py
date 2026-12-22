@@ -1,6 +1,6 @@
 """Claude Code hook mode: the light without tool calls.
 
-    python -m checkagent hook        (registered by `install claude-code`)
+    python -m checkagent hook        (`install claude-code` registers hook_start.py, which runs this)
 
 Claude Code passes one event on stdin. Which one depends on how the call ended:
   PostToolUse         it succeeded; `tool_response` holds the result
@@ -16,18 +16,16 @@ agent pays no tool call and no extra turn. No model makes the call.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
+import re
 import sys
-import tempfile
-import time
 from pathlib import Path
 
-from .adapters.claude_code import parse_events
-from .tools import check_steps, compact_check, due_rule
-
-SEEN = Path(tempfile.gettempdir()) / "checkagent-hook"
+# This runs after every tool call, so what a quiet call does not need is imported where it is used.
+TEMP = next((os.environ[k] for k in ("TMPDIR", "TEMP", "TMP") if os.environ.get(k)), "/tmp")
+SEEN = Path(TEMP) / "checkagent-hook"
+STEPS = {"Grep", "Glob", "LS", "Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"}
 GOAL_LOG = Path.home() / ".snag" / "goal-checks.jsonl"
 
 
@@ -63,8 +61,10 @@ def session_events(ev: dict) -> list[dict]:
     events: list[dict] = []
     tp = ev.get("transcript_path")
     if tp and Path(tp).is_file():
-        with open(tp, encoding="utf-8") as f:
-            events = [json.loads(l) for l in f if l.strip()]
+        want = (b'"tool_use"', b'"tool_result"', b'"type":"user"', b'"type": "user"')      # skip attachments, snapshots, text
+        with open(tp, "rb") as f:
+            events = [json.loads(l) for l in f if any(w in l for w in want)
+                      and b'"type":"api-request-blob"' not in l and b'"isSidechain":true' not in l]
     tid = ev.get("tool_use_id")
     use, result = _event_lines(ev)
     out, seen_use, seen_result = [], False, False
@@ -83,19 +83,27 @@ def session_events(ev: dict) -> list[dict]:
     return out + ([] if seen_use else [use]) + ([] if seen_use and seen_result else [result])
 
 
-def verdict(ev: dict) -> dict | None:
-    steps, _ = parse_events(session_events(ev), end_with_submit=False)
+def verdict(events: list[dict]) -> dict | None:
+    from .adapters.claude_code import parse_events
+    from .lights import light
+    from .tools import check_steps
+    steps, _ = parse_events(events, end_with_submit=False)
     if not steps:
         return None
-    return check_steps(steps, "hook")
+    return check_steps(steps, "hook", look=light)
 
 
-def goal_check(ev: dict) -> str | None:
+def goal_check(ev: dict, session: list[dict]) -> str | None:
     """Opt-in (SNAG_GOAL_CHECK=1): does the edit that just finished have anything to do with the request?"""
-    if os.environ.get("SNAG_GOAL_CHECK") != "1" or _name(ev) != "PostToolUse" or ev.get("tool_name") not in ("Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"):
+    if os.environ.get("SNAG_GOAL_CHECK") != "1" or _name(ev) != "PostToolUse":
         return None
+    tool = ev.get("tool_name")
+    if tool not in ("Edit", "MultiEdit", "Write", "NotebookEdit") and not (
+            tool == "Bash" and "sed" in str((ev.get("tool_input") or {}).get("command"))):      # sed -i edits too
+        return None
+    import time
     from .drift import check_drift, message, read_session
-    ask, events = read_session(session_events(ev))
+    ask, events = read_session(session)
     new = [f for f in check_drift(ask, events) if f["step"] == len(events) - 1]
     if not new:
         return None
@@ -125,10 +133,13 @@ def rejected_call(ev: dict) -> dict | None:
 
 def _watchdog(seconds: float = 20.0) -> None:
     """A hook must never hold up the agent: exit quietly if the check takes too long."""
-    import threading
-    t = threading.Timer(seconds, lambda: os._exit(0))
-    t.daemon = True
-    t.start()
+    import _thread
+    import time
+
+    def stop():
+        time.sleep(seconds)
+        os._exit(0)
+    _thread.start_new_thread(stop, ())         # `threading` would cost more to import than this needs
 
 
 def main(argv=None, watchdog: bool = False) -> int:
@@ -143,26 +154,33 @@ def main(argv=None, watchdog: bool = False) -> int:
         ev = rejected_call(ev)
         if not ev:
             return 0
+    if ev.get("tool_name") not in STEPS:        # not a step, so nothing has changed since the last call
+        return 0
     try:
-        g = goal_check(ev)
+        session = session_events(ev)
+    except Exception:  # a hook must never break the agent's session
+        return 0
+    try:
+        g = goal_check(ev, session)
     except Exception:
         g = None
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
         _say(ev, g)
         return 0
     try:
-        v = verdict(ev)
-    except Exception:  # a hook must never break the agent's session
+        v = verdict(session)
+    except Exception:
         return 0
     if os.environ.get("CHECKAGENT_HOOK_LOG"):   # bench bookkeeping: one line per hook call
         with open(os.environ["CHECKAGENT_HOOK_LOG"], "a", encoding="utf-8") as f:
             f.write(json.dumps({"tool": ev.get("tool_name"), "light": v and v["light"], "state": v and v["state"]}) + "\n")
     if not v:
         return 0
+    from .tools import compact_check, due_rule
     rule = due_rule(v)
     if not rule and (batch or v["state_light"] == "green"):
         return 0
-    sid = hashlib.sha1(str(ev.get("session_id") or ev.get("transcript_path") or "").encode()).hexdigest()[:16]
+    sid = re.sub(r"[^\w-]", "_", str(ev.get("session_id") or ev.get("transcript_path") or "none"))[-80:]
     now = rule.get("now") if rule else None
     state = f"state|{v['light']}|{v['state']}" + (f"|{rule['id']}" if rule and not now else "")
     SEEN.mkdir(exist_ok=True)

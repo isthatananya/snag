@@ -25,8 +25,6 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
-
 ROOT = Path(__file__).resolve().parent.parent
 RULES_DIR = ROOT / "rules"
 RESULTS = ROOT / "results" / "rules.json"
@@ -101,8 +99,14 @@ def load_runs(path: Path = PATHS) -> list[dict]:
     return rows
 
 
+def _numpy():
+    import numpy       # only `rules eval` needs it, and it is slow to load
+    return numpy
+
+
 def _effect(task_stats: list[tuple], rng) -> dict:
     """task_stats: (n_hit, k_hit, n_no, k_no) per task. Run-weighted within-task difference + cluster bootstrap."""
+    np = _numpy()
     a = np.array([t for t in task_stats if t[0] > 0 and t[2] > 0], dtype=float)
     if len(a) == 0:
         return {"effect": None, "ci95": [None, None], "tasks_compared": 0}
@@ -119,6 +123,7 @@ def _effect(task_stats: list[tuple], rng) -> dict:
 
 def _matched(task_rows: dict, rng) -> dict:
     """Length-matched effect: each hitting run vs same-task non-hitting runs that lasted past its first hit."""
+    np = _numpy()
     per_task = []
     for rows in task_rows.values():
         no = [(n, res) for hit, first, n, res in rows if not hit]
@@ -146,6 +151,7 @@ def _decision_matched(rule, rs: list[dict]) -> dict | None:
     """For rules with a decision(steps, states) hook: risky vs safe branch among same-task runs
     that reached the same state at the decision point. Run-weighted over risky runs, strata with
     both branches only; cluster bootstrap over tasks with its own seed, so other numbers don't move."""
+    np = _numpy()
     if not hasattr(rule, "decision"):
         return None
     from .grammar import walk_actions
@@ -184,6 +190,7 @@ def _decision_matched(rule, rs: list[dict]) -> dict | None:
 
 
 def evaluate_rule(rule, runs: list[dict]) -> dict:
+    np = _numpy()
     rng = np.random.default_rng(SEED)
     out = {}
     for split in ("train", "test"):
