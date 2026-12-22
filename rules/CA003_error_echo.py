@@ -40,7 +40,7 @@ def describe(steps):
     since = steps[at[0]:]
     tries = [s for s in since if s.action in ("edit", "edit_test")]
     files = list(dict.fromkeys(s.target for s in tries if s.target))
-    cmds = {s.raw for s in since if s.raw and s.action in ("run_repro", "run_tests", "other")}
+    cmds = {" ".join((s.command or s.raw).split()) for s in since if (s.command or s.raw) and s.action in ("run_repro", "run_tests", "other")}
     done = []
     if tries and files:
         shown = ", ".join(files[:3]) + (f" and {len(files) - 3} more" if len(files) > 3 else "")

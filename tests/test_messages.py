@@ -4,6 +4,7 @@ import json
 
 from checkagent import hook
 from checkagent.adapters.base import Step, error_line, error_signature
+from checkagent.adapters.claude_code import parse_events
 from checkagent.rules import fire
 from checkagent.tools import check_steps, compact_check
 
@@ -33,6 +34,17 @@ def test_loop_message_names_the_error_and_what_was_tried():
     assert "same error 3 times: TypeError: bad date" in t
     assert "3 edits to utils/dates.py, utils/parse.py (1 failed)" in t
     assert t.splitlines()[-1].startswith("next: don't repeat those") and "CA003" in t and len(t.splitlines()) <= 4
+
+
+def test_only_the_command_makes_a_command_different():
+    def bash(i, cmd, why):
+        return [{"message": {"content": [{"type": "tool_use", "id": i, "name": "Bash", "input": {"command": cmd, "description": why}}]}},
+                {"message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": TYPE, "is_error": True}]}}]
+    def said(*cmds):
+        return compact_check(check_steps(parse_events([e for i, c in enumerate(cmds) for e in bash(str(i), c, f"try {i}")], end_with_submit=False)[0]))
+    assert "different commands" not in said("python r.py", "python r.py", "python  r.py\n")
+    long = "python r.py " + "x" * 400
+    assert "3 different commands" in said(long + "1", long + "2", long + "3")        # `raw` is cut at 300
 
 
 def test_setup_errors_get_setup_advice():
