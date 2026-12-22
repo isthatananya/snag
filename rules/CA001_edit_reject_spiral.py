@@ -5,6 +5,7 @@ ID = "CA001"
 NAME = "edit-reject spiral"
 SUMMARY = "2 or more consecutive edits that were rejected or errored"
 FIX_HINT = "Stop editing. Re-read the exact lines you are changing (with line numbers), then make one small edit."
+NEEDS_ERROR = True          # fires only on a step that errored, so the hook can skip it after a clean one
 SPEAK_AT = (2, 3, 5, 8)      # rejections at which to speak; in between the rule still fires, silently
 
 

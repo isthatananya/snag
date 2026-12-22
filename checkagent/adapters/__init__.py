@@ -1,16 +1,22 @@
 """Adapters: agent logs -> one Step schema. See TEMPLATE.md to add an agent."""
 from __future__ import annotations
 
-from pathlib import Path
-
 from .base import Adapter, Step, state_keys, tokens
-from .claude_code import ClaudeCodeAdapter
-from .swe_agent import SWEAgentAdapter
 
-ADAPTERS: list[Adapter] = [ClaudeCodeAdapter(), SWEAgentAdapter()]
+
+def __getattr__(name):
+    """ADAPTERS is made on first use: the hook reads Claude Code logs only and should not load the rest."""
+    if name != "ADAPTERS":
+        raise AttributeError(name)
+    from .claude_code import ClaudeCodeAdapter
+    from .swe_agent import SWEAgentAdapter
+    globals()["ADAPTERS"] = [ClaudeCodeAdapter(), SWEAgentAdapter()]
+    return globals()["ADAPTERS"]
 
 
 def detect(path) -> Adapter:
+    from pathlib import Path
+    from . import ADAPTERS
     for a in ADAPTERS:
         if a.detect(Path(path)):
             return a
@@ -18,6 +24,7 @@ def detect(path) -> Adapter:
 
 
 def parse(path) -> list[Step]:
+    from pathlib import Path
     return detect(path).parse(Path(path))
 
 

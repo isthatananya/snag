@@ -12,6 +12,8 @@ def detect(steps) -> list[int]:
     ...  # indices of the steps where the rule fires
 ```
 
+Set `NEEDS_ERROR = True` if the rule can only fire on a step that errored: the hook then skips it after a clean step.
+
 `steps` is a list of `checkagent.adapters.Step` (`action`, `target`, `error`, `error_sig`, ...), so a rule works for every agent with an adapter.
 
 A rule only lights the check-engine light after it passes the evidence gate: `python -m checkagent rules eval`. See [RESULTS.md](RESULTS.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
