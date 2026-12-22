@@ -21,9 +21,12 @@ reads only `Step`s, so supporting a new agent means writing one adapter.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from ..grammar import ACTIONS, walk_actions
+
+TYPE_CHECKING = False       # as in typing, without importing it
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class Step:

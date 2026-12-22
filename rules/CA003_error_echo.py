@@ -5,6 +5,7 @@ ID = "CA003"
 NAME = "error echo"
 SUMMARY = "the same error signature 3 or more times"
 FIX_HINT = "This error has come back 3 times. Change approach: read the traceback's last frame and fix that, or revert."
+NEEDS_ERROR = True          # fires only on a step that errored, so the hook can skip it after a clean one
 SPEAK_AT = (3, 5, 8)         # repeats at which to speak; in between the rule still fires, silently
 
 
