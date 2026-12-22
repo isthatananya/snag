@@ -20,28 +20,27 @@ reads only `Step`s, so supporting a new agent means writing one adapter.
 """
 from __future__ import annotations
 
-import hashlib
 import re
-from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from ..grammar import ACTIONS, walk_actions
 
 
-@dataclass
 class Step:
-    action: str
-    target: str = ""
-    error: bool = False
-    raw: str = ""
-    tokens: int | None = None
-    error_sig: str | None = None
-    error_line: str | None = None
-    command: str = ""
+    def __init__(self, action: str, target: str = "", error: bool = False, raw: str = "", tokens: int | None = None,
+                 error_sig: str | None = None, error_line: str | None = None, command: str = ""):
+        if action not in ACTIONS:
+            raise ValueError(f"unknown action {action!r}")
+        self.action, self.target, self.error, self.raw, self.tokens = action, target, error, raw, tokens
+        self.error_sig, self.error_line, self.command = error_sig, error_line, command
 
-    def __post_init__(self):
-        if self.action not in ACTIONS:
-            raise ValueError(f"unknown action {self.action!r}")
+    def __eq__(self, other):
+        return vars(self) == vars(other) if isinstance(other, Step) else NotImplemented
+
+    __hash__ = None         # mutable
+
+    def __repr__(self) -> str:
+        return f"Step({', '.join(f'{k}={v!r}' for k, v in vars(self).items())})"
 
     @property
     def token(self) -> str:
@@ -49,7 +48,7 @@ class Step:
         return self.action + ("!" if self.error else "")
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        return dict(vars(self))
 
 
 class Adapter:
@@ -86,7 +85,7 @@ def _pick_error_line(text: str) -> str | None:
 
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
-_ABS_PATH = re.compile(
+_ABS_PATH = (        # compiled on first use (re caches it): most hook calls have no error
     r"(?P<url>\b(?!file:)[A-Za-z][\w+.-]+://[^\s'\"]+)"               # a URL is not a local path
     r"|(?P<q>['\"])(?:file://)?(?P<quoted>(?:[A-Za-z]:)?[\\/][^'\"\n]*)(?P=q)"  # quoted: may hold spaces
     r"|(?<![\w.])(?:file://)?(?P<win>[A-Za-z]:\\+(?:[^\\/:*?\"'<>|\n]+\\+)*[^\\/:*?\"'<>|\s]*)"
@@ -118,7 +117,7 @@ def error_line(text: str, root: str | None = None, limit: int = 110) -> str | No
         name = re.split(r"[\\/]+", p.rstrip("\\/"))[-1] or p      # a bare "/" stays
         return f"{m['q']}{name}{m['q']}" if m["q"] else name
 
-    line = " ".join(_ABS_PATH.sub(short, line).split())
+    line = " ".join(re.sub(_ABS_PATH, short, line).split())
     return line if len(line) <= limit else line[:limit - 3].rstrip() + "..."
 
 
@@ -143,6 +142,7 @@ def error_signature(text: str) -> str | None:
     s = re.sub(r"'[^']*'|\"[^\"]*\"", "<v>", s)
     s = re.sub(r"\d+", "#", s)
     s = re.sub(r"\s+", " ", s)[:160]
+    import hashlib
     return hashlib.sha1(s.encode()).hexdigest()[:10]
 
 
