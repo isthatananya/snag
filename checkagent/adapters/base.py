@@ -13,6 +13,8 @@ reads only `Step`s, so supporting a new agent means writing one adapter.
     tokens     tokens the agent spent on this step, if the log records them
     error_sig  a short stable hash of the error line (same error -> same sig),
                used by rules such as CA003 error echo; None when no error
+    error_line the same error line, readable: shortened, no absolute paths.
+               For messages only, never for matching
 """
 from __future__ import annotations
 
@@ -32,6 +34,7 @@ class Step:
     raw: str = ""
     tokens: int | None = None
     error_sig: str | None = None
+    error_line: str | None = None
 
     def __post_init__(self):
         if self.action not in ACTIONS:
@@ -69,6 +72,30 @@ _ERR_LINE = re.compile(r"^\s*(?:E\s+)?([\w.]*(?:Error|Exception|Failure|Warning)
 _ANY_ERR = re.compile(r"^.*(?:error|failed|not found|no such file|rejected|traceback).*$", re.M | re.I)
 
 
+def _pick_error_line(text: str) -> str | None:
+    if not text:
+        return None
+    m = _ERR_LINE.findall(text)
+    if m:
+        return m[-1].strip()
+    m2 = _ANY_ERR.search(text)
+    return m2.group(0).strip() if m2 else None
+
+
+def error_line(text: str, limit: int = 110) -> str | None:
+    """The line error_signature hashes, for showing to the agent: absolute paths cut to the file name."""
+    line = _pick_error_line(text)
+    if line and "traceback (most recent call last)" in line.lower():
+        # exceptions not named *Error (ImproperlyConfigured, SystemExit): take the line the traceback ends with
+        tail = text[text.lower().rindex("traceback (most recent call last)"):].splitlines()[1:]
+        line = next((x.strip() for x in tail if re.match(r"[A-Za-z_][\w.]*(?::\s|$)", x)), None)
+    if not line:
+        return None
+    line = re.sub(r"(?<![\w.])(?:[A-Za-z]:)?[\\/](?:[\w.-]+[\\/])+([\w.-]+)", r"\1", line)
+    line = " ".join(line.split())
+    return line if len(line) <= limit else line[:limit - 3].rstrip() + "..."
+
+
 def error_signature(text: str) -> str | None:
     """Stable short hash of the most specific error line in an output.
 
@@ -76,16 +103,10 @@ def error_signature(text: str) -> str | None:
     with); otherwise the first line mentioning an error. Numbers, paths and
     quoted values are blanked so the same failure maps to the same signature.
     """
-    if not text:
-        return None
-    m = _ERR_LINE.findall(text)
-    line = m[-1] if m else None
-    if line is None:
-        m2 = _ANY_ERR.search(text)
-        line = m2.group(0) if m2 else None
+    line = _pick_error_line(text)
     if line is None:
         return None
-    s = line.strip().lower()
+    s = line.lower()
     s = re.sub(r"(?:[a-z]:)?[\\/][\w.\\/-]+", "<path>", s)
     s = re.sub(r"'[^']*'|\"[^\"]*\"", "<v>", s)
     s = re.sub(r"\d+", "#", s)

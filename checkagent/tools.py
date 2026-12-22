@@ -167,30 +167,48 @@ def _pct(x) -> str:
     return f"{100 * x:.1f}%"
 
 
+_DID = {"search": "searched", "view": "read code", "create": "created a file", "edit": "edited source",
+        "edit_test": "edited a test or their own script", "run_tests": "ran the tests", "run_repro": "ran a script",
+        "submit": "submitted", "other": None}
+
+
+def _supported(m: dict | None) -> str | None:
+    """A next move in words, only when its whole 95% interval is above zero."""
+    if not m or not m["ci95"] or None in m["ci95"] or m["ci95"][0] <= 0 or not _DID.get(m["action"]):
+        return None
+    return f"runs that {_DID[m['action']]} next did better ({_pts(m['adv'])} pts {_ci_pts(m['ci95'])}, {m['runs']:,} runs)"
+
+
+def active_rule(v: dict) -> dict | None:
+    return next((h for h in v["rules_hit"] if h["status"] == "passed" and h["active"]), None)
+
+
 def compact_check(v: dict) -> str:
-    """At most 3 lines: the light, the odds vs the task's base rate, the best next move."""
+    """At most 4 lines: the light, then either the run's own loop or the odds and a supported next move."""
     light, adv, sup = v["light"], v["adv_vs_base"], v["support"]
+    rule = active_rule(v)
+    if rule and rule.get("now"):
+        say = rule["now"]["say"]
+        return "\n".join([f"light: {light} ({v['state']})", *say[:-1], f"{say[-1]} ({rule['id']})"])
     if v["meaning"] == "state not in the atlas" or adv["value"] is None:
         return f"light: {light} ({v['state']}, not enough runs here to tell)\nnext: keep going"
     odds = (f"odds: {_pts(adv['value'])} pts vs task base rate {_ci_pts(adv['ci95'])}, "
             f"{sup['runs']:,} runs on {sup['tasks']:,} tasks" if adv["from"] == "state" else
             f"odds: {_pts(adv['value'])} pts vs task base rate (rare state: estimate from runs at the same milestones)")
     lines = [f"light: {light} ({v['state']})", odds]
-    rule = next((h for h in v["rules_hit"] if h["status"] == "passed" and h["active"]), None)
-    best = v["best_next"][0] if v["best_next"] else None
-    move = (f"{best['action']} ({_pts(best['adv'])} pts {_ci_pts(best['ci95'])}, {best['runs']:,} runs)"
-            if best else None)
+    move = next((t for t in map(_supported, v["best_next"]) if t), None)
     if light == "red":
         nxt = "point of no return: under 5% of runs from here won. Step back, re-read the issue, reproduce first"
         if move:
-            nxt += f"; best seen: {move}"
+            nxt += f"; {move}"
     elif rule:
         nxt = f"{rule['id']} {rule['name']}: {rule['fix_hint']}"
     elif light == "amber":
-        nxt = move or "runs here did worse than their task's base rate; recheck your last change against the issue"
+        nxt = move     # nothing supported to suggest: leave the line out
     else:
         nxt = "keep going"
-    lines.append(f"next: {nxt}")
+    if nxt:
+        lines.append(f"next: {nxt}")
     return "\n".join(lines)
 
 

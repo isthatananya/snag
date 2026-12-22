@@ -31,7 +31,7 @@ import re
 from pathlib import Path
 
 from ..grammar import _PYTHON, _SEARCH, _TEST_RUNNER, _VIEW, has_error, is_test_path
-from .base import Adapter, Step, error_signature, relative_target
+from .base import Adapter, Step, error_line, error_signature, relative_target
 
 SEARCH_TOOLS = {"Grep", "Glob", "LS"}
 VIEW_TOOLS = {"Read", "NotebookRead"}
@@ -131,6 +131,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                 txt = result_text(b.get("content"))
                 s.error = bool(b.get("is_error")) or has_error(txt)
                 s.error_sig = error_signature(txt) if s.error else None
+                s.error_line = error_line(txt) if s.error else None
     steps = [pending[i] for i in order]
     if end_with_submit:
         steps.append(Step(action="submit", raw="(end of session)"))
