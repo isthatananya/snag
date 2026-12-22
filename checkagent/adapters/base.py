@@ -15,6 +15,8 @@ reads only `Step`s, so supporting a new agent means writing one adapter.
                used by rules such as CA003 error echo; None when no error
     error_line the same error line, readable: shortened, no absolute paths.
                For messages only, never for matching
+    command    the whole shell command, when the step ran one. `raw` is cut short
+               and can hold more than the command (Claude Code's description)
 """
 from __future__ import annotations
 
@@ -35,6 +37,7 @@ class Step:
     tokens: int | None = None
     error_sig: str | None = None
     error_line: str | None = None
+    command: str = ""
 
     def __post_init__(self):
         if self.action not in ACTIONS:

@@ -92,7 +92,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                 if name.startswith("mcp__checkagent"):
                     checks += 1
                     continue
-                act, target = "", ""
+                act, target, cmd = "", "", ""
                 if name in SEARCH_TOOLS:
                     act, target = "search", str(inp.get("pattern") or inp.get("path") or "")[:80]
                 elif name in VIEW_TOOLS:
@@ -124,7 +124,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                     seen_msg_tokens.add(mid)
                     tok = int(usage["output_tokens"])
                 raw = f"{name} {json.dumps(inp, ensure_ascii=False)}"[:300]
-                pending[b["id"]] = Step(action=act, target=target, raw=raw, tokens=tok)
+                pending[b["id"]] = Step(action=act, target=target, raw=raw, tokens=tok, command=cmd)
                 order.append(b["id"])
             elif b.get("type") == "tool_result" and b.get("tool_use_id") in pending:
                 s = pending[b["tool_use_id"]]
