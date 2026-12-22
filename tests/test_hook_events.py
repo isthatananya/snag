@@ -142,6 +142,16 @@ def test_install_upgrades_a_post_tool_use_only_install(tmp_path):
     assert not remove_hook(f)
 
 
+@pytest.mark.parametrize("end", [b"\n", b"\r\n"])
+def test_install_keeps_line_endings(tmp_path, end):
+    f = tmp_path / "settings.json"
+    before = json.dumps({"a": 1, "b": 2}, indent=2).encode().replace(b"\n", end) + end
+    f.write_bytes(before)
+    add_hook(f)
+    assert f.read_bytes().count(b"\n") == f.read_bytes().count(end) and b"\r\r" not in f.read_bytes()
+    assert remove_hook(f) and f.read_bytes() == before
+
+
 def test_uninstall_leaves_nothing_behind(tmp_path):
     f = tmp_path / "settings.json"
     add_hook(f, goal_check=True)

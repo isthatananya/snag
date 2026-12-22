@@ -2,7 +2,7 @@
 
 Default: a hook in <config>/settings.json (checkagent/hook_start.py) on three events: PostToolUse,
 PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they ran). It is silent while
-the light is green and adds 3 lines to the agent's context when the light turns amber or red or a
+the light is green and adds at most 4 lines to the agent's context when the light turns amber or red or a
 proven rule fires. No tool calls and no extra turns: on bench v2 it added about 1% input tokens,
 against about 60% for the MCP route (results/token_overhead.json).
 
@@ -75,6 +75,13 @@ def _drop_ours(hooks: dict) -> bool:
     return found
 
 
+def _save(settings: Path, cfg: dict) -> None:
+    """Keep the file's line endings, so the diff shows only what changed."""
+    crlf = settings.exists() and b"\r\n" in settings.read_bytes()
+    text = json.dumps(cfg, indent=2, ensure_ascii=False) + "\n"
+    settings.write_text(text, encoding="utf-8", newline="\r\n" if crlf else "\n")
+
+
 def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) -> dict:
     """Merge the hook into a Claude Code settings.json, replacing any earlier install and keeping everything else."""
     cfg = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
@@ -87,7 +94,7 @@ def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) ->
         cfg.setdefault("env", {})["SNAG_GOAL_CHECK"] = "1"
     if not dry_run:
         settings.parent.mkdir(parents=True, exist_ok=True)
-        settings.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        _save(settings, cfg)
     return cfg
 
 
@@ -104,7 +111,7 @@ def remove_hook(settings: Path) -> bool:
     for k in ("hooks", "env"):
         if k in cfg and not cfg[k]:
             del cfg[k]
-    settings.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _save(settings, cfg)
     return True
 
 
@@ -135,7 +142,7 @@ def main(argv=None) -> int:
         if not a.dry_run:
             from .lights import build
             build()
-            print("done. Claude Code will add 3 lines to the agent's context when the light turns amber or red.")
+            print("done. Claude Code will add at most 4 lines to the agent's context when the light turns amber or red.")
         return 0
     claude = shutil.which("claude")
     if not claude:

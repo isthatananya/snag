@@ -143,4 +143,4 @@ def test_install_hook_merges_into_settings(tmp_path):
     cfg = json.loads(st.read_text())
     post = cfg["hooks"]["PostToolUse"]
     assert cfg["model"] == "x" and len(post) == 2 and post[0]["hooks"][0]["command"] == "echo hi"
-    assert "checkagent hook" in post[1]["hooks"][0]["command"]
+    assert "hook_start.py" in post[1]["hooks"][0]["args"][-1]
