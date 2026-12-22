@@ -41,17 +41,42 @@ def hook_command() -> str:
     return f'PYTHONPATH="{ROOT.as_posix()}" "{py}" -m checkagent hook'
 
 
-def add_hook(settings: Path, dry_run: bool = False) -> dict:
+def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) -> dict:
     """Merge one PostToolUse hook into a Claude Code settings.json, keeping everything else; idempotent."""
     cfg = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
     post = cfg.setdefault("hooks", {}).setdefault("PostToolUse", [])
     cmd = hook_command()
     post[:] = [h for h in post if not any("checkagent hook" in x.get("command", "") for x in h.get("hooks", []))]
     post.append({"matcher": "*", "hooks": [{"type": "command", "command": cmd, "timeout": 30}]})
+    if goal_check:
+        cfg.setdefault("env", {})["SNAG_GOAL_CHECK"] = "1"
     if not dry_run:
         settings.parent.mkdir(parents=True, exist_ok=True)
         settings.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     return cfg
+
+
+def remove_hook(settings: Path) -> bool:
+    """Take out only what add_hook put in. True if there was anything to remove."""
+    if not settings.exists():
+        return False
+    before = settings.read_text(encoding="utf-8")
+    cfg = json.loads(before)
+    post = cfg.get("hooks", {}).get("PostToolUse", [])
+    keep = [h for h in post if not any("checkagent hook" in x.get("command", "") for x in h.get("hooks", []))]
+    found = len(keep) != len(post) or "SNAG_GOAL_CHECK" in cfg.get("env", {})
+    if not found:
+        return False
+    cfg.get("env", {}).pop("SNAG_GOAL_CHECK", None)
+    if "hooks" in cfg:
+        cfg["hooks"]["PostToolUse"] = keep
+        if not keep:
+            del cfg["hooks"]["PostToolUse"]
+    for k in ("hooks", "env"):
+        if k in cfg and not cfg[k]:
+            del cfg[k]
+    settings.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    return True
 
 
 def main(argv=None) -> int:
@@ -61,11 +86,17 @@ def main(argv=None) -> int:
     ap.add_argument("--mcp", action="store_true", help="opt in to the MCP server and skill instead of the hook")
     ap.add_argument("--hook", action="store_true", help=argparse.SUPPRESS)  # the default; kept for old docs
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--goal-check", action="store_true", help="experimental: also compare edits with your request")
+    ap.add_argument("--uninstall", action="store_true", help="remove the hook and the goal check setting")
     a = ap.parse_args(argv)
+    if a.uninstall:
+        settings = config_dir() / "settings.json"
+        print(f"removed Snag from {settings}" if remove_hook(settings) else f"nothing to remove in {settings}")
+        return 0
     if not a.mcp:
         settings = config_dir() / "settings.json"
         print(f"add PostToolUse hook to {settings}: {hook_command()}")
-        add_hook(settings, a.dry_run)
+        add_hook(settings, a.dry_run, a.goal_check)
         if not a.dry_run:
             print("done. Claude Code will add 3 lines to the agent's context when the light turns amber or red.")
         return 0

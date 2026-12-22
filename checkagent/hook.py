@@ -16,12 +16,14 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from .adapters.claude_code import parse_events
 from .tools import check_steps, compact_check
 
 SEEN = Path(tempfile.gettempdir()) / "checkagent-hook"
+GOAL_LOG = Path.home() / ".snag" / "goal-checks.jsonl"
 
 
 def _event_lines(ev: dict) -> list[dict]:
@@ -67,7 +69,15 @@ def goal_check(ev: dict) -> str | None:
         lines += _event_lines(ev)
     ask, events = read_session(lines)
     new = [f for f in check_drift(ask, events) if f["step"] == len(events) - 1]
-    return message(new[0], ask) if new else None
+    if not new:
+        return None
+    try:   # local only: time, signal and file name, so a tester can say which ones were right
+        GOAL_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(GOAL_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "signal": new[0]["signal"], "file": new[0]["file"]}) + "\n")
+    except OSError:
+        pass
+    return message(new[0], ask)
 
 
 def _say(text: str) -> None:
