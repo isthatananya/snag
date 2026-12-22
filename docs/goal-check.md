@@ -4,7 +4,7 @@ Experimental. It warns Claude Code when it edits a file that has nothing to do w
 
 ## Install
 
-Needs Python 3.12 and Claude Code.
+Needs Python 3.12 and Claude Code 2.1.139 or newer (`claude --version`).
 
 ```bash
 git clone --depth 1 -b goal-drift https://github.com/isthatananya/snag.git

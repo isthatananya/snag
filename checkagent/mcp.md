@@ -19,7 +19,7 @@ python -m checkagent install claude-code      # or: claude mcp add checkagent --
 - `explain(state, task_id=None)`: what a state key means and its numbers.
 
 The skill `skill/check-agent/SKILL.md` tells the agent when to call `check_me`: right after a tool error
-and once before it says it is done. Answers are 3 lines unless `detail=True`.
+and once before it says it is done. Answers are at most 4 lines unless `detail=True`.
 
 Other hosts: any MCP client that can launch a stdio command. Command `python`, args `-m checkagent mcp`,
 env `PYTHONPATH=<repo>`, cwd anywhere.
