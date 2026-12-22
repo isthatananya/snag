@@ -1,6 +1,7 @@
 """python -m checkagent install claude-code [--mcp] [--scope user|project|local] [--dry-run]
 
-Default: a PostToolUse hook in <config>/settings.json (python -m checkagent hook). It is silent while
+Default: a hook in <config>/settings.json (python -m checkagent hook) on three events: PostToolUse,
+PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they ran). It is silent while
 the light is green and adds 3 lines to the agent's context when the light turns amber or red or a
 proven rule fires. No tool calls and no extra turns: on bench v2 it added about 1% input tokens,
 against about 60% for the MCP route (results/token_overhead.json).
@@ -41,18 +42,42 @@ def hook_command() -> str:
     return f'PYTHONPATH="{ROOT.as_posix()}" "{py}" -m checkagent hook'
 
 
+EVENTS = ("PostToolUse", "PostToolUseFailure", "PostToolBatch")
+
+
+def event_command(event: str) -> str:
+    """PostToolBatch comes after every call, so the shell starts Python only if a call in it was rejected."""
+    if event != "PostToolBatch":
+        return hook_command()
+    return f'in=$(cat); case "$in" in *"<tool_use_error>"*) printf %s "$in" | {hook_command()};; esac'
+
+
+def _drop_ours(hooks: dict) -> bool:
+    """Remove every Snag entry, from any event and any earlier version. True if there was one."""
+    found = False
+    for event in list(hooks):
+        keep = [h for h in hooks[event] if not any("checkagent hook" in x.get("command", "") for x in h.get("hooks", []))]
+        if len(keep) != len(hooks[event]):
+            found = True
+            hooks[event] = keep
+            if not keep:
+                del hooks[event]
+    return found
+
+
 def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) -> dict:
-    """Merge one PostToolUse hook into a Claude Code settings.json, keeping everything else; idempotent."""
+    """Merge the hook into a Claude Code settings.json, replacing any earlier install and keeping everything else."""
     cfg = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
-    post = cfg.setdefault("hooks", {}).setdefault("PostToolUse", [])
-    cmd = hook_command()
-    post[:] = [h for h in post if not any("checkagent hook" in x.get("command", "") for x in h.get("hooks", []))]
-    post.append({"matcher": "*", "hooks": [{"type": "command", "command": cmd, "timeout": 30}]})
+    hooks = cfg.setdefault("hooks", {})
+    _drop_ours(hooks)
+    for event in EVENTS:
+        entry = {"hooks": [{"type": "command", "command": event_command(event), "timeout": 30}]}
+        hooks.setdefault(event, []).append(entry if event == "PostToolBatch" else {"matcher": "*", **entry})
     if goal_check:
         cfg.setdefault("env", {})["SNAG_GOAL_CHECK"] = "1"
     if not dry_run:
         settings.parent.mkdir(parents=True, exist_ok=True)
-        settings.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        settings.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return cfg
 
 
@@ -62,20 +87,14 @@ def remove_hook(settings: Path) -> bool:
         return False
     before = settings.read_text(encoding="utf-8")
     cfg = json.loads(before)
-    post = cfg.get("hooks", {}).get("PostToolUse", [])
-    keep = [h for h in post if not any("checkagent hook" in x.get("command", "") for x in h.get("hooks", []))]
-    found = len(keep) != len(post) or "SNAG_GOAL_CHECK" in cfg.get("env", {})
-    if not found:
+    found = _drop_ours(cfg.get("hooks", {}))
+    if not found and "SNAG_GOAL_CHECK" not in cfg.get("env", {}):
         return False
     cfg.get("env", {}).pop("SNAG_GOAL_CHECK", None)
-    if "hooks" in cfg:
-        cfg["hooks"]["PostToolUse"] = keep
-        if not keep:
-            del cfg["hooks"]["PostToolUse"]
     for k in ("hooks", "env"):
         if k in cfg and not cfg[k]:
             del cfg[k]
-    settings.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    settings.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return True
 
 
@@ -95,7 +114,7 @@ def main(argv=None) -> int:
         return 0
     if not a.mcp:
         settings = config_dir() / "settings.json"
-        print(f"add PostToolUse hook to {settings}: {hook_command()}")
+        print(f"add hook to {settings} for {', '.join(EVENTS)}: {hook_command()}")
         add_hook(settings, a.dry_run, a.goal_check)
         if not a.dry_run:
             print("done. Claude Code will add 3 lines to the agent's context when the light turns amber or red.")
