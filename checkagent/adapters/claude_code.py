@@ -79,6 +79,8 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
             continue
         if ev.get("isSidechain") or ev.get("parent_tool_use_id"):
             continue
+        if ev.get("type", "user") not in ("user", "assistant"):       # api-request-blob repeats earlier calls
+            continue
         cwd = cwd or ev.get("cwd")
         msg = ev.get("message") or {}
         content = msg.get("content")
@@ -115,7 +117,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                 elif name == "Bash":
                     cmd = str(inp.get("command", ""))
                     act, target = bash_action(cmd), cmd.strip().split("\n", 1)[0][:80]
-                if not act:
+                if not act or b["id"] in pending:
                     continue
                 tok = None
                 mid = msg.get("id")
