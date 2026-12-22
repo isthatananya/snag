@@ -20,13 +20,12 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
 
 # This runs after every tool call, so what a quiet call does not need is imported where it is used.
 TEMP = next((os.environ[k] for k in ("TMPDIR", "TEMP", "TMP") if os.environ.get(k)), "/tmp")
-SEEN = Path(TEMP) / "checkagent-hook"
+SEEN = os.path.join(TEMP, "checkagent-hook")
 STEPS = {"Grep", "Glob", "LS", "Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"}
-GOAL_LOG = Path.home() / ".snag" / "goal-checks.jsonl"
+GOAL_LOG = os.path.join(os.path.expanduser("~"), ".snag", "goal-checks.jsonl")
 
 
 REJECTED = "<tool_use_error>"
@@ -60,7 +59,7 @@ def session_events(ev: dict) -> list[dict]:
     """
     events: list[dict] = []
     tp = ev.get("transcript_path")
-    if tp and Path(tp).is_file():
+    if tp and os.path.isfile(tp):
         want = (b'"tool_use"', b'"tool_result"', b'"type":"user"', b'"type": "user"')      # skip attachments, snapshots, text
         with open(tp, "rb") as f:
             events = [json.loads(l) for l in f if any(w in l for w in want)
@@ -83,14 +82,20 @@ def session_events(ev: dict) -> list[dict]:
     return out + ([] if seen_use else [use]) + ([] if seen_use and seen_result else [result])
 
 
-def verdict(events: list[dict]) -> dict | None:
+def verdict(events: list[dict], shown: str | None = None) -> dict | None:
+    """None when there is nothing to say: no proven rule can fire here, and the light is green or already `shown`."""
     from .adapters.claude_code import parse_events
-    from .lights import light
-    from .tools import check_steps
+    from .lights import light, load
     steps, _ = parse_events(events, end_with_submit=False)
     if not steps:
         return None
-    return check_steps(steps, "hook", look=light)
+    table = load()
+    if not steps[-1].error and table["rules_need_error"] and not os.environ.get("CHECKAGENT_HOOK_LOG"):
+        row = light([s.token for s in steps], table)
+        if row["light"] == "green" or f"state|{row['light']}|{row['state']}" == shown:
+            return None
+    from .tools import check_steps
+    return check_steps(steps, "hook", look=lambda toks: light(toks, table))
 
 
 def goal_check(ev: dict, session: list[dict]) -> str | None:
@@ -108,7 +113,7 @@ def goal_check(ev: dict, session: list[dict]) -> str | None:
     if not new:
         return None
     try:   # local only: time, signal and file name, so a tester can say which ones were right
-        GOAL_LOG.parent.mkdir(parents=True, exist_ok=True)
+        os.makedirs(os.path.dirname(GOAL_LOG), exist_ok=True)
         with open(GOAL_LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "signal": new[0]["signal"], "file": new[0]["file"]}) + "\n")
     except OSError:
@@ -167,8 +172,15 @@ def main(argv=None, watchdog: bool = False) -> int:
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
         _say(ev, g)
         return 0
+    sid = re.sub(r"[^\w-]", "_", str(ev.get("session_id") or ev.get("transcript_path") or "none"))[-80:]
+    memory = os.path.join(SEEN, sid)
+    said = []
+    if os.path.isfile(memory):
+        with open(memory, encoding="utf-8") as f:
+            said = f.read().splitlines()
+    shown = next((x for x in reversed(said) if x.startswith("state|")), None)
     try:
-        v = verdict(session)
+        v = verdict(session, shown)
     except Exception:
         return 0
     if os.environ.get("CHECKAGENT_HOOK_LOG"):   # bench bookkeeping: one line per hook call
@@ -180,21 +192,19 @@ def main(argv=None, watchdog: bool = False) -> int:
     rule = due_rule(v)
     if not rule and (batch or v["state_light"] == "green"):
         return 0
-    sid = re.sub(r"[^\w-]", "_", str(ev.get("session_id") or ev.get("transcript_path") or "none"))[-80:]
     now = rule.get("now") if rule else None
     state = f"state|{v['light']}|{v['state']}" + (f"|{rule['id']}" if rule and not now else "")
-    SEEN.mkdir(exist_ok=True)
-    f = SEEN / sid
-    said = f.read_text(encoding="utf-8").splitlines() if f.exists() else []
     if now:    # the rule only comes back as due at the counts it speaks at; say each of them once
         new = [f"{rule['id']}|{now['key']}|{now['count']}".replace("\n", " "), state]
         if new[0] in said:
             return 0
     else:      # a state is said again only after a different one
         new = [state]
-        if next((x for x in reversed(said) if x.startswith("state|")), None) == state:
+        if shown == state:
             return 0
-    f.write_text("\n".join([*said, *new][-200:]), encoding="utf-8")
+    os.makedirs(SEEN, exist_ok=True)
+    with open(memory, "w", encoding="utf-8") as f:
+        f.write("\n".join([*said, *new][-200:]))
     _say(ev, compact_check(v))
     return 0
 

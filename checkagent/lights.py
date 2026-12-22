@@ -9,17 +9,16 @@ from __future__ import annotations
 import json
 import os
 import sys
-from pathlib import Path
 
 from .grammar import ACTIONS, walk_actions
 
-ROOT = Path(__file__).resolve().parent.parent
-SOURCES = (ROOT / "data" / "atlas.rl", ROOT / "queries" / "09_check_me.cypher")
-TABLE = Path.home() / ".snag" / "lights.json"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCES = [os.path.join(ROOT, *p) for p in (("data", "atlas.rl"), ("queries", "09_check_me.cypher"), ("results", "rules.json"), ("rules",))]
+TABLE = os.path.join(os.path.expanduser("~"), ".snag", "lights.json")      # paths as strings: pathlib is slow to load
 
 
 def _stamp() -> list:
-    return [[str(p), p.stat().st_size, p.stat().st_mtime_ns] for p in SOURCES]
+    return [[p, s.st_size, s.st_mtime_ns] for p in SOURCES for s in [os.stat(p)]]
 
 
 def every_state() -> dict[str, list[str]]:
@@ -42,20 +41,29 @@ def build() -> dict:
         site.main()
     from .check import check_all
     states = every_state()
-    table = {"stamp": _stamp(), "states": dict(zip(states, check_all(list(states.values()))))}
-    TABLE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = TABLE.with_name(f"{TABLE.name}.{os.getpid()}")
-    tmp.write_text(json.dumps(table), encoding="utf-8")
+    from .rules import load_rules, statuses
+    passed = [r for r in load_rules() if statuses().get(r.ID) == "passed"]
+    table = {"stamp": _stamp(), "states": dict(zip(states, check_all(list(states.values())))),
+             "rules_need_error": all(getattr(r, "NEEDS_ERROR", False) for r in passed)}
+    os.makedirs(os.path.dirname(TABLE), exist_ok=True)
+    tmp = f"{TABLE}.{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(table, f)
     os.replace(tmp, TABLE)                  # two hooks may build at once; each leaves a whole file
     return table
 
 
-def light(tokens: list[str]) -> dict:
-    """What check(tokens) returns, from the table."""
+def load() -> dict:
     try:
-        table = json.loads(TABLE.read_text(encoding="utf-8"))
-        if table["stamp"] != _stamp():
-            table = build()
+        with open(TABLE, encoding="utf-8") as f:
+            table = json.load(f)
+        if table["stamp"] == _stamp() and "rules_need_error" in table:
+            return table
     except (OSError, ValueError, KeyError):
-        table = build()
-    return {**table["states"][walk_actions(tokens)[-1]], "steps": len(tokens)}
+        pass
+    return build()
+
+
+def light(tokens: list[str], table: dict | None = None) -> dict:
+    """What check(tokens) returns, from the table."""
+    return {**(table or load())["states"][walk_actions(tokens)[-1]], "steps": len(tokens)}

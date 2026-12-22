@@ -28,10 +28,13 @@ from __future__ import annotations
 import json
 import os
 import re
-from pathlib import Path
 
 from ..grammar import _PYTHON, _SEARCH, _TEST_RUNNER, _VIEW, has_error, is_test_path
 from .base import Adapter, Step, error_line, error_signature, relative_target
+
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SEARCH_TOOLS = {"Grep", "Glob", "LS"}
 VIEW_TOOLS = {"Read", "NotebookRead"}
@@ -146,12 +149,14 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
 
 
 def projects_dir() -> Path:
+    from pathlib import Path
     base = os.environ.get("CLAUDE_CONFIG_DIR")
     return (Path(base) if base else Path.home() / ".claude") / "projects"
 
 
 def project_slug(cwd) -> str:
     """Claude Code names a project folder after its cwd, every non-alphanumeric char -> '-'."""
+    from pathlib import Path
     return re.sub(r"[^A-Za-z0-9]", "-", str(Path(cwd).resolve()))
 
 
@@ -166,6 +171,7 @@ class ClaudeCodeAdapter(Adapter):
     name = "claude-code"
 
     def detect(self, path: Path) -> bool:
+        from pathlib import Path
         path = Path(path)
         if path.suffix != ".jsonl":
             return False
@@ -179,5 +185,5 @@ class ClaudeCodeAdapter(Adapter):
         return False
 
     def parse(self, path: Path, initial_files=()) -> list[Step]:
-        with Path(path).open(encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return parse_events(f, initial_files)[0]
