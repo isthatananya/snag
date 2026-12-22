@@ -18,6 +18,7 @@ A rule is one Python file in `rules/` that flags a pattern in a run's steps. It 
 
 1. Copy any `rules/CA00x_*.py` to `rules/CA0NN_short_name.py` (next free number).
 2. Fill in `ID`, `NAME`, `SUMMARY` (one line, what it detects), `FIX_HINT` (one line, what the agent should do instead) and `detect(steps)`.
+   - Optional: `describe(steps)` returns `{"say": [lines], "count": n, "key": what repeats}` to show the agent its own loop instead of `FIX_HINT`, `None` to fall back to `FIX_HINT`, or `False` to withdraw. See `rules/CA003_error_echo.py`.
    - `steps` is a list of `checkagent.adapters.base.Step`: `action`, `target` (repo-relative), `error`, `error_sig` (a hash of the normalized last error line).
    - Return the 0-based indexes of the steps where the rule fires. Use only the steps up to and including each index (no peeking ahead), so it works mid-run.
    - Deterministic, no network, no model. It runs on 28,165 runs, so keep it linear.

@@ -20,9 +20,10 @@ import time
 from pathlib import Path
 
 from .adapters.claude_code import parse_events
-from .tools import check_steps, compact_check
+from .tools import active_rule, check_steps, compact_check
 
 SEEN = Path(tempfile.gettempdir()) / "checkagent-hook"
+SPEAK_AT = (2, 3, 5, 8, 13, 21)
 GOAL_LOG = Path.home() / ".snag" / "goal-checks.jsonl"
 
 
@@ -115,16 +116,22 @@ def main(argv=None, watchdog: bool = False) -> int:
             f.write(json.dumps({"tool": ev.get("tool_name"), "light": v and v["light"], "state": v and v["state"]}) + "\n")
     if not v:
         return 0
-    rule = next((h for h in v["rules_hit"] if h["status"] == "passed" and h["active"]), None)
+    rule = active_rule(v)
     if v["light"] == "green" and not rule:
         return 0
     sid = hashlib.sha1(str(ev.get("session_id") or ev.get("transcript_path") or "").encode()).hexdigest()[:16]
-    mark = f"{v['light']}|{v['state']}|{rule['id'] if rule else ''}"
+    now = rule.get("now") if rule else None
+    if now:    # a loop: speak at the first hit, then again only when the count passes a step in SPEAK_AT
+        level = max((n for n in SPEAK_AT if n <= now["count"]), default=now["count"])
+        mark = f"{rule['id']}|{now['key']}|{level}"
+    else:
+        mark = f"{v['light']}|{v['state']}|{rule['id'] if rule else ''}"
     SEEN.mkdir(exist_ok=True)
     f = SEEN / sid
-    if f.exists() and f.read_text(encoding="utf-8") == mark:
+    said = f.read_text(encoding="utf-8").splitlines() if f.exists() else []
+    if mark in said if now else said[-1:] == [mark]:
         return 0
-    f.write_text(mark, encoding="utf-8")
+    f.write_text("\n".join([*said, mark][-200:]), encoding="utf-8")
     _say(compact_check(v))
     return 0
 

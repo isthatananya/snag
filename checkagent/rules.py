@@ -67,9 +67,14 @@ def fire(steps) -> list[dict]:
         idx = sorted(set(r.detect(steps)))
         if not idx:
             continue
+        active = idx[-1] == len(steps) - 1
+        # a rule may describe this run's own loop: {"say": [lines], "count": n, "key": what is repeating}
+        now = r.describe(steps) if active and hasattr(r, "describe") else None
+        if now is False:      # the rule took a closer look at this run and withdrew
+            active, now = False, None
         out.append({"id": r.ID, "name": r.NAME, "summary": r.SUMMARY, "fix_hint": r.FIX_HINT,
-                    "at_steps": [i + 1 for i in idx], "active": idx[-1] == len(steps) - 1,
-                    "status": st.get(r.ID, "unproven")})
+                    "at_steps": [i + 1 for i in idx], "active": active,
+                    "status": st.get(r.ID, "unproven"), "now": now})
     return out
 
 
