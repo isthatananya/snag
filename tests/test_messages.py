@@ -88,3 +88,13 @@ def test_hook_speaks_at_3_5_and_8(tmp_path, monkeypatch):
         if "same error" in buf.getvalue():
             spoke.append(i)
     assert spoke == [3, 5, 8]
+
+
+def test_different_names_are_different_errors():
+    mods = [S("run_repro!", line=f"ModuleNotFoundError: No module named '{m}'") for m in "abc"]
+    assert len({s.error_sig for s in mods}) == 1                                # one signature
+    assert "same error" not in compact_check(check_steps(mods))                 # but no loop
+    back = mods + [mods[2], mods[2]]
+    assert "same error 3 times: ModuleNotFoundError: No module named 'c'" in compact_check(check_steps(back))
+    nums = [S("run_repro!", line=f"IndexError: index {i} is out of range") for i in range(3)]
+    assert "same error 3 times" in compact_check(check_steps(nums))

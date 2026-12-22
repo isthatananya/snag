@@ -24,15 +24,16 @@ _SETUP = ("no module named", "command not found", "no such file or directory", "
 def describe(steps):
     """The loop in the agent's own terms: which error, how often, and what it already tried.
 
-    Returns False when the readable lines show these were different errors behind one signature (a bare
-    "Traceback" line hashes the same for all of them). Then there is no loop and nothing should fire.
+    The signature is loose: No module named 'a' and No module named 'b' share one, and so do all bare
+    "Traceback" lines. When the log has readable error lines, count only the ones that match. Fewer than
+    3 means the agent is moving from error to error, not looping, so return False and stay silent.
     """
+    from checkagent.adapters.base import same_error
     last = steps[-1]
     line = getattr(last, "error_line", None)
     at = [i for i, s in enumerate(steps) if s.error and s.error_sig == last.error_sig]
-    if line:
-        kind = line.split(":")[0]
-        at = [i for i in at if (getattr(steps[i], "error_line", None) or line).split(":")[0] == kind]
+    if any(getattr(s, "error_line", None) for s in steps):
+        at = [i for i in at if line and same_error(steps[i].error_line) == same_error(line)]
         if len(at) < 3:
             return False
     say = [f"same error {len(at)} times" + (f": {line}" if line else "")]
@@ -56,4 +57,4 @@ def describe(steps):
         say.append("next: don't repeat those. re-read the line that fails, then try a different fix")
     else:
         say.append("next: re-read the line that fails, then change something before you run it again")
-    return {"say": say, "count": len(at), "key": last.error_sig}
+    return {"say": say, "count": len(at), "key": f"{last.error_sig}:{same_error(line)}"}

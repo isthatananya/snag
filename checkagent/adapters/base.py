@@ -96,6 +96,12 @@ def error_line(text: str, limit: int = 110) -> str | None:
     return line if len(line) <= limit else line[:limit - 3].rstrip() + "..."
 
 
+def same_error(line: str | None) -> str:
+    """Key for "is this really the same error": keeps names and quoted values, ignores numbers and addresses.
+    error_signature is looser (it blanks quoted values), so No module named 'a' and 'b' share a signature."""
+    return re.sub(r"0x[0-9a-f]+|\d+", "#", (line or "").lower())
+
+
 def error_signature(text: str) -> str | None:
     """Stable short hash of the most specific error line in an output.
 
