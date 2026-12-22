@@ -116,6 +116,13 @@ def test_live_warnings(session):
     assert not any("goal check" in x[1] for x in said)
 
 
+def test_amber_with_nothing_to_suggest_is_silent(session):
+    i = next(i for i, r in enumerate(ROWS) if (r["payload"].get("item") or {}).get("exit_code") == 1)
+    assert session.send(i + 1, "PostToolUse", "Bash", ROWS[i]["payload"]["item"]["id"]) == {}
+    amber = [t for _, t in session.replay() if t.startswith("Snag:\nlight: amber")]
+    assert amber and all("next: " in t or "(CA" in t for t in amber)
+
+
 def test_goal_check_is_opt_in_and_speaks_on_the_edit(session):
     said = session.replay(("codex", "--goal-check"))
     assert said[-1][0] == "PostToolUse"

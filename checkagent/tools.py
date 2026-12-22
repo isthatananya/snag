@@ -189,6 +189,11 @@ def due_rule(v: dict) -> dict | None:
                  and (not h.get("now") or h["now"]["due"])), None)
 
 
+def next_move(v: dict) -> str | None:
+    """The first suggestion the evidence supports, if any."""
+    return next((t for t in map(_supported, v["best_next"]) if t), None)
+
+
 def compact_check(v: dict) -> str:
     """At most 4 lines: the light, then either the run's own loop or the odds and a supported next move."""
     light, adv, sup = v["light"], v["adv_vs_base"], v["support"]
@@ -204,7 +209,7 @@ def compact_check(v: dict) -> str:
             f"{sup['runs']:,} runs on {sup['tasks']:,} tasks" if adv["from"] == "state" else
             f"odds: {_pts(adv['value'])} pts vs task base rate (rare state: estimate from runs at the same milestones)")
     lines = [f"light: {light} ({v['state']})", odds]
-    move = next((t for t in map(_supported, v["best_next"]) if t), None)
+    move = next_move(v)
     if light == "red":
         nxt = "point of no return: under 5% of runs from here won. Step back, re-read the issue, reproduce first"
         if move:

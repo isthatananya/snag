@@ -8,11 +8,11 @@ Claude Code passes one event on stdin. Which one depends on how the call ended:
   PostToolBatch       sent after every batch, with `tool_calls`. A call rejected before it ran (an Edit
                       whose old_string is not in the file) sends no event of its own, so this is the
                       only place to see it. We look at those calls only, and only for a rule warning.
-We rebuild the session's steps with the Claude Code
-adapter, add the call that just finished, and run the same check as check_me (query 09 plus the
-rulebook). Nothing is printed while the light is green. When it turns amber or red, or a proven
-rule fires, we add the 3-line compact answer to the agent's context, once per new state, so the
-agent pays no tool call and no extra turn. No model makes the call.
+We rebuild the session's steps with that agent's adapter, add the call that just finished, and run the
+same check as check_me (query 09 plus the rulebook). Nothing is printed while the light is green, or
+amber with no proven rule and no supported next move to offer. When it is red, or there is a rule or a
+move to pass on, we add the compact answer to the agent's context, once per new state, so the agent pays
+no tool call and no extra turn. No model makes the call.
 """
 from __future__ import annotations
 
@@ -225,9 +225,11 @@ def speak(ev: dict, g: str | None, look, rules_only: bool) -> int:
             f.write(json.dumps({"tool": ev.get("tool_name"), "light": v and v["light"], "state": v and v["state"]}) + "\n")
     if not v:
         return 0
-    from .tools import compact_check, due_rule
+    from .tools import compact_check, due_rule, next_move
     rule = due_rule(v)
     if not rule and (rules_only or v["state_light"] == "green"):
+        return 0
+    if not rule and v["light"] == "amber" and not next_move(v):     # only odds to report: nothing the agent can act on
         return 0
     now = rule.get("now") if rule else None
     state = f"state|{v['light']}|{v['state']}" + (f"|{rule['id']}" if rule and not now else "")

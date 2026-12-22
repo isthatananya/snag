@@ -3,8 +3,8 @@ python -m checkagent install codex [--goal-check] [--dry-run] [--uninstall]
 
 Default: a hook in <config>/settings.json (checkagent/hook_start.py) on three events: PostToolUse,
 PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they ran). It is silent while
-the light is green and adds at most 4 lines to the agent's context when the light turns amber or red or a
-proven rule fires. No tool calls and no extra turns: on bench v2 it added about 1% input tokens,
+there is nothing to act on, and adds at most 4 lines to the agent's context when the light is red, a proven
+rule fires, or an amber state has a supported next move. No tool calls and no extra turns: on bench v2 it added about 1% input tokens,
 against about 60% for the MCP route (results/token_overhead.json).
 
 --mcp (opt-in): the three tools instead, so the agent can ask on demand.
@@ -201,7 +201,7 @@ def main(argv=None) -> int:
         if not a.dry_run:
             from .lights import build
             build()
-            print("done. Claude Code will add at most 4 lines to the agent's context when the light turns amber or red.")
+            print("done. Claude Code will add at most 4 lines to the agent's context, and only when there is something to act on.")
         return 0
     claude = shutil.which("claude")
     if not claude:
