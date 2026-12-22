@@ -123,7 +123,7 @@ def main(argv=None, watchdog: bool = False) -> int:
     now = rule.get("now") if rule else None
     if now:    # a loop: speak at the first hit, then again only when the count passes a step in SPEAK_AT
         level = max((n for n in SPEAK_AT if n <= now["count"]), default=now["count"])
-        mark = f"{rule['id']}|{now['key']}|{level}"
+        mark = f"{rule['id']}|{now['key']}|{level}".replace("\n", " ")
     else:
         mark = f"{v['light']}|{v['state']}|{rule['id'] if rule else ''}"
     SEEN.mkdir(exist_ok=True)
