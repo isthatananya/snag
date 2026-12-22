@@ -5,12 +5,13 @@ from .base import Adapter, Step, state_keys, tokens
 
 
 def __getattr__(name):
-    """ADAPTERS is made on first use: the hook reads Claude Code logs only and should not load the rest."""
+    """ADAPTERS is made on first use: the hook reads one agent's logs and should not load the rest."""
     if name != "ADAPTERS":
         raise AttributeError(name)
     from .claude_code import ClaudeCodeAdapter
+    from .codex import CodexAdapter
     from .swe_agent import SWEAgentAdapter
-    globals()["ADAPTERS"] = [ClaudeCodeAdapter(), SWEAgentAdapter()]
+    globals()["ADAPTERS"] = [CodexAdapter(), ClaudeCodeAdapter(), SWEAgentAdapter()]     # Codex first: its logs have a session_id too
     return globals()["ADAPTERS"]
 
 
