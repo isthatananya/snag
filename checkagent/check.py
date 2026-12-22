@@ -104,7 +104,7 @@ def render(v: dict, color: bool = True) -> str:
     for h in v.get("rules_hit") or []:
         mark = "FIRING" if h["active"] else "fired"
         lines.append(f"  rule {h['id']} {h['name']} ({h['status']}, {mark} at steps {h['at_steps']}): "
-                     + (" | ".join(h["now"]["say"]) if h.get("now") else h["fix_hint"]))
+                     + (" | ".join(h["now"]["say"]) if h.get("now") and h["now"]["say"] else h["fix_hint"]))
     lines.append(f"  cypher: {v['cypher']}")
     return "\n".join(lines)
 

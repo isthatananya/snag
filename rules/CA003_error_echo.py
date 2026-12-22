@@ -1,8 +1,11 @@
 """Hitting the same error over and over."""
+from checkagent.rules import name_files
+
 ID = "CA003"
 NAME = "error echo"
 SUMMARY = "the same error signature 3 or more times"
 FIX_HINT = "This error has come back 3 times. Change approach: read the traceback's last frame and fix that, or revert."
+SPEAK_AT = (3, 5, 8)         # repeats at which to speak; in between the rule still fires, silently
 
 
 def detect(steps):
@@ -14,7 +17,6 @@ def detect(steps):
             if seen[sig] >= 3:
                 hits.append(i)
     return hits
-
 
 
 _SETUP = ("no module named", "command not found", "no such file or directory", "improperlyconfigured",
@@ -39,13 +41,12 @@ def describe(steps):
     say = [f"same error {len(at)} times" + (f": {line}" if line else "")]
     since = steps[at[0]:]
     tries = [s for s in since if s.action in ("edit", "edit_test")]
-    files = list(dict.fromkeys(s.target for s in tries if s.target))
+    files = name_files(tries)
     cmds = {" ".join((s.command or s.raw).split()) for s in since if (s.command or s.raw) and s.action in ("run_repro", "run_tests", "other")}
     done = []
-    if tries and files:
-        shown = ", ".join(files[:3]) + (f" and {len(files) - 3} more" if len(files) > 3 else "")
+    if files:
         bad = sum(s.error for s in tries)
-        done.append(f"{len(tries)} edit{'s' * (len(tries) > 1)} to {shown}"
+        done.append(f"{len(tries)} edit{'s' * (len(tries) > 1)} to {files}"
                     + ("" if not bad else " (all failed)" if bad == len(tries) else f" ({bad} failed)"))
     if len(cmds) > 1:
         done.append(f"{len(cmds)} different commands")
@@ -57,4 +58,4 @@ def describe(steps):
         say.append("next: don't repeat those. re-read the line that fails, then try a different fix")
     else:
         say.append("next: re-read the line that fails, then change something before you run it again")
-    return {"say": say, "count": len(at), "key": f"{last.error_sig}:{same_error(line)}"}
+    return {"say": say, "count": len(at), "due": len(at) in SPEAK_AT, "key": f"{last.error_sig}:{same_error(line)}"}
