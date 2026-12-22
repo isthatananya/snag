@@ -1,19 +1,34 @@
 # Try the goal check
 
-Experimental. It warns Claude Code when it edits a file that has nothing to do with what you asked, or one you told it not to touch. No model, nothing leaves your machine.
+Experimental. It warns Claude Code or Codex when it edits a file that has nothing to do with what you asked, or one you told it not to touch. No model, nothing leaves your machine.
 
 ## Install
 
-Needs Python 3.12 and Claude Code 2.1.139 or newer (`claude --version`).
+Needs Python 3.12, and Claude Code 2.1.139 or newer (`claude --version`) or Codex 0.177 or newer (`codex --version`).
 
 ```bash
-git clone --depth 1 -b goal-drift https://github.com/isthatananya/snag.git
+git clone --depth 1 https://github.com/isthatananya/snag.git
 cd snag
 python -m pip install -r requirements.txt
+```
+
+For Claude Code:
+
+```bash
 python -m checkagent install claude-code --goal-check
 ```
 
-Keep the folder, the hook runs from it. Restart Claude Code and use it as usual. This also turns on Snag's normal warnings for repeated errors and rejected edits.
+Restart Claude Code and use it as usual.
+
+For Codex:
+
+```bash
+python -m checkagent install codex --goal-check
+```
+
+Start `codex`, type `/hooks`, and trust Snag's two hooks. Codex skips them until you do. It checks edits made with `apply_patch`, not files written by shell commands. Live warnings were tested with `codex exec` only, not the desktop app.
+
+Keep the folder, the hook runs from it. This also turns on Snag's normal warnings for repeated errors and rejected edits.
 
 ## Check that it works
 
@@ -37,4 +52,5 @@ It can't see an agent that misunderstood you inside the right file. It stays qui
 
 ```bash
 python -m checkagent install claude-code --uninstall
+python -m checkagent install codex --uninstall
 ```

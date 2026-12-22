@@ -78,11 +78,11 @@ python -m checkagent install claude-code --dry-run
 python -m checkagent install claude-code
 ```
 
-The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook stays silent on green and adds a short message when it sees a new warning. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
+The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook stays silent on green, and on amber when it has no tested rule or supported next step to offer. Otherwise it adds a short message when it sees a new warning. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
 
 The hook listens to three events: `PostToolUse` for calls that succeeded, `PostToolUseFailure` for calls that failed, and `PostToolBatch` for calls rejected before they ran, such as an edit whose text isn't in the file.
 
-> **Earlier versions missed failed tool calls.** The hook on `main` listens only to `PostToolUse`, which Claude Code doesn't send when a call fails or is rejected. Warnings about repeated errors and rejected edits therefore didn't appear at the moment of the failure. If you installed it before this fix, run the installer again.
+> **Earlier versions missed failed tool calls.** Versions before Dec 23, 2026 listen only to `PostToolUse`, which Claude Code doesn't send when a call fails or is rejected. Warnings about repeated errors and rejected edits therefore didn't appear at the moment of the failure. If you installed one of them, update your copy and run the installer again.
 
 ### The three MCP tools
 
@@ -107,6 +107,8 @@ Then start `codex`, type `/hooks`, and trust Snag's two hooks. Codex skips new h
 
 The installer adds them to `~/.codex/hooks.json`, or to the directory set by `CODEX_HOME`. [Codex hooks](https://learn.chatgpt.com/docs/hooks) can add text to the agent's context, so no MCP server is needed.
 
+- **Tested with:** `codex exec` only. We haven't tested live warnings in the Codex desktop app.
+- **Speed:** a check takes about 0.4 s on small session logs and over 1 s on very large ones.
 - **Commands:** Codex runs `PostToolUse` after a command even when it fails, so a repeated error is reported right away.
 - **Rejected patches:** Codex sends no event when a patch doesn't match the file. Snag finds the rejection in the session log and reports it when the agent tries its next patch.
 - **Logs:** Snag reads `~/.codex/sessions/`. OpenAI [doesn't promise a stable log format](https://learn.chatgpt.com/docs/hooks#common-input-fields), so a Codex update can break this. Files ending in `.zst` need `zstd -d` first, and logs in Codex's older format aren't supported.
