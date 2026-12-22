@@ -67,7 +67,11 @@ python -m checkagent install claude-code --dry-run
 python -m checkagent install claude-code
 ```
 
-The default installer adds a `PostToolUse` hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. The hook stays silent on green and adds a short message when it sees a new warning. It requires no extra tool call from the agent.
+The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook stays silent on green and adds a short message when it sees a new warning. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
+
+The hook listens to three events: `PostToolUse` for calls that succeeded, `PostToolUseFailure` for calls that failed, and `PostToolBatch` for calls rejected before they ran, such as an edit whose text isn't in the file.
+
+> **Earlier versions missed failed tool calls.** The hook on `main` listens only to `PostToolUse`, which Claude Code doesn't send when a call fails or is rejected. Warnings about repeated errors and rejected edits therefore didn't appear at the moment of the failure. If you installed it before this fix, run the installer again.
 
 ### The three MCP tools
 
@@ -167,6 +171,8 @@ The second comparison requires other runs to have lasted past the step where the
 | [First SWE-bench Verified attempt](results/lift_swebench.json) | — | — | Stopped before grading |
 
 A [separate overhead experiment](results/token_overhead.json) measured **+1.3% input tokens** for the hook (95% CI −6.8% to +10.7%) and **+57.3%** for compact MCP responses (+41.2% to +74.7%). The hook is the default because it can give feedback without asking the agent to call a tool.
+
+The hook runs in that overhead experiment had the limitation described under [Install](#install-claude-code): the hook never saw a failed tool call, so its overhead figure leaves out warnings sent on failures. The two solve-rate benchmarks above used the MCP tools instead of the hook. No benchmark has measured the fixed hook yet.
 
 [Follow the second SWE-bench Verified experiment](https://github.com/isthatananya/snag/pull/2). Its calibration runs are separate from the scored comparison.
 
