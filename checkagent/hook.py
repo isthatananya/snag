@@ -25,10 +25,9 @@ import time
 from pathlib import Path
 
 from .adapters.claude_code import parse_events
-from .tools import active_rule, check_steps, compact_check
+from .tools import check_steps, compact_check, due_rule
 
 SEEN = Path(tempfile.gettempdir()) / "checkagent-hook"
-SPEAK_AT = (2, 3, 5, 8, 13, 21)
 GOAL_LOG = Path.home() / ".snag" / "goal-checks.jsonl"
 
 
@@ -160,22 +159,24 @@ def main(argv=None, watchdog: bool = False) -> int:
             f.write(json.dumps({"tool": ev.get("tool_name"), "light": v and v["light"], "state": v and v["state"]}) + "\n")
     if not v:
         return 0
-    rule = active_rule(v)
-    if not rule and (batch or v["light"] == "green"):
+    rule = due_rule(v)
+    if not rule and (batch or v["state_light"] == "green"):
         return 0
     sid = hashlib.sha1(str(ev.get("session_id") or ev.get("transcript_path") or "").encode()).hexdigest()[:16]
     now = rule.get("now") if rule else None
-    if now:    # a loop: speak at the first hit, then again only when the count passes a step in SPEAK_AT
-        level = max((n for n in SPEAK_AT if n <= now["count"]), default=now["count"])
-        mark = f"{rule['id']}|{now['key']}|{level}".replace("\n", " ")
-    else:
-        mark = f"{v['light']}|{v['state']}|{rule['id'] if rule else ''}"
+    state = f"state|{v['light']}|{v['state']}" + (f"|{rule['id']}" if rule and not now else "")
     SEEN.mkdir(exist_ok=True)
     f = SEEN / sid
     said = f.read_text(encoding="utf-8").splitlines() if f.exists() else []
-    if mark in said if now else said[-1:] == [mark]:
-        return 0
-    f.write_text("\n".join([*said, mark][-200:]), encoding="utf-8")
+    if now:    # the rule only comes back as due at the counts it speaks at; say each of them once
+        new = [f"{rule['id']}|{now['key']}|{now['count']}".replace("\n", " "), state]
+        if new[0] in said:
+            return 0
+    else:      # a state is said again only after a different one
+        new = [state]
+        if next((x for x in reversed(said) if x.startswith("state|")), None) == state:
+            return 0
+    f.write_text("\n".join([*said, *new][-200:]), encoding="utf-8")
     _say(ev, compact_check(v))
     return 0
 

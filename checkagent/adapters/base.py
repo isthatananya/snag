@@ -85,8 +85,20 @@ def _pick_error_line(text: str) -> str | None:
     return m2.group(0).strip() if m2 else None
 
 
-def error_line(text: str, limit: int = 110) -> str | None:
-    """The line error_signature hashes, for showing to the agent: absolute paths cut to the file name."""
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_ABS_PATH = re.compile(
+    r"(?P<url>\b(?!file:)[A-Za-z][\w+.-]+://[^\s'\"]+)"               # a URL is not a local path
+    r"|(?P<q>['\"])(?:file://)?(?P<quoted>(?:[A-Za-z]:)?[\\/][^'\"\n]*)(?P=q)"  # quoted: may hold spaces
+    r"|(?<![\w.])(?:file://)?(?P<win>[A-Za-z]:\\+(?:[^\\/:*?\"'<>|\n]+\\+)*[^\\/:*?\"'<>|\s]*)"
+    r"|(?<![\w.])(?:file://)?(?P<plain>(?:[A-Za-z]:/|/|\\\\)[\w.@+~-]+(?:[\\/]+[\w.@+~-]+)*[\\/]?)")
+
+
+def error_line(text: str, root: str | None = None, limit: int = 110) -> str | None:
+    """The line error_signature hashes, for showing to the agent.
+
+    Paths under `root` become repo-relative; any other absolute path is cut to the file name.
+    """
+    text = _ANSI.sub("", text or "")
     line = _pick_error_line(text)
     if line and "traceback (most recent call last)" in line.lower():
         # exceptions not named *Error (ImproperlyConfigured, SystemExit): take the line the traceback ends with
@@ -95,8 +107,18 @@ def error_line(text: str, limit: int = 110) -> str | None:
     if not line:
         return None
     line = re.sub(r"</?tool_use_error>", "", line)
-    line = re.sub(r"(?<![\w.])(?:[A-Za-z]:)?[\\/](?:[\w.-]+[\\/])+([\w.-]+)", r"\1", line)
-    line = " ".join(line.split())
+    if root:
+        r = re.escape(str(root).replace("\\", "/").rstrip("/")).replace("/", r"[\\/]+")
+        line = re.sub(r"(?<![\w.])" + r + r"[\\/]+(?=[\w.])", "", line, flags=re.I)
+
+    def short(m):
+        if m["url"]:
+            return m["url"]
+        p = m["quoted"] or m["win"] or m["plain"]
+        name = re.split(r"[\\/]+", p.rstrip("\\/"))[-1] or p      # a bare "/" stays
+        return f"{m['q']}{name}{m['q']}" if m["q"] else name
+
+    line = " ".join(_ABS_PATH.sub(short, line).split())
     return line if len(line) <= limit else line[:limit - 3].rstrip() + "..."
 
 

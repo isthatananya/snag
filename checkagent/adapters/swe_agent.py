@@ -14,6 +14,7 @@ gets a repo-relative target and an error signature for the rulebook.
 from __future__ import annotations
 
 import json
+import re
 import shlex
 from pathlib import Path
 
@@ -28,6 +29,38 @@ def _args(first_line: str) -> list[str]:
         return first_line.split()[1:]
 
 
+_FILE = re.compile(r"^(?=.*[/.])[\w./@+-]*\w$")
+_RANGE = re.compile(r"^\d+(:\d+)?$")
+
+
+def _edited_file(verb: str, first_line: str, open_file: str) -> str:
+    """The file an edit command names, or "" when the command does not say for certain."""
+    if verb == "edit":                      # `edit <path>`; SWE-agent's own `edit 12:15` edits the open file
+        args = [a for a in _args(first_line) if not a.startswith("-")]
+        if args and not _RANGE.match(args[0]) and _FILE.match(args[0]):
+            return args[0]
+        return open_file
+    if verb != "sed":
+        return open_file
+    files, script, skip = [], False, False
+    for a in _args(first_line):
+        if a in ("&&", "||", ";", "|", ">", ">>", "2>&1"):
+            break
+        if skip:
+            skip = False
+        elif a in ("-e", "--expression", "-f", "--file"):
+            skip = script = True
+        elif a.startswith("-"):
+            continue
+        elif not script:
+            script = True
+        else:
+            files.append(a.rstrip(";"))
+            if a.endswith(";"):
+                break
+    return files[0] if len(files) == 1 and _FILE.match(files[0]) else ""
+
+
 def _target(action: str, first_line: str, open_file: str) -> str:
     args = [a for a in _args(first_line) if not a.startswith("-")]
     verb = first_line.split(" ", 1)[0] if first_line else ""
@@ -36,9 +69,7 @@ def _target(action: str, first_line: str, open_file: str) -> str:
             return relative_target(open_file)
         return relative_target(args[0]) if args else relative_target(open_file)
     if action in ("edit", "edit_test"):
-        if verb == "sed" and args:
-            return relative_target(args[-1])
-        return relative_target(open_file)
+        return relative_target(_edited_file(verb, first_line, open_file))
     if action == "create":
         return relative_target(args[0]) if args else ""
     if action == "search":

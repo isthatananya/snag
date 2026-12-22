@@ -2,9 +2,12 @@
 import io
 import json
 
+import pytest
+
 from checkagent import hook
 from checkagent.adapters.base import Step, error_line, error_signature
 from checkagent.adapters.claude_code import parse_events
+from checkagent.adapters.swe_agent import steps_from_pairs
 from checkagent.rules import fire
 from checkagent.tools import check_steps, compact_check
 
@@ -32,7 +35,7 @@ def test_loop_message_names_the_error_and_what_was_tried():
            S("edit!", "utils/dates.py", "rejected"), S("edit", "utils/parse.py"), S("run_repro!", line=TYPE)]
     t = compact_check(check_steps(run))
     assert "same error 3 times: TypeError: bad date" in t
-    assert "3 edits to utils/dates.py, utils/parse.py (1 failed)" in t
+    assert "3 edits to utils/dates.py and utils/parse.py (1 failed)" in t
     assert t.splitlines()[-1].startswith("next: don't repeat those") and "CA003" in t and len(t.splitlines()) <= 4
 
 
@@ -110,3 +113,122 @@ def test_different_names_are_different_errors():
     assert "same error 3 times: ModuleNotFoundError: No module named 'c'" in compact_check(check_steps(back))
     nums = [S("run_repro!", line=f"IndexError: index {i} is out of range") for i in range(3)]
     assert "same error 3 times" in compact_check(check_steps(nums))
+
+
+# ---- paths in the error line ----
+
+@pytest.mark.parametrize("text,root,want", [
+    ("FileNotFoundError: No such file: '/home/jo/my proj/a.py'", None, "FileNotFoundError: No such file: 'a.py'"),
+    ("ImportError: no x (/home/jo/proj/pkg/a.py)", "/home/jo/proj", "ImportError: no x (pkg/a.py)"),
+    ("OSError: bad C:\\Users\\Jo Smith\\proj\\src\\a.py here", None, "OSError: bad a.py here"),
+    ("OSError: bad C:\\Users\\Jo Smith\\proj\\a.py", "c:/Users/Jo Smith/proj", "OSError: bad a.py"),
+    ("ValueError: read/write https://x.com/a/b.html and src/a.py", None, "ValueError: read/write https://x.com/a/b.html and src/a.py"),
+    ("OSError: file:///home/jo/x.py bad", None, "OSError: x.py bad"),
+    ("bash: /secret.txt: Permission denied, error", None, "bash: secret.txt: Permission denied, error"),
+    ("ValueError: '/' is not allowed", None, "ValueError: '/' is not allowed"),
+    ("<tool_use_error>String to replace not found in file.\nString: x</tool_use_error>", None, "String to replace not found in file."),
+    ("\x1b[31mValueError: bad\x1b[0m", None, "ValueError: bad")])
+def test_error_line_paths(text, root, want):
+    assert error_line(text, root) == want
+
+
+# ---- the edited file ----
+
+@pytest.mark.parametrize("cmd,want", [
+    ("edit 12:15\nx\nend_of_edit", "pkg/open.py"),
+    ("edit /testbed/django/a.py", "django/a.py"),
+    ("sed -i 's/a;b/c/' pkg/a.py && python r.py", "pkg/a.py"),
+    ("sed -i -e 's/a/b/' -e 's/c/d/' a.py; ls", "a.py"),
+    ("sed -i 's/a/b/' a.py b.py", ""),           # two files: one target can't say so
+    ("sed -i 's/a/b/' $f", "")])
+def test_edit_target_is_the_file_or_nothing(cmd, want):
+    s = steps_from_pairs([("open pkg/open.py", "(Open file: /repo/pkg/open.py)"), (cmd, "")])
+    assert s[1].action == "edit" and s[1].target == want
+
+
+def test_an_edit_with_an_unknown_file_leaves_the_edits_out():
+    t = compact_check(check_steps([S("run_repro!", line=TYPE), S("edit", "a.py"), S("edit", ""), S("run_repro!", line=TYPE), S("run_repro!", line=TYPE)]))
+    assert "same error 3 times" in t and "edits" not in t
+    run = [S("run_repro!", line=TYPE), *[S("edit", f"{c}.py") for c in "abcde"], S("run_repro!", line=TYPE), S("run_repro!", line=TYPE)]
+    assert "5 edits to a.py, b.py and 3 more files" in compact_check(check_steps(run))
+
+
+def test_rejected_edits_across_files_name_them_all():
+    two = [S("edit!", "a.py", "not found"), S("edit!", "b.py", "not found")]
+    assert "2 failed edits in a row on a.py and b.py: not found" in compact_check(check_steps(two))
+    assert "failed edits in a row" not in compact_check(check_steps([S("edit!", "", "not found"), two[1]]))
+
+
+# ---- when it speaks, and how much ----
+
+def test_check_me_speaks_at_3_5_and_8_while_the_rule_keeps_firing():
+    spoke = []
+    for n in range(1, 13):
+        v = check_steps([S("run_repro!", line=TYPE)] * n)
+        assert (n >= 3) == any(h["id"] == "CA003" and h["active"] for h in v["rules_hit"])
+        t = compact_check(v)
+        if "CA003" in t:
+            spoke.append(n)
+            assert f"same error {n} times" in t
+    assert spoke == [3, 5, 8]
+
+
+def test_identical_rejections_give_one_warning_at_a_time_then_go_quiet():
+    said = [compact_check(check_steps([S("edit!", "a.py", "String to replace not found")] * n)) for n in (2, 3, 4, 5, 6)]
+    assert ["(CA001)" in t for t in said] == [True, True, False, True, False] and not any("CA003" in t for t in said)
+
+
+def test_red_keeps_the_point_of_no_return_when_a_rule_speaks():
+    v = check_steps([S("run_repro!", line=TYPE)] * 3)
+    v["light"] = "red"
+    t = compact_check(v)
+    assert t.splitlines()[0].endswith("point of no return: under 5% of runs from here won") and "same error 3 times" in t
+
+
+def test_every_message_is_under_5_lines_with_the_hook_prefix():
+    for light in ("green", "amber", "red", "unknown"):
+        for meaning in ("m", "state not in the atlas"):
+            for now in (None, {"say": ["a", "b", "c"], "due": True}, {"say": None, "due": True}, {"say": ["a"], "due": False}):
+                hit = {"id": "CA003", "name": "n", "status": "passed", "active": True, "fix_hint": "h", "now": now}
+                for hits in ([], [hit]):
+                    t = compact_check({**_verdict([0.01, 0.05], light=light), "meaning": meaning, "rules_hit": hits})
+                    assert t.startswith(f"light: {light}") and len(t.splitlines()) < 5
+
+
+def test_hook_and_check_me_say_the_same(tmp_path, monkeypatch):
+    from checkagent.mcp_server import check_me
+    monkeypatch.setattr(hook, "SEEN", tmp_path / "seen")
+    log, lines, said = tmp_path / "s.jsonl", [], 0
+    for i in range(1, 7):
+        lines += [json.dumps({"cwd": "/r", "message": {"content": [{"type": "tool_use", "id": f"r{i}", "name": "Bash", "input": {"command": "python r.py"}}]}}),
+                  json.dumps({"message": {"content": [{"type": "tool_result", "tool_use_id": f"r{i}", "content": TYPE, "is_error": True}]}})]
+        log.write_text("\n".join(lines))
+        monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"session_id": "s", "transcript_path": str(log), "tool_use_id": f"r{i}",
+            "hook_event_name": "PostToolUseFailure", "tool_name": "Bash", "tool_input": {}, "error": TYPE, "cwd": "/r"})))
+        buf = io.StringIO()
+        monkeypatch.setattr("sys.stdout", buf)
+        hook.main()
+        if buf.getvalue():
+            said += 1
+            assert json.loads(buf.getvalue())["hookSpecificOutput"]["additionalContext"] == "Snag:\n" + check_me(session_path=str(log))
+    assert said == 3        # the light turning amber, then 3 and 5
+
+
+# ---- the loop metric ----
+
+def test_loop_metric():
+    import importlib.util
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location("loop_metric", root / "scripts" / "loop_metric.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    e, f, ok = S("run_repro!", line=TYPE), S("run_repro!", line="KeyError: x"), S("view")
+    assert m.loop([e] * 3) is None                                   # no steps left
+    assert m.loop([e, f, e, ok, e, ok]) == (False, 0)
+    assert m.loop([e, e, e, f, f, f, e, f]) == (True, 1)             # follows the first loop
+    mods = [S("run_repro!", line=f"ModuleNotFoundError: No module named '{x}'") for x in "abc"]
+    assert m.loop([*mods, ok]) == (False, 0) and m.loop([*mods, ok], m._exact) is None
+    from checkagent.rules import load_runs
+    r = m.summary([x["step_objs"] for x in load_runs() if x["split"] == "train"])
+    assert (r["reached"], round(100 * r["hit_again_rate"]), round(r["mean_more_times"], 1)) == (5905, 71, 7.8)
