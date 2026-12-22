@@ -73,8 +73,23 @@ def test_hook_is_opt_in(tmp_path, monkeypatch, capsys):
     call = {"session_id": str(tmp_path), "transcript_path": str(log), "tool_use_id": "2", "tool_name": "Edit",
             "tool_input": {"file_path": "/p/src/billing.py"}, "cwd": "/p"}
     monkeypatch.setattr(hook, "SEEN", tmp_path / "seen")
+    monkeypatch.setattr(hook, "GOAL_LOG", tmp_path / "log" / "goal-checks.jsonl")
     for flag, want in (("0", False), ("1", True)):
         monkeypatch.setenv("SNAG_GOAL_CHECK", flag)
         monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(call)))
         assert hook.main() == 0
         assert ("goal check: you edited src/billing.py" in capsys.readouterr().out) is want
+    logged = [json.loads(l) for l in (tmp_path / "log" / "goal-checks.jsonl").read_text().splitlines()]
+    assert [(x["signal"], x["file"]) for x in logged] == [("unlinked_edit", "src/billing.py")]
+
+
+def test_install_and_uninstall_leave_other_settings_alone(tmp_path):
+    from checkagent.install import add_hook, remove_hook
+    f = tmp_path / "settings.json"
+    mine = {"model": "opus", "env": {"A": "1"}, "hooks": {"PostToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "mine"}]}]}}
+    f.write_text(json.dumps(mine))
+    add_hook(f, goal_check=True)
+    cfg = json.loads(f.read_text())
+    assert cfg["env"] == {"A": "1", "SNAG_GOAL_CHECK": "1"} and len(cfg["hooks"]["PostToolUse"]) == 2
+    assert remove_hook(f) and json.loads(f.read_text()) == mine
+    assert not remove_hook(f)
