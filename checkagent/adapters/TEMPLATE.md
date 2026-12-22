@@ -38,4 +38,4 @@ Skip steps that don't touch the environment: planning tools, todo lists, subagen
 3. Add a small, synthetic fixture log to `tests/fixtures/` (no private code, no real paths) and a test in `tests/test_adapters.py` that pins the expected tokens.
 4. Run `python -m pytest -q` and `python -m checkagent report tests/fixtures/<your fixture>`.
 
-Wanted: Codex CLI, opencode, Aider, OpenHands, Cursor, Gemini CLI.
+Wanted: opencode, Aider, OpenHands, Cursor, Gemini CLI.

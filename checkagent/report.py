@@ -1,7 +1,7 @@
 """python -m checkagent report <dirs or files> [--format md|json] [--fail-on RULE>N ...] [--out FILE]
 
 Rules and lights as eval metrics for a batch of agent logs (any adapter:
-Claude Code .jsonl, SWE-agent .traj). Per run: the light after every step,
+Claude Code or Codex .jsonl, SWE-agent .traj). Per run: the light after every step,
 where it first went red, which doom-loop rules fired and where, and how many
 steps came after the first red light or the first proven-rule hit. Plus a
 batch summary.
