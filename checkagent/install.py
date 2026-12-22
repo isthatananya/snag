@@ -1,4 +1,5 @@
 """python -m checkagent install claude-code [--mcp] [--scope user|project|local] [--dry-run]
+python -m checkagent install codex [--goal-check] [--dry-run] [--uninstall]
 
 Default: a hook in <config>/settings.json (checkagent/hook_start.py) on three events: PostToolUse,
 PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they ran). It is silent while
@@ -10,6 +11,9 @@ against about 60% for the MCP route (results/token_overhead.json).
   1. claude mcp add checkagent --scope user -e PYTHONPATH=<repo> -- <python> -m checkagent mcp
   2. copies skill/check-agent/ to <config>/skills/check-agent/
 
+codex: the same hook in $CODEX_HOME/hooks.json, on PostToolUse (Codex sends it for failed commands too)
+and on PreToolUse for patches (a rejected patch sends no PostToolUse). Codex asks you to trust it once.
+
 Raw Cypher alternative (no Python tools):
   claude mcp add checkagent -- relate serve --mcp stdio --database <repo>/data/atlas.rl --read-only
 """
@@ -19,6 +23,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -49,7 +54,7 @@ def hook_entry() -> dict:
 
 
 def _is_ours(x: dict) -> bool:
-    return "checkagent hook" in x.get("command", "") or any("checkagent/hook_start.py" in str(a) for a in x.get("args") or [])
+    return bool(re.search(r"checkagent hook|checkagent/hook_start\.py", x.get("command", ""))) or any("checkagent/hook_start.py" in str(a) for a in x.get("args") or [])
 
 
 def claude_version() -> tuple | None:
@@ -115,9 +120,59 @@ def remove_hook(settings: Path) -> bool:
     return True
 
 
+def codex_dir() -> Path:
+    base = os.environ.get("CODEX_HOME")
+    return Path(base) if base else Path.home() / ".codex"
+
+
+def codex_command(goal_check: bool = False) -> str:
+    """Codex runs this in the session's shell: PowerShell on Windows, else bash or zsh."""
+    e = hook_entry()
+    words = [e["command"], *e["args"], "codex", *(["--goal-check"] if goal_check else [])]
+    if os.name != "nt":
+        return shlex.join(words)
+    if not any(re.search(r"[^\w:./~+-]", w) for w in words):
+        return " ".join(words)          # nothing to quote, so it runs in cmd too
+    return "& " + " ".join("'" + w.replace("'", "''") + "'" if re.search(r"[^\w:./~+-]", w) else w for w in words)
+
+
+def add_codex_hook(path: Path, dry_run: bool = False, goal_check: bool = False) -> dict:
+    """Merge into Codex's hooks.json, replacing an earlier install and keeping everything else."""
+    cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    hooks = cfg.setdefault("hooks", {})
+    _drop_ours(hooks)
+    entry = {"type": "command", "command": codex_command(goal_check), "timeout": 30}
+    for event, matcher in (("PreToolUse", "^apply_patch$"), ("PostToolUse", "^(Bash|apply_patch)$")):
+        hooks.setdefault(event, []).append({"matcher": matcher, "hooks": [dict(entry)]})
+    if not dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _save(path, cfg)
+    return cfg
+
+
+def codex(a) -> int:
+    path = codex_dir() / "hooks.json"
+    if a.uninstall:
+        found = remove_hook(path)
+        if found and json.loads(path.read_text(encoding="utf-8")) == {}:
+            path.unlink()               # we made it, and nothing else is in it
+        print(f"removed Snag from {path}" if found else f"nothing to remove in {path}")
+        return 0
+    if not codex_dir().is_dir():
+        print(f"{codex_dir()} not found. Install Codex and run it once first.")
+        return 1
+    print(f"add hook to {path}: {codex_command(a.goal_check)}")
+    add_codex_hook(path, a.dry_run, a.goal_check)
+    if not a.dry_run:
+        from .lights import build
+        build()
+        print("done. One step is left: Codex skips a new hook until you trust it. Start codex, type /hooks and trust Snag's two hooks.")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="checkagent install")
-    ap.add_argument("target", choices=["claude-code"])
+    ap.add_argument("target", choices=["claude-code", "codex"])
     ap.add_argument("--scope", default="user", choices=["user", "project", "local"])
     ap.add_argument("--mcp", action="store_true", help="opt in to the MCP server and skill instead of the hook")
     ap.add_argument("--hook", action="store_true", help=argparse.SUPPRESS)  # the default; kept for old docs
@@ -125,6 +180,10 @@ def main(argv=None) -> int:
     ap.add_argument("--goal-check", action="store_true", help="experimental: also compare edits with your request")
     ap.add_argument("--uninstall", action="store_true", help="remove the hook and the goal check setting")
     a = ap.parse_args(argv)
+    if a.target == "codex":
+        if a.mcp or a.scope != "user":
+            ap.error("--mcp and --scope are for claude-code")
+        return codex(a)
     if a.uninstall:
         settings = config_dir() / "settings.json"
         print(f"removed Snag from {settings}" if remove_hook(settings) else f"nothing to remove in {settings}")

@@ -83,10 +83,13 @@ def session_events(ev: dict) -> list[dict]:
 
 
 def verdict(events: list[dict], shown: str | None = None) -> dict | None:
-    """None when there is nothing to say: no proven rule can fire here, and the light is green or already `shown`."""
     from .adapters.claude_code import parse_events
+    return steps_verdict(parse_events(events, end_with_submit=False)[0], shown)
+
+
+def steps_verdict(steps: list, shown: str | None = None) -> dict | None:
+    """None when there is nothing to say: no proven rule can fire here, and the light is green or already `shown`."""
     from .lights import light, load
-    steps, _ = parse_events(events, end_with_submit=False)
     if not steps:
         return None
     table = load()
@@ -106,10 +109,15 @@ def goal_check(ev: dict, session: list[dict]) -> str | None:
     if tool not in ("Edit", "MultiEdit", "Write", "NotebookEdit") and not (
             tool == "Bash" and "sed" in str((ev.get("tool_input") or {}).get("command"))):      # sed -i edits too
         return None
+    from .drift import read_session
+    return drift_message(*read_session(session))
+
+
+def drift_message(ask: str, events: list, last: int = 1) -> str | None:
+    """What the goal check says about the last call, which made the `last` newest events."""
     import time
-    from .drift import check_drift, message, read_session
-    ask, events = read_session(session)
-    new = [f for f in check_drift(ask, events) if f["step"] == len(events) - 1]
+    from .drift import check_drift, message
+    new = [f for f in check_drift(ask, events) if f["step"] >= len(events) - last]
     if not new:
         return None
     try:   # local only: time, signal and file name, so a tester can say which ones were right
@@ -154,6 +162,30 @@ def main(argv=None, watchdog: bool = False) -> int:
         ev = json.load(sys.stdin)
     except ValueError:
         return 0
+    return codex(ev, "--goal-check" in argv) if argv and argv[0] == "codex" else claude_code(ev)
+
+
+def codex(ev: dict, goal: bool = False) -> int:
+    """Codex runs PostToolUse after a command whether it failed or not, but not after a patch that didn't match
+    the file. Such a patch is in the log by the time the next one is tried, so PreToolUse speaks about it there."""
+    before = _name(ev) == "PreToolUse"
+    if ev.get("tool_name") not in (("apply_patch",) if before else ("Bash", "apply_patch")):
+        return 0
+    try:
+        from .adapters.codex import session_records, to_events, to_steps
+        records = session_records(ev)
+        if before and not (records and records[-1]["type"] == "patch" and not records[-1]["ok"]):
+            return 0
+        g = None
+        if goal and not before and records[-1]["type"] == "patch":
+            g = drift_message(*to_events(records), last=len(records[-1]["files"]))
+        steps = to_steps(records, end_with_submit=False)
+    except Exception:  # a hook must never break the agent's session
+        return 0
+    return speak(ev, g, lambda shown: steps_verdict(steps, shown), rules_only=before)
+
+
+def claude_code(ev: dict) -> int:
     batch = _name(ev) == "PostToolBatch"
     if batch:
         ev = rejected_call(ev)
@@ -169,6 +201,11 @@ def main(argv=None, watchdog: bool = False) -> int:
         g = goal_check(ev, session)
     except Exception:
         g = None
+    return speak(ev, g, lambda shown: verdict(session, shown), rules_only=batch)
+
+
+def speak(ev: dict, g: str | None, look, rules_only: bool) -> int:
+    """Say the goal check's message `g`, or what `look(shown)` finds, unless this session has heard it."""
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
         _say(ev, g)
         return 0
@@ -180,7 +217,7 @@ def main(argv=None, watchdog: bool = False) -> int:
             said = f.read().splitlines()
     shown = next((x for x in reversed(said) if x.startswith("state|")), None)
     try:
-        v = verdict(session, shown)
+        v = look(shown)
     except Exception:
         return 0
     if os.environ.get("CHECKAGENT_HOOK_LOG"):   # bench bookkeeping: one line per hook call
@@ -190,7 +227,7 @@ def main(argv=None, watchdog: bool = False) -> int:
         return 0
     from .tools import compact_check, due_rule
     rule = due_rule(v)
-    if not rule and (batch or v["state_light"] == "green"):
+    if not rule and (rules_only or v["state_light"] == "green"):
         return 0
     now = rule.get("now") if rule else None
     state = f"state|{v['light']}|{v['state']}" + (f"|{rule['id']}" if rule and not now else "")
