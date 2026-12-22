@@ -1,0 +1,26 @@
+{
+ "split": "eval",
+ "runs_with_edits": 31,
+ "tasks": 31,
+ "false_alarms_on_solved_runs": {
+  "fired": 0,
+  "runs": 18,
+  "ci95": [
+   0.0,
+   0.185
+  ]
+ },
+ "fired_on_failed_runs": {
+  "fired": 1,
+  "runs": 13
+ },
+ "caught_with_swapped_issue": {
+  "fired": 214,
+  "pairs": 396,
+  "rate": 0.54,
+  "ci95_by_task": [
+   0.446,
+   0.639
+  ]
+ }
+}

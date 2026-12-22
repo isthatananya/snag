@@ -54,6 +54,26 @@ def verdict(ev: dict) -> dict | None:
     return check_steps(steps, "hook")
 
 
+def goal_check(ev: dict) -> str | None:
+    """Opt-in (SNAG_GOAL_CHECK=1): does the edit that just finished have anything to do with the request?"""
+    if os.environ.get("SNAG_GOAL_CHECK") != "1" or ev.get("tool_name") not in ("Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"):
+        return None
+    from .drift import check_drift, message, read_session
+    lines, tid, tp = [], ev.get("tool_use_id"), ev.get("transcript_path")
+    if tp and Path(tp).is_file():
+        with open(tp, encoding="utf-8") as f:
+            lines = [l for l in f if l.strip()]
+    if not tid or not any(tid in l for l in lines):
+        lines += _event_lines(ev)
+    ask, events = read_session(lines)
+    new = [f for f in check_drift(ask, events) if f["step"] == len(events) - 1]
+    return message(new[0], ask) if new else None
+
+
+def _say(text: str) -> None:
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "Snag:\n" + text}}))
+
+
 def _watchdog(seconds: float = 20.0) -> None:
     """A hook must never hold up the agent: exit quietly if the check takes too long."""
     import threading
@@ -68,6 +88,13 @@ def main(argv=None, watchdog: bool = False) -> int:
     try:
         ev = json.load(sys.stdin)
     except ValueError:
+        return 0
+    try:
+        g = goal_check(ev)
+    except Exception:
+        g = None
+    if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
+        _say(g)
         return 0
     try:
         v = verdict(ev)
@@ -88,9 +115,7 @@ def main(argv=None, watchdog: bool = False) -> int:
     if f.exists() and f.read_text(encoding="utf-8") == mark:
         return 0
     f.write_text(mark, encoding="utf-8")
-    out = {"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                  "additionalContext": "Snag:\n" + compact_check(v)}}
-    print(json.dumps(out))
+    _say(compact_check(v))
     return 0
 
 

@@ -174,6 +174,7 @@ A [separate overhead experiment](results/token_overhead.json) measured **+1.3% i
 
 - Prior outcomes show associations. An agent that already misunderstood an issue might both repeat errors and fail.
 - The source runs used Llama 3.1 8B, 70B, and 405B with SWE-agent. Other agents, tools, and languages can behave differently.
+- The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental goal check (`SNAG_GOAL_CHECK=1` with the hook) compares edited files with your request. It fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file, and it hasn't been tested on long sessions. [Results](results/drift.json) · [Rules](checkagent/drift.py)
 - The parser approximates errors and clean tests from tool output. Two runs with the same state key can contain different code changes. A suggested action can have a wide confidence interval.
 
 ## Reproduce the analysis
