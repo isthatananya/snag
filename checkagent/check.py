@@ -21,12 +21,9 @@ Usage:
 """
 from __future__ import annotations
 
-import argparse
 import json
 import sys
 from pathlib import Path
-
-import relate
 
 from .grammar import ACTIONS, walk_actions, walk_messages
 
@@ -61,12 +58,21 @@ def tokens_from(obj) -> list[str]:
 
 
 def check(tokens: list[str], atlas: Path = ATLAS) -> dict:
-    for t in tokens:
+    return check_all([tokens], atlas)[0]
+
+
+def check_all(runs: list[list[str]], atlas: Path = ATLAS) -> list[dict]:
+    """check() for several histories, opening the atlas once."""
+    for t in (t for tokens in runs for t in tokens):
         if t.rstrip("!") not in ACTIONS:
             raise ValueError(f"unknown action {t!r}; expected one of {', '.join(ACTIONS)} (add ! for an error)")
+    import relate      # slow to load, and the hook imports this module without needing it
     cypher = QUERY.read_text(encoding="utf-8")
     with relate.connect(str(atlas), read_only=True) as c:
-        row = c.execute(cypher, {"actions": tokens}).single().data()
+        return [_checked(tokens, c.execute(cypher, {"actions": tokens}).single().data()) for tokens in runs]
+
+
+def _checked(tokens: list[str], row: dict) -> dict:
     # The grammar is implemented twice (Python for the dataset, Cypher for live
     # agents). They must agree; fail loudly if they ever drift.
     py_key = walk_actions(tokens)[-1] if tokens else "start"
@@ -110,6 +116,7 @@ def render(v: dict, color: bool = True) -> str:
 
 
 def main(argv=None) -> int:
+    import argparse
     ap = argparse.ArgumentParser(prog="checkagent check", description=__doc__.split("\n")[0])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--actions", help='compact history, e.g. "search view run_repro! edit"')

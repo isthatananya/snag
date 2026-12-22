@@ -21,7 +21,6 @@ sequence of state keys.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
 
 ACTIONS = (
     "search", "view", "create", "edit", "edit_test",
@@ -90,28 +89,26 @@ def tests_passed(obs: str) -> bool:
     return bool(_PASS.search(obs)) and not _FAIL.search(obs)
 
 
-@dataclass
+# Plain classes here and in adapters/base.py: importing dataclasses costs the hook more than its own work.
 class Step:
-    index: int           # 1-based AI turn number
-    command: str
-    action: str
-    error: bool          # observation after this action showed an error
-    key: str             # state key after this step
-    obs_chars: int
-    ai_chars: int
+    def __init__(self, index: int, command: str, action: str, error: bool, key: str, obs_chars: int, ai_chars: int):
+        self.index = index          # 1-based AI turn number
+        self.command = command
+        self.action = action
+        self.error = error          # observation after this action showed an error
+        self.key = key              # state key after this step
+        self.obs_chars = obs_chars
+        self.ai_chars = ai_chars
 
 
-@dataclass
 class Walker:
     """Feeds (command, observation) pairs and tracks milestone flags."""
-    R: int = 0
-    E: int = 0
-    T: int = 0
-    P: int = 0
-    X: int = 0
-    open_file: str = ""
-    created: set = field(default_factory=set)
-    edits_before_repro: bool = False
+
+    def __init__(self):
+        self.R = self.E = self.T = self.P = self.X = 0
+        self.open_file = ""
+        self.created: set = set()
+        self.edits_before_repro = False
 
     def classify(self, cmd: str) -> str:
         c = cmd.strip()

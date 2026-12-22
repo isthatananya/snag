@@ -1,6 +1,6 @@
 """python -m checkagent install claude-code [--mcp] [--scope user|project|local] [--dry-run]
 
-Default: a hook in <config>/settings.json (python -m checkagent hook) on three events: PostToolUse,
+Default: a hook in <config>/settings.json (checkagent/hook_start.py) on three events: PostToolUse,
 PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they ran). It is silent while
 the light is green and adds 3 lines to the agent's context when the light turns amber or red or a
 proven rule fires. No tool calls and no extra turns: on bench v2 it added about 1% input tokens,
@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,26 +38,35 @@ def mcp_add_cmd(claude: str, scope: str) -> list[str]:
             "--", sys.executable, "-m", "checkagent", "mcp"]
 
 
-def hook_command() -> str:
-    py = Path(sys.executable).as_posix()
-    return f'PYTHONPATH="{ROOT.as_posix()}" "{py}" -m checkagent hook'
-
-
 EVENTS = ("PostToolUse", "PostToolUseFailure", "PostToolBatch")
+MIN_CLAUDE = (2, 1, 139)          # the first version that runs `command` + `args` directly, without a shell
 
 
-def event_command(event: str) -> str:
-    """PostToolBatch comes after every call, so the shell starts Python only if a call in it was rejected."""
-    if event != "PostToolBatch":
-        return hook_command()
-    return f'in=$(cat); case "$in" in *"<tool_use_error>"*) printf %s "$in" | {hook_command()};; esac'
+def hook_entry() -> dict:
+    """No shell: faster, and the same on Windows with or without Git Bash."""
+    return {"type": "command", "command": Path(sys.executable).as_posix(),
+            "args": ["-S", (ROOT / "checkagent" / "hook_start.py").as_posix()], "timeout": 30}
+
+
+def _is_ours(x: dict) -> bool:
+    return "checkagent hook" in x.get("command", "") or any("checkagent/hook_start.py" in str(a) for a in x.get("args") or [])
+
+
+def claude_version() -> tuple | None:
+    claude = shutil.which("claude")
+    try:
+        out = subprocess.run([claude, "--version"], capture_output=True, text=True, timeout=30).stdout if claude else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)", out)
+    return tuple(map(int, m.groups())) if m else None
 
 
 def _drop_ours(hooks: dict) -> bool:
     """Remove every Snag entry, from any event and any earlier version. True if there was one."""
     found = False
     for event in list(hooks):
-        keep = [h for h in hooks[event] if not any("checkagent hook" in x.get("command", "") for x in h.get("hooks", []))]
+        keep = [h for h in hooks[event] if not any(_is_ours(x) for x in h.get("hooks", []))]
         if len(keep) != len(hooks[event]):
             found = True
             hooks[event] = keep
@@ -71,7 +81,7 @@ def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) ->
     hooks = cfg.setdefault("hooks", {})
     _drop_ours(hooks)
     for event in EVENTS:
-        entry = {"hooks": [{"type": "command", "command": event_command(event), "timeout": 30}]}
+        entry = {"hooks": [hook_entry()]}
         hooks.setdefault(event, []).append(entry if event == "PostToolBatch" else {"matcher": "*", **entry})
     if goal_check:
         cfg.setdefault("env", {})["SNAG_GOAL_CHECK"] = "1"
@@ -114,9 +124,17 @@ def main(argv=None) -> int:
         return 0
     if not a.mcp:
         settings = config_dir() / "settings.json"
-        print(f"add hook to {settings} for {', '.join(EVENTS)}: {hook_command()}")
+        have = claude_version()
+        if have and have < MIN_CLAUDE:
+            print(f"Claude Code {'.'.join(map(str, have))} is too old for this hook; update to "
+                  f"{'.'.join(map(str, MIN_CLAUDE))} or newer (claude update). Nothing was changed.")
+            return 1
+        e = hook_entry()
+        print(f"add hook to {settings} for {', '.join(EVENTS)}: {' '.join([e['command'], *e['args']])}")
         add_hook(settings, a.dry_run, a.goal_check)
         if not a.dry_run:
+            from .lights import build
+            build()
             print("done. Claude Code will add 3 lines to the agent's context when the light turns amber or red.")
         return 0
     claude = shutil.which("claude")
