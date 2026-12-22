@@ -1,9 +1,14 @@
 """Claude Code hook mode: the light without tool calls.
 
-    python -m checkagent hook        (registered as a PostToolUse hook by `install claude-code --hook`)
+    python -m checkagent hook        (registered by `install claude-code`)
 
-Claude Code runs this after every tool call and passes the event on stdin (transcript_path,
-tool_name, tool_input, tool_response, ...). We rebuild the session's steps with the Claude Code
+Claude Code passes one event on stdin. Which one depends on how the call ended:
+  PostToolUse         it succeeded; `tool_response` holds the result
+  PostToolUseFailure  it ran and failed (a command that exits non-zero); `error` holds the output
+  PostToolBatch       sent after every batch, with `tool_calls`. A call rejected before it ran (an Edit
+                      whose old_string is not in the file) sends no event of its own, so this is the
+                      only place to see it. We look at those calls only, and only for a rule warning.
+We rebuild the session's steps with the Claude Code
 adapter, add the call that just finished, and run the same check as check_me (query 09 plus the
 rulebook). Nothing is printed while the light is green. When it turns amber or red, or a proven
 rule fires, we add the 3-line compact answer to the agent's context, once per new state, so the
@@ -27,31 +32,60 @@ SPEAK_AT = (2, 3, 5, 8, 13, 21)
 GOAL_LOG = Path.home() / ".snag" / "goal-checks.jsonl"
 
 
+REJECTED = "<tool_use_error>"
+
+
 def _event_lines(ev: dict) -> list[dict]:
     """The just-finished call as a tool_use / tool_result pair (it may not be in the transcript yet)."""
     tid = ev.get("tool_use_id") or "hook-current"
-    resp = ev.get("tool_response")
+    failed = ev.get("hook_event_name") == "PostToolUseFailure"
+    resp = ev.get("error") if failed else ev.get("tool_response")
     if isinstance(resp, dict):
         text = "\n".join(str(resp.get(k) or "") for k in ("stdout", "stderr", "error", "content", "output")) or json.dumps(resp)[:4000]
     else:
         text = str(resp or "")
-    is_err = isinstance(resp, dict) and bool(resp.get("is_error"))
+    is_err = failed or text.startswith(REJECTED) or isinstance(resp, dict) and bool(resp.get("is_error"))
     return [{"type": "assistant", "cwd": ev.get("cwd"), "message": {"content": [
                 {"type": "tool_use", "id": tid, "name": ev.get("tool_name", ""), "input": ev.get("tool_input") or {}}]}},
             {"type": "user", "message": {"content": [
                 {"type": "tool_result", "tool_use_id": tid, "content": text, "is_error": is_err}]}}]
 
 
-def verdict(ev: dict) -> dict | None:
-    lines: list = []
+def _blocks(e: dict) -> list:
+    c = (e.get("message") or {}).get("content")
+    return [b for b in c if isinstance(b, dict)] if isinstance(c, list) else []
+
+
+def session_events(ev: dict) -> list[dict]:
+    """The session's events up to and including the call this hook is about.
+
+    Calls can run in parallel: the transcript may lack this call's result, or already hold later calls.
+    """
+    events: list[dict] = []
     tp = ev.get("transcript_path")
     if tp and Path(tp).is_file():
         with open(tp, encoding="utf-8") as f:
-            lines = [l for l in f if l.strip()]
+            events = [json.loads(l) for l in f if l.strip()]
     tid = ev.get("tool_use_id")
-    if not tid or not any(tid in l for l in lines):
-        lines += _event_lines(ev)
-    steps, _ = parse_events(lines, end_with_submit=False)
+    use, result = _event_lines(ev)
+    out, seen_use, seen_result = [], False, False
+    for e in events:
+        blocks = _blocks(e)
+        if seen_use:            # drop the calls made after this one
+            later = [b for b in blocks if b.get("type") == "tool_use"]
+            if later:
+                e = {**e, "message": {**e["message"], "content": [b for b in blocks if b not in later]}}
+        elif tid and any(b.get("type") == "tool_use" and b.get("id") == tid for b in blocks):
+            seen_use = True
+            i = next(i for i, b in enumerate(blocks) if b.get("id") == tid)
+            e = {**e, "message": {**e["message"], "content": blocks[:i + 1]}}
+        seen_result = seen_result or any(b.get("type") == "tool_result" and b.get("tool_use_id") == tid for b in blocks)
+        out.append(e)
+    return out + ([] if seen_use else [use]) + ([] if seen_use and seen_result else [result])
+
+
+def verdict(ev: dict) -> dict | None:
+    steps, _ = parse_events(session_events(ev), end_with_submit=False)
     if not steps:
         return None
     return check_steps(steps, "hook")
@@ -59,16 +93,10 @@ def verdict(ev: dict) -> dict | None:
 
 def goal_check(ev: dict) -> str | None:
     """Opt-in (SNAG_GOAL_CHECK=1): does the edit that just finished have anything to do with the request?"""
-    if os.environ.get("SNAG_GOAL_CHECK") != "1" or ev.get("tool_name") not in ("Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"):
+    if os.environ.get("SNAG_GOAL_CHECK") != "1" or _name(ev) != "PostToolUse" or ev.get("tool_name") not in ("Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"):
         return None
     from .drift import check_drift, message, read_session
-    lines, tid, tp = [], ev.get("tool_use_id"), ev.get("transcript_path")
-    if tp and Path(tp).is_file():
-        with open(tp, encoding="utf-8") as f:
-            lines = [l for l in f if l.strip()]
-    if not tid or not any(tid in l for l in lines):
-        lines += _event_lines(ev)
-    ask, events = read_session(lines)
+    ask, events = read_session(session_events(ev))
     new = [f for f in check_drift(ask, events) if f["step"] == len(events) - 1]
     if not new:
         return None
@@ -81,8 +109,19 @@ def goal_check(ev: dict) -> str | None:
     return message(new[0], ask)
 
 
-def _say(text: str) -> None:
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "Snag:\n" + text}}))
+def _name(ev: dict) -> str:
+    return ev.get("hook_event_name") or "PostToolUse"
+
+
+def _say(ev: dict, text: str) -> None:
+    """Claude Code drops the answer unless it names the event that was received."""
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": _name(ev), "additionalContext": "Snag:\n" + text}}))
+
+
+def rejected_call(ev: dict) -> dict | None:
+    """A PostToolBatch event -> the last call in it that was rejected before it ran, as an event of its own."""
+    calls = [c for c in ev.get("tool_calls") or [] if str(c.get("tool_response") or "").startswith(REJECTED)]
+    return {**{k: v for k, v in ev.items() if k != "tool_calls"}, **calls[-1]} if calls else None
 
 
 def _watchdog(seconds: float = 20.0) -> None:
@@ -100,12 +139,17 @@ def main(argv=None, watchdog: bool = False) -> int:
         ev = json.load(sys.stdin)
     except ValueError:
         return 0
+    batch = _name(ev) == "PostToolBatch"
+    if batch:
+        ev = rejected_call(ev)
+        if not ev:
+            return 0
     try:
         g = goal_check(ev)
     except Exception:
         g = None
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
-        _say(g)
+        _say(ev, g)
         return 0
     try:
         v = verdict(ev)
@@ -117,7 +161,7 @@ def main(argv=None, watchdog: bool = False) -> int:
     if not v:
         return 0
     rule = active_rule(v)
-    if v["light"] == "green" and not rule:
+    if not rule and (batch or v["light"] == "green"):
         return 0
     sid = hashlib.sha1(str(ev.get("session_id") or ev.get("transcript_path") or "").encode()).hexdigest()[:16]
     now = rule.get("now") if rule else None
@@ -132,7 +176,7 @@ def main(argv=None, watchdog: bool = False) -> int:
     if mark in said if now else said[-1:] == [mark]:
         return 0
     f.write_text("\n".join([*said, mark][-200:]), encoding="utf-8")
-    _say(compact_check(v))
+    _say(ev, compact_check(v))
     return 0
 
 

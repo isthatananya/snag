@@ -91,6 +91,7 @@ def error_line(text: str, limit: int = 110) -> str | None:
         line = next((x.strip() for x in tail if re.match(r"[A-Za-z_][\w.]*(?::\s|$)", x)), None)
     if not line:
         return None
+    line = re.sub(r"</?tool_use_error>", "", line)
     line = re.sub(r"(?<![\w.])(?:[A-Za-z]:)?[\\/](?:[\w.-]+[\\/])+([\w.-]+)", r"\1", line)
     line = " ".join(line.split())
     return line if len(line) <= limit else line[:limit - 3].rstrip() + "..."
