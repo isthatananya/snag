@@ -1,4 +1,5 @@
-"""What Claude Code runs: python -S checkagent/hook_start.py, with the event on stdin.
+"""What the agent runs: python -S checkagent/hook_start.py [codex [--goal-check]], with the event on stdin.
+Without an argument the event is Claude Code's.
 
 It runs after every tool call, so it starts as little as it can. PostToolBatch comes on top of the other
 events and matters only when a call was rejected before it ran; without one we stop before importing anything.
@@ -15,4 +16,4 @@ if __name__ == "__main__":
     sys.path[0] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     sys.stdin = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8")       # Windows would guess a code page
     from checkagent.hook import main
-    raise SystemExit(main(watchdog=True))
+    raise SystemExit(main(sys.argv[1:], watchdog=True))
