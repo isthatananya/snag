@@ -30,9 +30,8 @@ TYPE_CHECKING = False
 if TYPE_CHECKING:
     from pathlib import Path
 
-ITEMS = ("CommandExecution", "FileChange", "ImageView", "McpToolCall", "UserMessage")
-# what a line must hold to matter here; the rest (reasoning, token counts, images) can be most of a log
-WANTED = (b'"item_completed"', b'"custom_tool_call', b'"function_call', b'"session_meta"')
+_ITEMS = (b'"CommandExecution"', b'"FileChange"', b'"ImageView"', b'"checkagent"', b'"UserMessage"')
+_CALLS = (b"apply_patch", b"Script running with cell ID", b'"wait"')
 _REJECTED = re.compile(r"^(?:Script error:\s*)?(apply_patch verification failed: .*(?:\n.*)?)", re.M)
 _PATCH_FILE = re.compile(r"\*\*\* (Add|Update|Delete) File: ((?:[^\\\r\n\"]|\\\\|\\[^nr\\])+)")
 _CELL = re.compile(r"Script running with cell ID (\S+)")
@@ -193,6 +192,7 @@ def to_steps(records: list[dict], end_with_submit: bool = True) -> list[Step]:
                     acts.setdefault("edit_test" if is_test_path(f) or rel in created else "edit", rel)
             act = next((a for a in ("edit", "edit_test", "create") if a in acts), "edit")   # one patch, one step
             sig, line = (None, None) if r["ok"] else _why(r["output"].replace("apply_patch verification failed: ", ""), cwd)
+            line = line and line.rstrip(":")
             steps.append(Step(action=act, target=acts.get(act, ""), error=not r["ok"], error_sig=sig, error_line=line,
                               raw=("apply_patch " + ", ".join(relative_target(f, cwd) for f in r["files"]))[:300]))
         elif t == "image":
@@ -200,6 +200,15 @@ def to_steps(records: list[dict], end_with_submit: bool = True) -> list[Step]:
     if end_with_submit:
         steps.append(Step(action="submit", raw="(end of session)"))
     return steps
+
+
+def _wanted(line: bytes) -> bool:
+    """Tell from the raw bytes; parsing the rest (reasoning, screenshots, every output a second time) is slow."""
+    if b'"item_completed"' in line:
+        return any(x in line for x in _ITEMS)
+    if b'_call"' in line or b'_call_output"' in line:
+        return any(x in line for x in _CALLS)
+    return b'"session_meta"' in line
 
 
 def read_file(path) -> list[dict]:
@@ -212,7 +221,7 @@ def read_file(path) -> list[dict]:
     else:
         opener = open
     with opener(path, "rb") as f:
-        return read_records(x for x in f if any(w in x for w in WANTED))
+        return read_records(x for x in f if _wanted(x))
 
 
 class CodexAdapter(Adapter):
@@ -233,3 +242,48 @@ class CodexAdapter(Adapter):
 
     def parse(self, path: Path) -> list[Step]:
         return to_steps(read_file(path))
+
+
+def to_events(records: list[dict]) -> tuple[str, list]:
+    """For the goal check: (everything the user asked for, drift events). A rejected patch changed nothing."""
+    from ..drift import _FILE, Event, norm
+    asks, evs, cwd = [], [], ""
+    for r in records:
+        t = r["type"]
+        if t == "start":
+            cwd = r["cwd"]
+        elif t == "ask":
+            asks.append(r["text"])
+        elif t == "command":
+            cmd, out = (re.sub(re.escape(cwd) + "/", "", x.replace("\\", "/"), flags=re.I) if cwd else x
+                        for x in (r["command"], r["output"]))
+            kind = {"view": "view", "search": "search"}.get(command_action(r["command"]), "run")
+            f = _FILE.findall(main_command(cmd)) if kind == "view" else []
+            evs.append(Event(kind, norm(f[-1], cwd) if f else "", cmd, out))
+        elif t == "patch" and r["ok"]:
+            evs += [Event("create" if k == "add" else "edit", norm(f, cwd)) for f, k in r["files"].items()]
+    return "\n".join(asks), evs
+
+
+def session_records(ev: dict) -> list[dict]:
+    """The session up to the call a hook event is about; calls that finished later are left out."""
+    try:
+        records = read_file(ev["transcript_path"])
+    except (OSError, KeyError, TypeError):      # no log (codex exec --ephemeral): this call is all we know
+        records = [{"type": "start", "cwd": local_path(ev.get("cwd") or "")}]
+    if ev.get("hook_event_name") == "PreToolUse":
+        return records
+    at = next((i for i, r in enumerate(records) if r.get("id") == ev.get("tool_use_id")), None)
+    if at is not None:
+        return records[:at + 1]
+    cmd, out = str((ev.get("tool_input") or {}).get("command") or ""), ev.get("tool_response")
+    out = out if isinstance(out, str) else json.dumps(out)
+    if ev.get("tool_name") == "apply_patch":
+        return [*records, {"type": "patch", "ok": True, "files": _patch_files(cmd), "output": out}]
+    return [*records, {"type": "command", "ok": True, "command": cmd, "output": out, "exit": None}]
+
+
+def sessions_dir() -> Path:
+    import os
+    from pathlib import Path
+    return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "sessions"
