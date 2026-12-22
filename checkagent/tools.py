@@ -179,19 +179,23 @@ def _supported(m: dict | None) -> str | None:
     return f"runs that {_DID[m['action']]} next did better ({_pts(m['adv'])} pts {_ci_pts(m['ci95'])}, {m['runs']:,} runs)"
 
 
-def active_rule(v: dict) -> dict | None:
-    return next((h for h in v["rules_hit"] if h["status"] == "passed" and h["active"]), None)
+def due_rule(v: dict) -> dict | None:
+    """The proven rule to speak about now, if any. check_me and the hook both ask here, so they say the same."""
+    return next((h for h in v["rules_hit"] if h["status"] == "passed" and h["active"]
+                 and (not h.get("now") or h["now"]["due"])), None)
 
 
 def compact_check(v: dict) -> str:
     """At most 4 lines: the light, then either the run's own loop or the odds and a supported next move."""
     light, adv, sup = v["light"], v["adv_vs_base"], v["support"]
-    rule = active_rule(v)
-    if rule and rule.get("now"):
+    rule = due_rule(v)
+    dead = ", point of no return: under 5% of runs from here won" if light == "red" else ""
+    if rule and rule.get("now") and rule["now"]["say"]:
         say = rule["now"]["say"]
-        return "\n".join([f"light: {light} ({v['state']})", *say[:-1], f"{say[-1]} ({rule['id']})"])
+        return "\n".join([f"light: {light} ({v['state']}){dead}", *say[:-1], f"{say[-1]} ({rule['id']})"])
     if v["meaning"] == "state not in the atlas" or adv["value"] is None:
-        return f"light: {light} ({v['state']}, not enough runs here to tell)\nnext: keep going"
+        return f"light: {light} ({v['state']}, not enough runs here to tell)" + (
+            f"\nnext: {rule['fix_hint']} ({rule['id']})" if rule else "" if light == "amber" else "\nnext: keep going")
     odds = (f"odds: {_pts(adv['value'])} pts vs task base rate {_ci_pts(adv['ci95'])}, "
             f"{sup['runs']:,} runs on {sup['tasks']:,} tasks" if adv["from"] == "state" else
             f"odds: {_pts(adv['value'])} pts vs task base rate (rare state: estimate from runs at the same milestones)")

@@ -59,6 +59,16 @@ def statuses() -> dict:
     return {r["id"]: r["status"] for r in json.loads(RESULTS.read_text(encoding="utf-8"))["rules"]}
 
 
+def name_files(edits, most: int = 3) -> str | None:
+    """"a.py and b.py" for these edit steps; None when any edit's file is unknown (never a partial list)."""
+    names = list(dict.fromkeys(s.target for s in edits))
+    if not names or not all(names):
+        return None
+    if len(names) > most:
+        names = names[:most - 1] + [f"{len(names) - most + 1} more files"]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
 def fire(steps) -> list[dict]:
     """Rules that fire on this run. `active`: it fires at the latest step."""
     st = statuses()
@@ -68,7 +78,8 @@ def fire(steps) -> list[dict]:
         if not idx:
             continue
         active = idx[-1] == len(steps) - 1
-        # a rule may describe this run's own loop: {"say": [lines], "count": n, "key": what is repeating}
+        # a rule may describe this run's own loop: {"say": [lines] or None for the general hint,
+        # "count": n, "due": speak at this count or stay quiet, "key": what is repeating}
         now = r.describe(steps) if active and hasattr(r, "describe") else None
         if now is False:      # the rule took a closer look at this run and withdrew
             active, now = False, None
