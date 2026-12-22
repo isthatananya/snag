@@ -43,6 +43,17 @@ The `!` marks an action that returned an error. The second failed edit triggers 
 
 Across 355 tasks, runs that reached this state solved their task 7.7 percentage points less often than the average for that task. The estimate describes historical outcomes, so use it as a reason to inspect the edit.
 
+### What works in each tool
+
+| Tool | Log check (`check --log`, `report`) | Live warnings | Goal check (opt-in) |
+|---|---|---|---|
+| Claude Code 2.1.139+ | Yes | Yes | Yes |
+| Codex 0.177+ | Yes | Yes. A rejected patch is reported when the next patch is tried | Yes, for edits made with `apply_patch` |
+| Cursor | Not yet | Not yet | Not yet |
+| SWE-agent | Yes | No | No |
+
+**The evidence comes from SWE-agent runs, not from these tools.** The odds, lights, and tested rules were computed from 28,165 recorded SWE-agent runs. In the other tools, Snag translates each step into the same actions and looks up what happened in those runs. Nobody has measured yet whether the same odds hold there.
+
 ### Check a log or a batch
 
 Try the included [sample session](tests/fixtures/claude_code_session.jsonl), then replace the path with your own file or give `report` a directory.
@@ -84,6 +95,26 @@ For Claude Code, use `python -m checkagent install claude-code --mcp` to registe
 | `explain(state, task_id=None)` | What does this state mean, how many runs reached it, and what did they do next? |
 
 Each tool returns a short answer by default. Set `detail=True` for JSON with the evidence and Cypher query. [Server implementation](checkagent/mcp_server.py) · [Raw Cypher skill](skill/check-agent-cypher/SKILL.md)
+
+## Install (Codex)
+
+```bash
+python -m checkagent install codex --dry-run
+python -m checkagent install codex
+```
+
+Then start `codex`, type `/hooks`, and trust Snag's two hooks. Codex skips new hooks until you do. Add `--goal-check` to compare edits with your request as well. `--uninstall` removes the hooks.
+
+The installer adds them to `~/.codex/hooks.json`, or to the directory set by `CODEX_HOME`. [Codex hooks](https://learn.chatgpt.com/docs/hooks) can add text to the agent's context, so no MCP server is needed.
+
+- **Commands:** Codex runs `PostToolUse` after a command even when it fails, so a repeated error is reported right away.
+- **Rejected patches:** Codex sends no event when a patch doesn't match the file. Snag finds the rejection in the session log and reports it when the agent tries its next patch.
+- **Logs:** Snag reads `~/.codex/sessions/`. OpenAI [doesn't promise a stable log format](https://learn.chatgpt.com/docs/hooks#common-input-fields), so a Codex update can break this. Files ending in `.zst` need `zstd -d` first, and logs in Codex's older format aren't supported.
+- **Files written by shell commands**, such as `Set-Content`, count as other commands, not as edits.
+
+```bash
+python -m checkagent check --log ~/.codex/sessions/2026/01/31/rollout-....jsonl
+```
 
 ## How it works
 

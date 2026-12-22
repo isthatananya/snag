@@ -10,7 +10,7 @@ Doom-loop rules (rules/) that fire are listed; a passing rule firing at the
 latest step turns a green light amber.
 
 Input, any of:
-  --log session.jsonl     any log an adapter reads (Claude Code, SWE-agent)
+  --log session.jsonl     any log an adapter reads (Claude Code, Codex, SWE-agent)
   --actions "search view run_repro! edit run_tests!"    compact history ("!" = step errored)
   --trajectory run.json   SWE-agent messages [{role, text}, ...]  or  [{action, error}, ...]
                           or {"actions": [...]}; "-" reads stdin
@@ -121,7 +121,7 @@ def main(argv=None) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--actions", help='compact history, e.g. "search view run_repro! edit"')
     g.add_argument("--trajectory", help="JSON file (or - for stdin)")
-    g.add_argument("--log", help="any agent log an adapter reads: Claude Code .jsonl, SWE-agent .traj")
+    g.add_argument("--log", help="any agent log an adapter reads: Claude Code or Codex .jsonl, SWE-agent .traj")
     ap.add_argument("--atlas", default=str(ATLAS))
     ap.add_argument("--json", action="store_true", help="print the verdict as JSON")
     ap.add_argument("--all-steps", action="store_true", help="check every prefix (replay)")
