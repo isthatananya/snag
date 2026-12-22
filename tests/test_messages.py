@@ -211,7 +211,27 @@ def test_hook_and_check_me_say_the_same(tmp_path, monkeypatch):
         if buf.getvalue():
             said += 1
             assert json.loads(buf.getvalue())["hookSpecificOutput"]["additionalContext"] == "Snag:\n" + check_me(session_path=str(log))
-    assert said == 3        # the light turning amber, then 3 and 5
+    assert said == 2        # 3 and 5; the light turning amber on the first failure has nothing to suggest
+
+
+@pytest.mark.parametrize("event", ["PostToolUse", "PostToolUseFailure"])
+def test_amber_needs_a_rule_or_a_supported_move(event, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(hook, "SEEN", tmp_path / "seen")
+    rule = {"id": "CA003", "name": "n", "status": "passed", "active": True, "fix_hint": "h"}
+    good, weak = [0.01, 0.05], [-0.01, 0.07]
+
+    def said(sid, light, ci, hits=()):
+        v = {**_verdict(ci, light=light), "state_light": light, "rules_hit": list(hits)}
+        hook.speak({"session_id": sid, "hook_event_name": event}, None, lambda shown: v, rules_only=False)
+        return capsys.readouterr().out
+
+    assert said("a", "amber", weak) == ""
+    assert "odds:" in compact_check(_verdict(weak))                 # check_me still answers when asked
+    assert said("b", "amber", weak, [{**rule, "now": {"say": ["x"], "due": False}}]) == ""     # not its turn to speak
+    assert "next: runs that read code next" in said("c", "amber", good)
+    assert "CA003" in said("d", "amber", weak, [rule])
+    assert "point of no return" in said("e", "red", weak)
+    assert said("a", "amber", weak) == "" and "next:" in said("a", "amber", good)              # silence is not remembered as said
 
 
 # ---- the loop metric ----

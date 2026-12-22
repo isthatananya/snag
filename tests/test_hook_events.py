@@ -50,6 +50,11 @@ class Session:
             self.result(tid, text, True)
         return self.send("PostToolUseFailure", tool_name=call[0], tool_input=call[1], tool_use_id=tid, error=text, is_interrupt=False)
 
+    def succeed(self, call, text):
+        tid = self.use(call)
+        self.result(tid, text, False)
+        return self.send("PostToolUse", tool_name=call[0], tool_input=call[1], tool_use_id=tid, tool_response=text)
+
     def reject(self, call, text=NOT_FOUND):
         tid = self.use(call)
         self.result(tid, text, True)
@@ -97,11 +102,15 @@ def test_batch_ignores_calls_that_sent_their_own_event(session):
 
 
 def test_success_event_keeps_its_name(session):
-    session.fail(BASH, TB)
-    tid = session.use(("Read", {"file_path": CWD + "\\app.py"}))
-    out = session.send("PostToolUse", tool_name="Read", tool_input={"file_path": CWD + "\\app.py"}, tool_use_id=tid,
-                       tool_response={"type": "text", "file": {"content": "x = 1"}})
-    assert out["hookEventName"] == "PostToolUse"
+    session.result(session.use(EDIT), "ok", False)
+    out = session.succeed(("Grep", {"pattern": "x"}), "app.py")
+    assert out["hookEventName"] == "PostToolUse" and "light: amber" in out["additionalContext"] and "next: " in out["additionalContext"]
+
+
+def test_amber_with_nothing_to_suggest_is_silent(session):
+    assert session.fail(BASH, TB) == {}
+    after_a_read = session.succeed(("Read", {"file_path": CWD + "\\app.py"}), "x = 1")["additionalContext"]
+    assert "next: runs that edited source next did better" in after_a_read          # amber too, but with a move to offer
 
 
 def test_parallel_calls_are_judged_one_at_a_time(session):
