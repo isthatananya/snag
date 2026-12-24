@@ -167,6 +167,7 @@ def codex(a) -> int:
         from .lights import build
         build()
         print("done. One step is left: Codex skips a new hook until you trust it. Start codex, type /hooks and trust Snag's two hooks.")
+        print("Check that it works: python -m checkagent doctor")
     return 0
 
 
@@ -202,7 +203,12 @@ def main(argv=None) -> int:
             from .lights import build
             build()
             print("done. Claude Code will add at most 4 lines to the agent's context, and only when there is something to act on.")
+            print("Check that it works: python -m checkagent doctor")
         return 0
+    from importlib.util import find_spec
+    if not find_spec("mcp"):
+        print(f"The MCP route needs one more package. Run: {sys.executable} -m pip install mcp")
+        return 1
     claude = shutil.which("claude")
     if not claude:
         print("claude CLI not found on PATH. Install Claude Code first: https://docs.claude.com/claude-code")

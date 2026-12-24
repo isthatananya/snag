@@ -4,7 +4,7 @@ Experimental. It warns Claude Code or Codex when it edits a file that has nothin
 
 ## Install
 
-Needs Python 3.12, and Claude Code 2.1.139 or newer (`claude --version`) or Codex 0.177 or newer (`codex --version`).
+Needs Python 3.11 or newer, and Claude Code 2.1.139 or newer (`claude --version`) or Codex 0.177 or newer (`codex --version`).
 
 ```bash
 git clone --depth 1 https://github.com/isthatananya/snag.git
@@ -46,7 +46,7 @@ For each warning: was it right or wrong? And did your agent drift without a warn
 
 ## What it can't do
 
-It can't see an agent that misunderstood you inside the right file. It stays quiet if your request names no code, files or functions. It caught 54% of wrong-task runs in testing, on short tasks.
+It can't see an agent that misunderstood you inside the right file. It stays quiet if your request names no code, files or functions. A later request lifts an earlier limit: after "only touch a.py", saying "now update b.py" allows `b.py`. Creating a new file never warns. It caught 54% of wrong-task runs in testing, on short tasks.
 
 ## Remove it
 

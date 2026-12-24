@@ -131,6 +131,8 @@ def main(argv=None) -> int:
         toks = tokens_from(a.actions)
     elif a.log:
         from .adapters import parse
+        if not Path(a.log).is_file():
+            ap.error(f"no such file: {a.log}")
         steps = parse(a.log)
         toks = [s.token for s in steps]
     else:

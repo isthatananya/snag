@@ -2,7 +2,7 @@
 
 **Find the step where a coding agent went wrong.** Snag builds one graph per task from **28,165 SWE-agent runs across 620 tasks**. Replay a failure, compare the paths other agents took, or check a Claude Code session as it runs.
 
-[**Try the replay**](https://snagcheck.vercel.app/#replay-panel) · [Check a log locally](https://snagcheck.vercel.app/#tool) · [Explore task graphs](https://snagcheck.vercel.app/explore.html) · [Read the results](#results)
+[**Install it in 2 minutes**](docs/try-snag.md) · [**Try the replay**](https://snagcheck.vercel.app/#replay-panel) · [Check a log locally](https://snagcheck.vercel.app/#tool) · [Explore task graphs](https://snagcheck.vercel.app/explore.html) · [Read the results](#results)
 
 <a href="https://snagcheck.vercel.app/">
   <picture>
@@ -23,10 +23,10 @@ For your own run, drop a Claude Code `.jsonl` or SWE-agent `.traj` file into the
 
 ## Quick start
 
-The Python package is called `checkagent`. The repository includes the graph data, so this example needs no API key, database server, or agent configuration. These commands were tested with Python 3.12.
+The Python package is called `checkagent`. The repository includes the graph data, so this example needs no API key, database server, or agent configuration. These commands were tested with Python 3.11 to 3.13. If `pip` refuses to install outside a virtual environment, follow [the setup guide](docs/try-snag.md).
 
 ```bash
-git clone https://github.com/isthatananya/snag.git
+git clone --depth 1 https://github.com/isthatananya/snag.git
 cd snag
 python -m pip install -r requirements.txt
 python -m checkagent check --actions "search view edit! edit!"
@@ -84,9 +84,18 @@ The hook listens to three events: `PostToolUse` for calls that succeeded, `PostT
 
 > **Earlier versions missed failed tool calls.** Versions before Dec 23, 2026 listen only to `PostToolUse`, which Claude Code doesn't send when a call fails or is rejected. Warnings about repeated errors and rejected edits therefore didn't appear at the moment of the failure. If you installed one of them, update your copy and run the installer again.
 
+### Check it, and read its warnings
+
+```bash
+python -m checkagent doctor
+python -m checkagent log
+```
+
+`doctor` runs the installed hook, for Claude Code and Codex, on a fake session that repeats one error, and shows what the agent would see. `log` lists the warnings so far. They are kept in `~/.snag/warnings.jsonl` on your machine and can include error messages, file names, and parts of your request. In Claude Code, each warning also shows you one line as it happens.
+
 ### The three MCP tools
 
-For Claude Code, use `python -m checkagent install claude-code --mcp` to register the server and copy the [skill](skill/check-agent/SKILL.md). For another MCP client, run `python -m checkagent mcp` over stdio from the repository root. The server opens the graph stores read-only.
+The MCP server needs one more package, `python -m pip install mcp`. For Claude Code, use `python -m checkagent install claude-code --mcp` to register the server and copy the [skill](skill/check-agent/SKILL.md). For another MCP client, run `python -m checkagent mcp` over stdio from the repository root. The server opens the graph stores read-only.
 
 | Tool | What to ask |
 | --- | --- |
@@ -219,6 +228,7 @@ The hook runs in that overhead experiment had the limitation described under [In
 ## Reproduce the analysis
 
 ```bash
+python -m pip install -r requirements-dev.txt
 python -m checkagent.demo --no-serve
 python -m pytest -q
 ```
