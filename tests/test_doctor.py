@@ -13,6 +13,8 @@ from checkagent.install import add_codex_hook, add_hook
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
+    monkeypatch.setenv("HOME", str(tmp_path))            # doctor runs the real hook, which writes ~/.snag
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setattr(doctor, "claude_version", lambda: (2, 1, 355))
     return tmp_path
 
