@@ -101,16 +101,14 @@ def test_batch_ignores_calls_that_sent_their_own_event(session):
         assert session.send("PostToolBatch", tool_calls=[{"tool_name": "Bash", "tool_input": BASH[1], "tool_use_id": tid, "tool_response": TB}]) == {}
 
 
-def test_success_event_keeps_its_name(session):
-    session.result(session.use(EDIT), "ok", False)
-    out = session.succeed(("Grep", {"pattern": "x"}), "app.py")
-    assert out["hookEventName"] == "PostToolUse" and "light: amber" in out["additionalContext"] and "next: " in out["additionalContext"]
-
-
-def test_amber_with_nothing_to_suggest_is_silent(session):
-    assert session.fail(BASH, TB) == {}
-    after_a_read = session.succeed(("Read", {"file_path": CWD + "\\app.py"}), "x = 1")["additionalContext"]
-    assert "next: runs that edited source next did better" in after_a_read          # amber too, but with a move to offer
+def test_an_amber_light_alone_is_silent(session):
+    """check_me has odds and a next move for these states; the hook keeps them to itself."""
+    from checkagent.tools import check_steps, compact_check
+    read = ("Read", {"file_path": CWD + "\\app.py"})
+    assert session.fail(BASH, TB) == {} and session.succeed(read, "x = 1") == {}
+    t = compact_check(check_steps(parse_events(session.lines, end_with_submit=False)[0]))
+    assert "light: amber" in t and "odds:" in t and "next: runs that edited source next did better" in t
+    assert session.succeed(EDIT, "ok") == {} and session.succeed(("Grep", {"pattern": "x"}), "app.py") == {}
 
 
 def test_parallel_calls_are_judged_one_at_a_time(session):
@@ -159,6 +157,24 @@ def test_install_keeps_line_endings(tmp_path, end):
     add_hook(f)
     assert f.read_bytes().count(b"\n") == f.read_bytes().count(end) and b"\r\r" not in f.read_bytes()
     assert remove_hook(f) and f.read_bytes() == before
+
+
+def test_a_plain_install_turns_the_goal_check_off(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setattr(install, "claude_version", lambda: None)
+    f = tmp_path / "settings.json"
+    env = lambda: json.loads(f.read_text(encoding="utf-8")).get("env")
+    f.write_text(json.dumps({"env": {"A": "1"}}), encoding="utf-8")
+    assert install.main(["claude-code", "--goal-check"]) == 0 and env() == {"A": "1", "SNAG_GOAL_CHECK": "1"}
+    assert install.main(["claude-code", "--dry-run"]) == 0 and "SNAG_GOAL_CHECK" in env()      # a dry run changes nothing
+    capsys.readouterr()
+    assert install.main(["claude-code"]) == 0 and env() == {"A": "1"}
+    assert "goal check: off" in capsys.readouterr().out
+    assert set(json.loads(f.read_text(encoding="utf-8"))["hooks"]) == set(EVENTS)              # the hook itself stays
+    f.unlink()
+    add_hook(f, goal_check=True)
+    add_hook(f)
+    assert env() is None                                            # nor an empty block of our own
 
 
 def test_uninstall_leaves_nothing_behind(tmp_path):

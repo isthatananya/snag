@@ -1,6 +1,8 @@
-# Try the goal check
+# The goal check (not ready)
 
-Experimental. It warns Claude Code or Codex when it edits a file that has nothing to do with what you asked, or one you told it not to touch. No model, nothing leaves your machine.
+**It's off by default, and it isn't ready to use.** In 46 real Claude Code and Codex sessions from one developer, it would have warned 14 times, and none of those warnings were right. Claude Code judged them, and nobody has checked that by hand. The instructions below are for people who want to help fix it. To try Snag, follow [the setup guide](try-snag.md) instead.
+
+It warns Claude Code or Codex when it edits a file that has nothing to do with what you asked, or one you told it not to touch. No model, nothing leaves your machine.
 
 ## Install
 
@@ -27,6 +29,8 @@ python -m checkagent install codex --goal-check
 ```
 
 Start `codex`, type `/hooks`, and trust Snag's two hooks. Codex skips them until you do. It checks edits made with `apply_patch`, not files written by shell commands. Live warnings were tested with `codex exec` only, not the desktop app.
+
+To turn it off again, run the same install command without `--goal-check`.
 
 Keep the folder, the hook runs from it. This also turns on Snag's normal warnings for repeated errors and rejected edits.
 

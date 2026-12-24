@@ -45,7 +45,7 @@ Across 355 tasks, runs that reached this state solved their task 7.7 percentage 
 
 ### What works in each tool
 
-| Tool | Log check (`check --log`, `report`) | Live warnings | Goal check (opt-in) |
+| Tool | Log check (`check --log`, `report`) | Live warnings | Goal check (off by default, not ready) |
 |---|---|---|---|
 | Claude Code 2.1.139+ | Yes | Yes | Yes |
 | Codex 0.177+ | Yes | Yes. A rejected patch is reported when the next patch is tried | Yes, for edits made with `apply_patch` |
@@ -78,7 +78,7 @@ python -m checkagent install claude-code --dry-run
 python -m checkagent install claude-code
 ```
 
-The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook stays silent on green, and on amber when it has no tested rule or supported next step to offer. Otherwise it adds a short message when it sees a new warning. It speaks about a repeated error only when three repeats fall within five steps. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
+The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook speaks only when one of the two [proven rules](#which-patterns-held-up) fires: the same error three times within five steps (CA003), or two edits in a row that were rejected or failed (CA001). It never gives odds. For those, use `check` or ask `check_me`. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
 
 The hook listens to three events: `PostToolUse` for calls that succeeded, `PostToolUseFailure` for calls that failed, and `PostToolBatch` for calls rejected before they ran, such as an edit whose text isn't in the file.
 
@@ -112,7 +112,7 @@ python -m checkagent install codex --dry-run
 python -m checkagent install codex
 ```
 
-Then start `codex`, type `/hooks`, and trust Snag's two hooks. Codex skips new hooks until you do. Add `--goal-check` to compare edits with your request as well. `--uninstall` removes the hooks.
+Then start `codex`, type `/hooks`, and trust Snag's two hooks. Codex skips new hooks until you do. It speaks for the same two rules as in Claude Code. `--uninstall` removes the hooks.
 
 The installer adds them to `~/.codex/hooks.json`, or to the directory set by `CODEX_HOME`. [Codex hooks](https://learn.chatgpt.com/docs/hooks) can add text to the agent's context, so no MCP server is needed.
 
@@ -214,7 +214,7 @@ The second comparison requires other runs to have lasted past the step where the
 
 A [separate overhead experiment](results/token_overhead.json) measured **+1.3% input tokens** for the hook (95% CI −6.8% to +10.7%) and **+57.3%** for compact MCP responses (+41.2% to +74.7%). The hook is the default because it can give feedback without asking the agent to call a tool.
 
-The hook runs in that overhead experiment had the limitation described under [Install](#install-claude-code): the hook never saw a failed tool call, so its overhead figure leaves out warnings sent on failures. The two solve-rate benchmarks above used the MCP tools instead of the hook. No benchmark has measured the fixed hook yet.
+The hook runs in that overhead experiment had the limitation described under [Install](#install-claude-code): the hook never saw a failed tool call, so its overhead figure leaves out warnings sent on failures. It also gave odds then, which it no longer does. The two solve-rate benchmarks above used the MCP tools instead of the hook. No benchmark has measured the fixed hook yet.
 
 [Follow the second SWE-bench Verified experiment](https://github.com/isthatananya/snag/pull/2). Its calibration runs are separate from the scored comparison.
 
@@ -224,7 +224,7 @@ The hook runs in that overhead experiment had the limitation described under [In
 - `report` still counts every repeat in a run, however far apart, to match the published rule. It also ends each finished log with a submit step, so a session with no edits or tests can turn red on its last step. In long sessions, read both with care.
 - Prior outcomes show associations. An agent that already misunderstood an issue might both repeat errors and fail.
 - The source runs used Llama 3.1 8B, 70B, and 405B with SWE-agent. Other agents, tools, and languages can behave differently.
-- The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental goal check (`python -m checkagent install claude-code --goal-check`) compares edited files with your request. It fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file, and it hasn't been tested on long sessions. [Results](results/drift.json) · [Rules](checkagent/drift.py)
+- The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental [goal check](docs/goal-check.md) compares edited files with your request. **It is off by default and not ready:** in the same 46 real sessions, it was right on 0 of 14 warnings. In an earlier test, it fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file. [Results](results/drift.json) · [Rules](checkagent/drift.py)
 - The parser approximates errors and clean tests from tool output. Two runs with the same state key can contain different code changes. A suggested action can have a wide confidence interval.
 
 ## Reproduce the analysis

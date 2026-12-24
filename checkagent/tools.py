@@ -184,7 +184,7 @@ def _supported(m: dict | None) -> str | None:
 
 
 def due_rule(v: dict) -> dict | None:
-    """The proven rule to speak about now, if any. check_me and the hook both ask here, so they say the same."""
+    """The proven rule to speak about now, if any. check_me and the hook both ask here, so they agree on when."""
     return next((h for h in v["rules_hit"] if h["status"] == "passed" and h["active"]
                  and (not h.get("now") or h["now"]["due"])), None)
 
@@ -192,6 +192,12 @@ def due_rule(v: dict) -> dict | None:
 def next_move(v: dict) -> str | None:
     """The first suggestion the evidence supports, if any."""
     return next((t for t in map(_supported, v["best_next"]) if t), None)
+
+
+def rule_message(v: dict, rule: dict) -> str:
+    """What the live hook says: the light and the rule's own words, never the odds."""
+    say = (rule.get("now") or {}).get("say") or [f"next: {rule['name']}: {rule['fix_hint']}"]
+    return "\n".join([f"light: {v['light']} ({v['state']})", *say[:-1], f"{say[-1]} ({rule['id']})"])
 
 
 def compact_check(v: dict) -> str:

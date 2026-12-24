@@ -1,6 +1,6 @@
 # Try Snag for a day
 
-Snag watches Claude Code or Codex while it works and speaks up when the agent looks stuck: the same error three times in a few steps, or edits that keep getting rejected. With `--goal-check` it also warns about edits you didn't ask for. No API key, no model, and nothing leaves your machine.
+Snag watches Claude Code or Codex while it works and speaks up when the agent looks stuck: the same error three times in a few steps, or edits that keep getting rejected. No API key, no model, and nothing leaves your machine.
 
 You need Python 3.11 or newer, and Claude Code 2.1.139+ or Codex 0.177+.
 
@@ -30,11 +30,9 @@ py -m venv .venv
 Then pick your agent. On Windows, write `.venv\Scripts\python` instead of `python` from here on.
 
 ```bash
-python -m checkagent install claude-code --goal-check
-python -m checkagent install codex --goal-check
+python -m checkagent install claude-code
+python -m checkagent install codex
 ```
-
-`--goal-check` is experimental. It also warns when the agent edits a file you told it not to touch, or one that has nothing to do with your request. Leave it out if you only want the basics.
 
 **Codex only:** start `codex`, type `/hooks`, and trust Snag's two hooks. Codex skips them until you do.
 
@@ -76,6 +74,6 @@ Then delete the `snag` folder and `~/.snag`.
 ## What it can't do yet
 
 - The warnings are based on 28,165 recorded runs of a different agent (SWE-agent, Python repos). Nobody has measured yet whether Snag makes Claude Code or Codex solve more tasks. That's partly what your feedback is for.
-- Newer agents seem to loop rarely, so you may see no warnings about errors at all. Edits you didn't ask for are the more useful thing to watch.
+- Newer agents seem to loop rarely, so you may see no warnings about errors at all.
 - It can't tell when the agent misunderstood you but is working in the right file.
 - Cursor isn't supported yet.

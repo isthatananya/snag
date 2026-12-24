@@ -2,10 +2,10 @@
 python -m checkagent install codex [--goal-check] [--dry-run] [--uninstall]
 
 Default: a hook in <config>/settings.json (checkagent/hook_start.py) on three events: PostToolUse,
-PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they ran). It is silent while
-there is nothing to act on, and adds at most 4 lines to the agent's context when the light is red, a proven
-rule fires, or an amber state has a supported next move. No tool calls and no extra turns: on bench v2 it added about 1% input tokens,
-against about 60% for the MCP route (results/token_overhead.json).
+PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they ran). It is silent
+unless a proven rule fires (CA001 or CA003), and then adds at most 4 lines to the agent's context. No tool
+calls and no extra turns: on bench v2 an earlier, more talkative version added about 1% input tokens, against
+about 60% for the MCP route (results/token_overhead.json).
 
 --mcp (opt-in): the three tools instead, so the agent can ask on demand.
   1. claude mcp add checkagent --scope user -e PYTHONPATH=<repo> -- <python> -m checkagent mcp
@@ -88,7 +88,9 @@ def _save(settings: Path, cfg: dict) -> None:
 
 
 def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) -> dict:
-    """Merge the hook into a Claude Code settings.json, replacing any earlier install and keeping everything else."""
+    """Merge the hook into a Claude Code settings.json, replacing any earlier install and keeping everything else.
+
+    The goal check is on only if this install asks for it, so a plain install turns off an earlier one."""
     cfg = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
     hooks = cfg.setdefault("hooks", {})
     _drop_ours(hooks)
@@ -97,6 +99,10 @@ def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) ->
         hooks.setdefault(event, []).append(entry if event == "PostToolBatch" else {"matcher": "*", **entry})
     if goal_check:
         cfg.setdefault("env", {})["SNAG_GOAL_CHECK"] = "1"
+    elif "SNAG_GOAL_CHECK" in cfg.get("env", {}):
+        del cfg["env"]["SNAG_GOAL_CHECK"]
+        if not cfg["env"]:
+            del cfg["env"]
     if not dry_run:
         settings.parent.mkdir(parents=True, exist_ok=True)
         _save(settings, cfg)
@@ -178,7 +184,7 @@ def main(argv=None) -> int:
     ap.add_argument("--mcp", action="store_true", help="opt in to the MCP server and skill instead of the hook")
     ap.add_argument("--hook", action="store_true", help=argparse.SUPPRESS)  # the default; kept for old docs
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--goal-check", action="store_true", help="experimental: also compare edits with your request")
+    ap.add_argument("--goal-check", action="store_true", help="experimental and not ready: also compare edits with your request (off unless you pass this)")
     ap.add_argument("--uninstall", action="store_true", help="remove the hook and the goal check setting")
     a = ap.parse_args(argv)
     if a.target == "codex":
@@ -198,11 +204,12 @@ def main(argv=None) -> int:
             return 1
         e = hook_entry()
         print(f"add hook to {settings} for {', '.join(EVENTS)}: {' '.join([e['command'], *e['args']])}")
+        print(f"goal check: {'on (experimental, not ready)' if a.goal_check else 'off'}")
         add_hook(settings, a.dry_run, a.goal_check)
         if not a.dry_run:
             from .lights import build
             build()
-            print("done. Claude Code will add at most 4 lines to the agent's context, and only when there is something to act on.")
+            print("done. Claude Code will add at most 4 lines to the agent's context, and only when it repeats an error or its edits keep failing.")
             print("Check that it works: python -m checkagent doctor")
         return 0
     from importlib.util import find_spec
