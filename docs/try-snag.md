@@ -1,6 +1,6 @@
 # Try Snag for a day
 
-Snag watches Claude Code or Codex while it works and speaks up when the agent is stuck: the same error three times, or edits that keep getting rejected. No API key, no model, and nothing leaves your machine.
+Snag watches Claude Code or Codex while it works and speaks up when the agent looks stuck: the same error three times in a few steps, or edits that keep getting rejected. With `--goal-check` it also warns about edits you didn't ask for. No API key, no model, and nothing leaves your machine.
 
 You need Python 3.11 or newer, and Claude Code 2.1.139+ or Codex 0.177+.
 
@@ -54,12 +54,6 @@ Snag is quiet most of the time. That's normal: it speaks only when something loo
 python -m checkagent log
 ```
 
-You can also check a session you already have, including old ones that went badly. Claude Code keeps them in `~/.claude/projects/`, Codex in `~/.codex/sessions/`.
-
-```bash
-python -m checkagent report path/to/session.jsonl --format md
-```
-
 ## 4. Tell me what happened
 
 1. Did the install work the first time? If not, where did it stop?
@@ -82,5 +76,6 @@ Then delete the `snag` folder and `~/.snag`.
 ## What it can't do yet
 
 - The warnings are based on 28,165 recorded runs of a different agent (SWE-agent, Python repos). Nobody has measured yet whether Snag makes Claude Code or Codex solve more tasks. That's partly what your feedback is for.
+- Newer agents seem to loop rarely, so you may see no warnings about errors at all. Edits you didn't ask for are the more useful thing to watch.
 - It can't tell when the agent misunderstood you but is working in the right file.
 - Cursor isn't supported yet.

@@ -78,7 +78,7 @@ python -m checkagent install claude-code --dry-run
 python -m checkagent install claude-code
 ```
 
-The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook stays silent on green, and on amber when it has no tested rule or supported next step to offer. Otherwise it adds a short message when it sees a new warning. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
+The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook stays silent on green, and on amber when it has no tested rule or supported next step to offer. Otherwise it adds a short message when it sees a new warning. It speaks about a repeated error only when three repeats fall within five steps. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
 
 The hook listens to three events: `PostToolUse` for calls that succeeded, `PostToolUseFailure` for calls that failed, and `PostToolBatch` for calls rejected before they ran, such as an edit whose text isn't in the file.
 
@@ -220,6 +220,8 @@ The hook runs in that overhead experiment had the limitation described under [In
 
 ### Limits
 
+- **Loops look rare in newer agents.** In 46 real Claude Code and Codex sessions from one developer, 2 had a loop. An earlier version of the live warning would have spoken 16 times on them, and 2 of those were loops, so it now needs three repeats [close together](results/ca003_window.json). Claude Code labelled those sessions, and nobody has checked the labels by hand.
+- `report` still counts every repeat in a run, however far apart, to match the published rule. It also ends each finished log with a submit step, so a session with no edits or tests can turn red on its last step. In long sessions, read both with care.
 - Prior outcomes show associations. An agent that already misunderstood an issue might both repeat errors and fail.
 - The source runs used Llama 3.1 8B, 70B, and 405B with SWE-agent. Other agents, tools, and languages can behave differently.
 - The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental goal check (`python -m checkagent install claude-code --goal-check`) compares edited files with your request. It fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file, and it hasn't been tested on long sessions. [Results](results/drift.json) · [Rules](checkagent/drift.py)

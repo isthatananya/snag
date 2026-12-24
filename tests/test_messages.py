@@ -149,7 +149,8 @@ def test_edit_target_is_the_file_or_nothing(cmd, want):
 def test_an_edit_with_an_unknown_file_leaves_the_edits_out():
     t = compact_check(check_steps([S("run_repro!", line=TYPE), S("edit", "a.py"), S("edit", ""), S("run_repro!", line=TYPE), S("run_repro!", line=TYPE)]))
     assert "same error 3 times" in t and "edits" not in t
-    run = [S("run_repro!", line=TYPE), *[S("edit", f"{c}.py") for c in "abcde"], S("run_repro!", line=TYPE), S("run_repro!", line=TYPE)]
+    bad, ed = S("run_repro!", line=TYPE), {c: S("edit", f"{c}.py") for c in "abcde"}
+    run = [bad, ed["a"], ed["b"], bad, ed["c"], bad, ed["d"], ed["e"], bad, bad]
     assert "5 edits to a.py, b.py and 3 more files" in compact_check(check_steps(run))
 
 
@@ -252,3 +253,26 @@ def test_loop_metric():
     from checkagent.rules import load_runs
     r = m.summary([x["step_objs"] for x in load_runs() if x["split"] == "train"])
     assert (r["reached"], round(100 * r["hit_again_rate"]), round(r["mean_more_times"], 1)) == (5905, 71, 7.8)
+
+
+def test_repeats_must_come_close_together():
+    """Three hits spread over a long session are usually three separate problems."""
+    bad = S("run_repro!", line=TYPE)
+
+    def said(*gaps):
+        run = [bad]
+        for g in gaps:
+            run += [S("view", "a.py")] * (g - 1) + [bad]
+        return "same error" in compact_check(check_steps(run))
+    assert said(1, 1) and said(1, 2) and said(2, 3)
+    assert not said(6, 2) and not said(1, 54) and not said(66, 29) and not said(537, 42)
+    assert said(200, 1, 1)                      # an old hit doesn't hide a new loop
+    run = [bad] + [S("view", "a.py")] * 200 + [bad, bad, bad]
+    assert "same error 3 times" in compact_check(check_steps(run))       # and isn't counted in it
+
+
+def test_a_clean_summary_is_not_an_error():
+    def said(line):
+        return "same error" in compact_check(check_steps([S("run_repro!", line=line)] * 3))
+    assert not said("0 errors, 5 warnings") and not said("24 passed, 0 failed")
+    assert said("2 failed, 0 errors") and said("10 errors")
