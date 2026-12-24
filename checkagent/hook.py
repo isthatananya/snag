@@ -1,4 +1,4 @@
-"""Claude Code hook mode: the light without tool calls.
+"""Hook mode: a warning when a proven rule fires, without tool calls.
 
     python -m checkagent hook        (`install claude-code` registers hook_start.py, which runs this)
 
@@ -7,12 +7,11 @@ Claude Code passes one event on stdin. Which one depends on how the call ended:
   PostToolUseFailure  it ran and failed (a command that exits non-zero); `error` holds the output
   PostToolBatch       sent after every batch, with `tool_calls`. A call rejected before it ran (an Edit
                       whose old_string is not in the file) sends no event of its own, so this is the
-                      only place to see it. We look at those calls only, and only for a rule warning.
+                      only place to see it. We look at those calls only.
 We rebuild the session's steps with that agent's adapter, add the call that just finished, and run the
-same check as check_me (query 09 plus the rulebook). Nothing is printed while the light is green, or
-amber with no proven rule and no supported next move to offer. When it is red, or there is a rule or a
-move to pass on, we add the compact answer to the agent's context, once per new state, so the agent pays
-no tool call and no extra turn. No model makes the call.
+same check as check_me. We speak only when a proven rule (CA001 or CA003) is due, and say each loop once
+per count. The light alone, whatever its colour, is never a reason to speak, and the odds are left to
+check_me, `check` and the MCP tools. No tool call, no extra turn, and no model makes the call.
 """
 from __future__ import annotations
 
@@ -83,21 +82,19 @@ def session_events(ev: dict) -> list[dict]:
     return out + ([] if seen_use else [use]) + ([] if seen_use and seen_result else [result])
 
 
-def verdict(events: list[dict], shown: str | None = None) -> dict | None:
+def verdict(events: list[dict]) -> dict | None:
     from .adapters.claude_code import parse_events
-    return steps_verdict(parse_events(events, end_with_submit=False)[0], shown)
+    return steps_verdict(parse_events(events, end_with_submit=False)[0])
 
 
-def steps_verdict(steps: list, shown: str | None = None) -> dict | None:
-    """None when there is nothing to say: no proven rule can fire here, and the light is green or already `shown`."""
+def steps_verdict(steps: list) -> dict | None:
+    """None when no proven rule can fire here: they all need the latest step to have failed."""
     from .lights import light, load
     if not steps:
         return None
     table = load()
     if not steps[-1].error and table["rules_need_error"] and not os.environ.get("CHECKAGENT_HOOK_LOG"):
-        row = light([s.token for s in steps], table)
-        if row["light"] == "green" or f"state|{row['light']}|{row['state']}" == shown:
-            return None
+        return None
     from .tools import check_steps
     return check_steps(steps, "hook", look=lambda toks: light(toks, table))
 
@@ -204,12 +201,11 @@ def codex(ev: dict, goal: bool = False) -> int:
         steps = to_steps(records, end_with_submit=False)
     except Exception:  # a hook must never break the agent's session
         return 0
-    return speak(ev, g, lambda shown: steps_verdict(steps, shown), rules_only=before, agent="codex")
+    return speak(ev, g, lambda: steps_verdict(steps), agent="codex")
 
 
 def claude_code(ev: dict) -> int:
-    batch = _name(ev) == "PostToolBatch"
-    if batch:
+    if _name(ev) == "PostToolBatch":
         ev = rejected_call(ev)
         if not ev:
             return 0
@@ -223,11 +219,11 @@ def claude_code(ev: dict) -> int:
         g = goal_check(ev, session)
     except Exception:
         g = None
-    return speak(ev, g, lambda shown: verdict(session, shown), rules_only=batch)
+    return speak(ev, g, lambda: verdict(session))
 
 
-def speak(ev: dict, g: str | None, look, rules_only: bool, agent: str = "claude-code") -> int:
-    """Say the goal check's message `g`, or what `look(shown)` finds, unless this session has heard it."""
+def speak(ev: dict, g: str | None, look, agent: str = "claude-code") -> int:
+    """Say the goal check's message `g`, or the proven rule due in the verdict from `look()`, once per session."""
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
         _say(ev, g, agent)
         return 0
@@ -237,9 +233,8 @@ def speak(ev: dict, g: str | None, look, rules_only: bool, agent: str = "claude-
     if os.path.isfile(memory):
         with open(memory, encoding="utf-8") as f:
             said = f.read().splitlines()
-    shown = next((x for x in reversed(said) if x.startswith("state|")), None)
     try:
-        v = look(shown)
+        v = look()
     except Exception:
         return 0
     if os.environ.get("CHECKAGENT_HOOK_LOG"):   # bench bookkeeping: one line per hook call
@@ -247,26 +242,19 @@ def speak(ev: dict, g: str | None, look, rules_only: bool, agent: str = "claude-
             f.write(json.dumps({"tool": ev.get("tool_name"), "light": v and v["light"], "state": v and v["state"]}) + "\n")
     if not v:
         return 0
-    from .tools import compact_check, due_rule, next_move
+    from .tools import due_rule, rule_message
     rule = due_rule(v)
-    if not rule and (rules_only or v["state_light"] == "green"):
+    if not rule:
         return 0
-    if not rule and v["light"] == "amber" and not next_move(v):     # only odds to report: nothing the agent can act on
+    # a rule that describes its loop is due only at the counts it speaks at; one that doesn't speaks once per state
+    now = rule.get("now")
+    key = f"{rule['id']}|" + (f"{now['key']}|{now['count']}".replace("\n", " ") if now else v["state"])
+    if key in said:
         return 0
-    now = rule.get("now") if rule else None
-    state = f"state|{v['light']}|{v['state']}" + (f"|{rule['id']}" if rule and not now else "")
-    if now:    # the rule only comes back as due at the counts it speaks at; say each of them once
-        new = [f"{rule['id']}|{now['key']}|{now['count']}".replace("\n", " "), state]
-        if new[0] in said:
-            return 0
-    else:      # a state is said again only after a different one
-        new = [state]
-        if shown == state:
-            return 0
     os.makedirs(SEEN, exist_ok=True)
     with open(memory, "w", encoding="utf-8") as f:
-        f.write("\n".join([*said, *new][-200:]))
-    _say(ev, compact_check(v), agent)
+        f.write("\n".join([*said, key][-200:]))
+    _say(ev, rule_message(v, rule), agent)
     return 0
 
 

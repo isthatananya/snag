@@ -9,7 +9,7 @@ from checkagent.adapters.base import Step, error_line, error_signature
 from checkagent.adapters.claude_code import parse_events
 from checkagent.adapters.swe_agent import steps_from_pairs
 from checkagent.rules import fire
-from checkagent.tools import check_steps, compact_check
+from checkagent.tools import check_steps, compact_check, due_rule, rule_message
 
 
 def S(tok, target="", line=None, raw=""):
@@ -149,7 +149,8 @@ def test_edit_target_is_the_file_or_nothing(cmd, want):
 def test_an_edit_with_an_unknown_file_leaves_the_edits_out():
     t = compact_check(check_steps([S("run_repro!", line=TYPE), S("edit", "a.py"), S("edit", ""), S("run_repro!", line=TYPE), S("run_repro!", line=TYPE)]))
     assert "same error 3 times" in t and "edits" not in t
-    run = [S("run_repro!", line=TYPE), *[S("edit", f"{c}.py") for c in "abcde"], S("run_repro!", line=TYPE), S("run_repro!", line=TYPE)]
+    bad, ed = S("run_repro!", line=TYPE), {c: S("edit", f"{c}.py") for c in "abcde"}
+    run = [bad, ed["a"], ed["b"], bad, ed["c"], bad, ed["d"], ed["e"], bad, bad]
     assert "5 edits to a.py, b.py and 3 more files" in compact_check(check_steps(run))
 
 
@@ -211,27 +212,38 @@ def test_hook_and_check_me_say_the_same(tmp_path, monkeypatch):
         if buf.getvalue():
             said += 1
             assert json.loads(buf.getvalue())["hookSpecificOutput"]["additionalContext"] == "Snag:\n" + check_me(session_path=str(log))
-    assert said == 2        # 3 and 5; the light turning amber on the first failure has nothing to suggest
+    assert said == 2        # 3 and 5
 
 
-@pytest.mark.parametrize("event", ["PostToolUse", "PostToolUseFailure"])
-def test_amber_needs_a_rule_or_a_supported_move(event, tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("agent", ["claude-code", "codex"])
+@pytest.mark.parametrize("light", ["green", "amber", "red", "unknown"])
+def test_the_hook_speaks_only_for_a_proven_rule_that_is_due(light, agent, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(hook, "SEEN", tmp_path / "seen")
     rule = {"id": "CA003", "name": "n", "status": "passed", "active": True, "fix_hint": "h"}
-    good, weak = [0.01, 0.05], [-0.01, 0.07]
+    base = {**_verdict([0.01, 0.05], light=light), "state_light": light}        # the odds and a supported next move are there
 
-    def said(sid, light, ci, hits=()):
-        v = {**_verdict(ci, light=light), "state_light": light, "rules_hit": list(hits)}
-        hook.speak({"session_id": sid, "hook_event_name": event}, None, lambda shown: v, rules_only=False)
+    def said(sid, **hit):
+        v = {**base, "rules_hit": [{**rule, **hit}] if hit else []}
+        assert hook.speak({"session_id": sid, "hook_event_name": "PostToolUse"}, None, lambda: v, agent=agent) == 0
         return capsys.readouterr().out
 
-    assert said("a", "amber", weak) == ""
-    assert "odds:" in compact_check(_verdict(weak))                 # check_me still answers when asked
-    assert said("b", "amber", weak, [{**rule, "now": {"say": ["x"], "due": False}}]) == ""     # not its turn to speak
-    assert "next: runs that read code next" in said("c", "amber", good)
-    assert "CA003" in said("d", "amber", weak, [rule])
-    assert "point of no return" in said("e", "red", weak)
-    assert said("a", "amber", weak) == "" and "next:" in said("a", "amber", good)              # silence is not remembered as said
+    assert "odds:" in compact_check(base)                           # check_me still answers when asked
+    assert said("a") == ""
+    assert said("a", status="unproven") == "" and said("a", active=False) == ""
+    assert said("a", now={"say": ["x"], "due": False, "key": "k", "count": 4}) == ""       # not its turn to speak
+    due = {"say": ["loop", "next: stop"], "due": True, "key": "k", "count": 3}
+    out = said("a", now=due)
+    assert "loop\\nnext: stop (CA003)" in out
+    assert said("a", now=due) == ""                                 # each loop once per count
+    hint = said("b", now={**due, "say": None}) + said("c", now=None)
+    assert hint.count("next: n: h (CA003)") >= 2                    # the general hint, on red too
+    assert not any(w in out + hint for w in ("odds", "pts", "did better", "point of no return"))
+
+
+def test_rejected_edits_on_an_unknown_file_give_the_hint_without_odds():
+    v = check_steps([S("edit!", "", "not found")] * 2)
+    t = rule_message(v, due_rule(v))
+    assert t.splitlines()[1].startswith("next: edit-reject spiral: Stop editing.") and t.endswith("(CA001)") and "odds" not in t
 
 
 # ---- the loop metric ----
@@ -252,3 +264,26 @@ def test_loop_metric():
     from checkagent.rules import load_runs
     r = m.summary([x["step_objs"] for x in load_runs() if x["split"] == "train"])
     assert (r["reached"], round(100 * r["hit_again_rate"]), round(r["mean_more_times"], 1)) == (5905, 71, 7.8)
+
+
+def test_repeats_must_come_close_together():
+    """Three hits spread over a long session are usually three separate problems."""
+    bad = S("run_repro!", line=TYPE)
+
+    def said(*gaps):
+        run = [bad]
+        for g in gaps:
+            run += [S("view", "a.py")] * (g - 1) + [bad]
+        return "same error" in compact_check(check_steps(run))
+    assert said(1, 1) and said(1, 2) and said(2, 3)
+    assert not said(6, 2) and not said(1, 54) and not said(66, 29) and not said(537, 42)
+    assert said(200, 1, 1)                      # an old hit doesn't hide a new loop
+    run = [bad] + [S("view", "a.py")] * 200 + [bad, bad, bad]
+    assert "same error 3 times" in compact_check(check_steps(run))       # and isn't counted in it
+
+
+def test_a_clean_summary_is_not_an_error():
+    def said(line):
+        return "same error" in compact_check(check_steps([S("run_repro!", line=line)] * 3))
+    assert not said("0 errors, 5 warnings") and not said("24 passed, 0 failed")
+    assert said("2 failed, 0 errors") and said("10 errors")

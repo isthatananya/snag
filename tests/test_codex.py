@@ -116,11 +116,10 @@ def test_live_warnings(session):
     assert not any("goal check" in x[1] for x in said)
 
 
-def test_amber_with_nothing_to_suggest_is_silent(session):
-    i = next(i for i, r in enumerate(ROWS) if (r["payload"].get("item") or {}).get("exit_code") == 1)
-    assert session.send(i + 1, "PostToolUse", "Bash", ROWS[i]["payload"]["item"]["id"]) == {}
-    amber = [t for _, t in session.replay() if t.startswith("Snag:\nlight: amber")]
-    assert amber and all("next: " in t or "(CA" in t for t in amber)
+def test_only_proven_rules_speak(session):
+    said = [t for _, t in session.replay()]
+    assert len(said) == 2 and "(CA003)" in said[0] and "(CA001)" in said[1]
+    assert not any("odds" in t or "did better" in t for t in said)
 
 
 def test_goal_check_is_opt_in_and_speaks_on_the_edit(session):
@@ -158,6 +157,7 @@ def test_install_upgrade_uninstall(tmp_path, monkeypatch, capsys):
     hooks = json.loads(f.read_text(encoding="utf-8"))["hooks"]
     assert [len(hooks[e]) for e in ("PreToolUse", "PostToolUse")] == [1, 2]
     assert hooks["PostToolUse"][1]["hooks"][0]["command"].endswith("codex --goal-check")
+    assert install.main(["codex"]) == 0 and "--goal-check" not in f.read_text(encoding="utf-8")     # a plain install turns it off
     assert install.main(["codex", "--uninstall"]) == 0 and json.loads(f.read_text(encoding="utf-8")) == mine
     f.unlink()
     install.main(["codex"])
