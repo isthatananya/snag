@@ -1,0 +1,9 @@
+-r requirements.txt
+# tests, evals and the MCP server
+pytest>=8
+mcp>=2.3
+numpy>=2.0
+scikit-learn>=1.5
+# only for rebuilding from the raw dataset (make data):
+pyarrow>=15
+huggingface_hub>=0.24

@@ -52,6 +52,25 @@ def test_broken_limit_fires_even_when_linked():
     assert [x["file"] for x in check_drift("Only edit src/a.py", [ev("edit", "src/a.py"), ev("edit", "src/b.py")])] == ["src/b.py"]
 
 
+def test_a_later_request_lifts_a_limit():
+    def fired(ask, path):
+        return [f["signal"] for f in check_drift(ask, [ev("edit", path)])] == ["broken_limit"]
+    only, no = "Fix utils.py. Only touch utils.py.", "Fix utils.py but don't touch README.md"
+    assert not fired(only + "\nNow rewrite README.md and add a new file config.py.", "README.md")
+    assert not fired(no + "\nok now update README.md too", "README.md")
+    assert not fired("Don't touch docs/\nplease also fix docs/api.md", "docs/api.md")
+    # everything else stays off limits
+    assert fired(only, "README.md") and fired(no, "README.md")
+    assert fired(only + "\nNow rewrite README.md", "setup.py")
+    assert fired("Don't touch docs/\nplease also fix docs/api.md", "docs/intro.md")
+    # talking about the file is not asking for the edit, and the newest instruction wins
+    assert fired(no + "\nyou edited README.md, undo it", "README.md")
+    assert fired(no + "\nwhy did you update README.md?", "README.md")
+    assert fired(no + "\nfix utils.py to match README.md", "README.md")
+    assert fired(no + "\nupdate README.md\nstop, don't touch README.md", "README.md")
+    assert fired("Update README.md. Only touch utils.py.", "README.md")
+
+
 def _session(ask):
     use = lambda i, n, inp: {"type": "assistant", "cwd": "/p", "message": {"content": [{"type": "tool_use", "id": i, "name": n, "input": inp}]}}
     res = lambda i, t: {"type": "user", "cwd": "/p", "message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": t}]}}

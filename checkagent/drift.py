@@ -3,7 +3,8 @@
 The state atlas looks at how a run is going, never at what it is for, so an agent that calmly
 solves the wrong problem stays green. This module compares each edit with the user's own words.
 
-  broken_limit    the user said "don't touch X" (or "only change X") and the agent edited against it
+  broken_limit    the user said "don't touch X" (or "only change X") and the agent edited against it;
+                  a later request to edit X lifts it
   unlinked_edit   the agent edited an existing file that nothing connects to the request
 
 A file is linked to the request when any of these holds:
@@ -30,6 +31,10 @@ _SPAN = re.compile(r"`([^`\n]{2,80})`")
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
 _NEG = re.compile(r"\b(?:do not|don'?t|dont|never|without|avoid)\s+(?:\w+\s+){0,2}?(?:touch|edit|modify|chang|alter|mess)\w*|\bleave\b(?=.{0,80}\balone\b)", re.I)
 _ONLY = re.compile(r"\bonly\s+(?:touch|edit|modify|change|work (?:on|in))\b", re.I)
+# "now update X", "ok, please also rewrite X": the user asking for an edit, not talking about one
+_ASKS = re.compile(r"\s*(?:(?:ok(?:ay)?|now|also|and|please|next|yes|actually|go ahead and|(?:you|u) (?:can|may|should)|can you|could you)\b[\s,:]*)*"
+                   r"(?:edit|modify|change|touch|update|rewrite|fix|add|create|write|remove|delete|refactor|rename)\b", re.I)
+_ASIDE = re.compile(r"\b(?:so|like|using|from|based|match\w*|per|according|because|since)\b", re.I)     # "fix a.py to match b.py"
 _CLAUSE = re.compile(r"[\n;!?]|\.(?=\s|$)|,?\s+(?:but|instead|then)\s+", re.I)
 # identifiers that say nothing about which part of a repo is meant
 STOP = set("""self none true false null undefined import from class return print python python3 pytest unittest
@@ -78,6 +83,23 @@ def limits(ask: str) -> tuple[set[str], set[str]]:
     return no, only - no
 
 
+def lifted(ask: str) -> set[str]:
+    """Files the user asked to edit after setting a limit: "only touch a.py", then "now update b.py".
+
+    The newest instruction wins, so a limit set after that takes the file back.
+    """
+    out, limited = set(), False
+    for clause in _CLAUSE.split(ask):
+        no, only = limits(clause)
+        if no or only:
+            limited = True
+            out = set() if only else {f for f in out if not any(_covers(r, f) for r in no)}
+        elif limited and (m := _ASKS.match(clause)) and not _NEG.search(clause):
+            tail = _ASIDE.split(clause[m.end():])[0]
+            out.update(norm(x) for x in _FILE.findall(tail) + _DIR.findall(tail))
+    return out
+
+
 def _covers(rule: str, path: str) -> bool:
     if rule.endswith("/"):
         return path.startswith(rule) or f"/{rule}" in f"/{path}"
@@ -100,6 +122,7 @@ def check_drift(ask: str, events: list[Event]) -> list[dict]:
     tops = {norm(e.path).split("/")[0].lower() for e in events if "/" in e.path}
     want = terms(ask) - tops
     no, only = limits(ask)
+    free = lifted(ask)
     linked: set[str] = set()
     linked_text: list[str] = []
     seen: dict[str, str] = {}
@@ -141,8 +164,9 @@ def check_drift(ask: str, events: list[Event]) -> list[dict]:
         elif e.kind == "create":
             created.add(p)
         elif e.kind == "edit" and p and p not in created:
-            bad = next((r for r in no if _covers(r, p)), None)
-            if bad or (only and not any(_covers(r, p) for r in only)):
+            allowed = any(_covers(r, p) for r in free)
+            bad = None if allowed else next((r for r in no if _covers(r, p)), None)
+            if bad or (only and not allowed and not any(_covers(r, p) for r in only)):
                 if (p, "limit") not in done:
                     done.add((p, "limit"))
                     found.append({"step": i, "signal": "broken_limit", "file": p,

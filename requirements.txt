@@ -1,8 +1,2 @@
+# all the hook, check and report need
 relate-db>=1.6
-numpy>=2.0
-scikit-learn>=1.5
-pytest>=8
-# only for rebuilding from the raw dataset (make data):
-pyarrow>=15
-huggingface_hub>=0.24
-mcp>=2.3

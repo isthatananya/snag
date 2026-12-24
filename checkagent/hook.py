@@ -25,6 +25,7 @@ import sys
 TEMP = next((os.environ[k] for k in ("TMPDIR", "TEMP", "TMP") if os.environ.get(k)), "/tmp")
 SEEN = os.path.join(TEMP, "checkagent-hook")
 STEPS = {"Grep", "Glob", "LS", "Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"}
+LOG = os.path.join(os.path.expanduser("~"), ".snag", "warnings.jsonl")
 GOAL_LOG = os.path.join(os.path.expanduser("~"), ".snag", "goal-checks.jsonl")
 
 
@@ -133,9 +134,30 @@ def _name(ev: dict) -> str:
     return ev.get("hook_event_name") or "PostToolUse"
 
 
-def _say(ev: dict, text: str) -> None:
-    """Claude Code drops the answer unless it names the event that was received."""
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": _name(ev), "additionalContext": "Snag:\n" + text}}))
+def _say(ev: dict, text: str, agent: str = "claude-code") -> None:
+    """Claude Code drops the answer unless it names the event that was received.
+
+    additionalContext goes to the agent. systemMessage shows the person one line, in Claude Code only.
+    """
+    out = {"hookSpecificOutput": {"hookEventName": _name(ev), "additionalContext": "Snag:\n" + text}}
+    if agent == "claude-code":
+        lines = [x for x in text.splitlines() if not x.startswith("light:")]
+        out["systemMessage"] = "Snag: " + (lines or [text])[0]
+    print(json.dumps(out))
+    _log(ev, text, agent)
+
+
+def _log(ev: dict, text: str, agent: str) -> None:
+    """Keep each warning on this machine, so the person can read it later: python -m checkagent log"""
+    import time
+    path = os.environ.get("SNAG_LOG") or LOG
+    folder = str(ev.get("cwd") or "").replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "agent": agent, "folder": folder, "text": text}) + "\n")
+    except OSError:
+        pass
 
 
 def rejected_call(ev: dict) -> dict | None:
@@ -182,7 +204,7 @@ def codex(ev: dict, goal: bool = False) -> int:
         steps = to_steps(records, end_with_submit=False)
     except Exception:  # a hook must never break the agent's session
         return 0
-    return speak(ev, g, lambda shown: steps_verdict(steps, shown), rules_only=before)
+    return speak(ev, g, lambda shown: steps_verdict(steps, shown), rules_only=before, agent="codex")
 
 
 def claude_code(ev: dict) -> int:
@@ -204,10 +226,10 @@ def claude_code(ev: dict) -> int:
     return speak(ev, g, lambda shown: verdict(session, shown), rules_only=batch)
 
 
-def speak(ev: dict, g: str | None, look, rules_only: bool) -> int:
+def speak(ev: dict, g: str | None, look, rules_only: bool, agent: str = "claude-code") -> int:
     """Say the goal check's message `g`, or what `look(shown)` finds, unless this session has heard it."""
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
-        _say(ev, g)
+        _say(ev, g, agent)
         return 0
     sid = re.sub(r"[^\w-]", "_", str(ev.get("session_id") or ev.get("transcript_path") or "none"))[-80:]
     memory = os.path.join(SEEN, sid)
@@ -244,7 +266,7 @@ def speak(ev: dict, g: str | None, look, rules_only: bool) -> int:
     os.makedirs(SEEN, exist_ok=True)
     with open(memory, "w", encoding="utf-8") as f:
         f.write("\n".join([*said, *new][-200:]))
-    _say(ev, compact_check(v))
+    _say(ev, compact_check(v), agent)
     return 0
 
 

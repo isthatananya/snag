@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest -q
 
   rule-gate:
@@ -47,7 +47,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - if: steps.changed.outputs.rules == 'true'
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements-dev.txt
       - name: rules eval (train 496 tasks, held-out 124)
         if: steps.changed.outputs.rules == 'true'
         run: |

@@ -5,7 +5,7 @@ Snag has one rule for every number it shows: it is a count from real runs, with 
 ## Setup
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python -m pytest -q                     # about 2 minutes; the MCP tests start real server processes
 make demo                               # no keys, no downloads
 ```

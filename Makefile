@@ -2,7 +2,7 @@ PY ?= python
 .PHONY: setup demo test check data graphs atlas eval site lift mcp mcp-raw install-claude paths rules report
 
 setup:            ## install Python deps (Relate CLI: curl -sSfL https://relatedb.ai/install.sh | bash)
-	$(PY) -m pip install -r requirements.txt
+	$(PY) -m pip install -r requirements-dev.txt
 demo:             ## fresh clone, no keys, no downloads: counts, metrics, a live check, the site
 	$(PY) -m checkagent.demo
 test:
