@@ -78,7 +78,7 @@ python -m checkagent install claude-code --dry-run
 python -m checkagent install claude-code
 ```
 
-The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook speaks only when one of the two [proven rules](#which-patterns-held-up) fires: the same error three times within five steps, not counting reads and searches (CA003), or two edits in a row that were rejected or failed (CA001). It never gives odds. For those, use `check` or ask `check_me`. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
+The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook speaks only when one of the two [proven rules](#which-patterns-held-up) fires: the same error three times within five steps, not counting reads and searches (CA003), or two edits in a row that were rejected or failed (CA001). It never gives odds. For those, use `check` or ask `check_me`. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it. The installer keeps the previous version of a settings file it changes next to it, as `settings.json.snag-backup`.
 
 The hook listens to three events: `PostToolUse` for calls that succeeded, `PostToolUseFailure` for calls that failed, and `PostToolBatch` for calls rejected before they ran, such as an edit whose text isn't in the file.
 
@@ -95,7 +95,7 @@ python -m checkagent log
 
 ### The three MCP tools
 
-The MCP server needs one more package, `python -m pip install mcp`. For Claude Code, use `python -m checkagent install claude-code --mcp` to register the server and copy the [skill](skill/check-agent/SKILL.md). For another MCP client, run `python -m checkagent mcp` over stdio from the repository root. The server opens the graph stores read-only.
+The MCP server needs one more package, `python -m pip install mcp`. For Claude Code, use `python -m checkagent install claude-code --mcp` to register the server and copy the [skill](skill/check-agent/SKILL.md), and add `--uninstall` to undo that. For another MCP client, run `python -m checkagent mcp` over stdio from the repository root. The server opens the graph stores read-only.
 
 | Tool | What to ask |
 | --- | --- |

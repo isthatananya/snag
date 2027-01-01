@@ -219,6 +219,66 @@ def test_uninstall_leaves_nothing_behind(tmp_path):
     assert remove_hook(f) and json.loads(f.read_text()) == {}
 
 
+@pytest.mark.parametrize("text", ['{\n  // my notes\n  "a": 1\n}', '{"a": 1,}', "", "[]", '{"hooks": []}'])
+def test_settings_we_cannot_read_are_left_alone(tmp_path, monkeypatch, text):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setattr(install, "claude_version", lambda: None)
+    f = tmp_path / "settings.json"
+    f.write_text(text, encoding="utf-8")
+    for args in (["claude-code"], ["claude-code", "--uninstall"]):
+        with pytest.raises(SystemExit) as e:
+            install.main(args)
+        assert str(f) in str(e.value) and "Nothing was changed" in str(e.value)
+    assert f.read_text(encoding="utf-8") == text and os.listdir(tmp_path) == ["settings.json"]
+
+
+def test_a_crash_while_saving_keeps_the_old_settings(tmp_path, monkeypatch):
+    f = tmp_path / "settings.json"
+    f.write_text('{"a": 1}', encoding="utf-8")
+
+    def full_disk(*_):
+        raise OSError("disk full")
+    monkeypatch.setattr(install.os, "replace", full_disk)
+    with pytest.raises(OSError):
+        add_hook(f)
+    assert f.read_text(encoding="utf-8") == '{"a": 1}'
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs POSIX links and permissions")
+def test_saving_keeps_links_permissions_and_a_copy(tmp_path):
+    real, f = tmp_path / "dotfiles.json", tmp_path / "settings.json"
+    real.write_text('{"a": 1}', encoding="utf-8")
+    real.chmod(0o600)
+    f.symlink_to(real)
+    add_hook(f)
+    assert f.is_symlink() and "hook_start.py" in real.read_text(encoding="utf-8") and real.stat().st_mode & 0o777 == 0o600
+    backup = tmp_path / "dotfiles.json.snag-backup"
+    assert backup.read_text(encoding="utf-8") == '{"a": 1}' and backup.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("args", [["claude-code", "--scope", "project"], ["claude-code", "--uninstall", "--dry-run"]])
+def test_an_option_that_would_be_ignored_is_refused(tmp_path, monkeypatch, args):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    with pytest.raises(SystemExit) as e:
+        install.main(args)
+    assert e.value.code == 2 and not os.listdir(tmp_path)
+
+
+def test_uninstalling_mcp_removes_the_server_and_only_our_skill_files(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setattr(install.shutil, "which", lambda _: "claude")
+    ran = []
+    monkeypatch.setattr(install.subprocess, "run", lambda cmd, **_: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0))
+    skill = tmp_path / "skills" / "check-agent"
+    install.shutil.copytree(install.SKILL, skill)
+    (skill / "mine.md").write_text("x")
+    assert install.main(["claude-code", "--mcp", "--uninstall", "--scope", "project"]) == 0
+    assert ran == [["claude", "mcp", "remove", "checkagent", "--scope", "project"]] and os.listdir(skill) == ["mine.md"]
+    (skill / "mine.md").unlink()
+    install.main(["claude-code", "--mcp", "--uninstall"])
+    assert not skill.exists()
+
+
 def launch(ev: dict, home, **env):
     """The installed command, run the way Claude Code runs it."""
     e = hook_entry()
