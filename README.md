@@ -121,7 +121,7 @@ The installer adds them to `~/.codex/hooks.json`, or to the directory set by `CO
 - **Commands:** Codex runs `PostToolUse` after a command even when it fails, so a repeated error is reported right away.
 - **Rejected patches:** Codex sends no event when a patch doesn't match the file. Snag finds the rejection in the session log and reports it when the agent tries its next patch.
 - **Logs:** Snag reads `~/.codex/sessions/`. OpenAI [doesn't promise a stable log format](https://learn.chatgpt.com/docs/hooks#common-input-fields), so a Codex update can break this. Files ending in `.zst` need `zstd -d` first, and logs in Codex's older format aren't supported.
-- **Files written by shell commands**, such as `Set-Content`, count as other commands, not as edits.
+- **Files written by shell commands** count as edits for `sed -i`, heredocs, and inline Python or Node scripts. PowerShell's `Set-Content` still counts as another command.
 
 ```bash
 python -m checkagent check --log ~/.codex/sessions/2026/01/31/rollout-....jsonl
@@ -225,6 +225,7 @@ The hook runs in that overhead experiment had the limitation described under [In
 - Prior outcomes show associations. An agent that already misunderstood an issue might both repeat errors and fail.
 - The source runs used Llama 3.1 8B, 70B, and 405B with SWE-agent. Other agents, tools, and languages can behave differently.
 - The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental [goal check](docs/goal-check.md) compares edited files with your request. **It is off by default and not ready:** in the same 46 real sessions, it was right on 0 of 14 warnings. That was a hand check by Claude Code, with no saved data. In an earlier test, it fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file. [Results](results/drift.json) · [Rules](checkagent/drift.py)
+- In Claude Code and Codex, edits made through the shell are recognised from [the command's text](checkagent/adapters/shell.py). A script that is run from a file can edit others unseen.
 - The parser approximates errors and clean tests from tool output. Two runs with the same state key can contain different code changes. A suggested action can have a wide confidence interval.
 
 ## Reproduce the analysis

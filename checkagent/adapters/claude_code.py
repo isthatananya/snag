@@ -13,7 +13,10 @@ Tool -> action:
   Write (to a known file)        edit, or edit_test for test files and files
                                  the agent created itself (scratch scripts)
   Bash                           run_tests (pytest, npm test, go test, ...), run_repro (runs a
-                                 script), view/search (cat, grep, ...), else other
+                                 script), view/search (cat, grep, ...), else other.
+                                 A command that edits files (sed -i, a heredoc, a short
+                                 Python script) is an edit or create step, and a second
+                                 step for the tests it runs after that: see shell.py
   end of session                 submit
 Other tools (TodoWrite, Task, WebFetch, ...) are not environment actions and
 are skipped, as are subagent (sidechain) events and the agent's own
@@ -32,6 +35,7 @@ import re
 
 from ..grammar import _PYTHON, _SEARCH, _TEST_RUNNER, _VIEW, is_test_path
 from .base import Adapter, Step, error_line, error_signature, fail_count, failed_tests, output_error, relative_target
+from .shell import is_temp, shell_writes, write_failed
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -88,6 +92,70 @@ def bash_action(cmd: str) -> str:
     return "other"
 
 
+# after an edit in the same call, these only look at it or move on: their output can hold any text
+_LOOKS = re.compile(r"(?:cd|echo|printf|set|export|true|sleep|chmod|mkdir|rm|wc|sort|uniq|cut|tr|awk|jq|sed|diff|cmp|test|\[|git\s+(?:-C\s+\S+\s+)?(?:diff|status|log|show|add|stash|branch|rev-parse))(?=\s|$)")
+
+
+class ShellCall:
+    """One shell call as steps. Mostly that is one step. A call that edits files gives an edit step, and a second one
+    if it then runs tests or a script: "sed -i ... && pytest" -> edit, run_tests. Something else that fails after the
+    edit (a build) gives a second step too, so that its error is not taken for a rejected edit."""
+
+    def __init__(self, cmd: str, cwd: str | None, known: set, created: set, plain):
+        self.cmd, self.cwd, self.after, self.looks = cmd, cwd, None, False
+        self.label = cmd.strip().split("\n", 1)[0][:80]
+        self.writes, self.rest, self.chained, self.tool = shell_writes(cmd, cwd)
+        if not self.writes:
+            self.steps = [Step(action=plain(cmd), target=self.label, command=cmd)]
+            return
+        acts = {}
+        for path, new in self.writes:
+            rel = path.rsplit("/", 1)[-1]
+            seen = any(f and (path == f or path.endswith("/" + f)) for f in known)
+            if new and not seen and rel not in created:
+                act = "create"
+                created.add(rel)
+            else:
+                act = "edit_test" if is_test_file(path) or rel in created or is_temp(path, cwd) else "edit"
+            acts.setdefault(act, relative_target(path, cwd))
+            if path:
+                known.add(path)
+        act = next(a for a in ("edit", "edit_test", "create") if a in acts)         # one call, one edit step
+        self.steps = [Step(action=act, target=acts[act], command=cmd)]
+        then = ["view" if _LOOKS.match(bare(r)) else bash_action(r) for r in self.rest]
+        self.looks = "view" in then or "search" in then
+        self.after = next((a for a in ("run_tests", "run_repro", "other") if a in then), None)
+        if self.after in ("run_tests", "run_repro"):
+            self.steps.append(Step(action=self.after, target=self.label, command=cmd))
+
+    def finish(self, text: str, failed: bool, declined: bool = False) -> None:
+        """`failed`: the call as a whole did, by its exit code."""
+        first = self.steps[0]
+        if declined:
+            del self.steps[1:]
+            return
+        if not self.writes:         # a read or a search that worked can show an error message; only a command can hide one
+            mark(first, failed or first.action not in ("view", "search") and output_error(text), text, self.cwd)
+            return
+        broke, after = write_failed(text, self.tool, [p for p, _ in self.writes], self.rest)
+        mark(first, broke or failed and not self.rest, text, self.cwd)
+        if broke and self.chained:          # what came after it never ran
+            del self.steps[1:]
+            return
+        if self.after == "other" and (failed and not broke or not self.looks and output_error(after)):
+            self.steps.append(Step(action="other", target=self.label, command=self.cmd))
+        if len(self.steps) > 1:
+            mark(self.steps[1], failed and not broke or output_error(after), after, self.cwd)
+
+
+def mark(s: Step, error: bool, text: str, cwd: str | None) -> None:
+    s.error = error
+    s.error_sig = error_signature(text, cwd) if error else None
+    s.error_line = error_line(text, cwd) if error else None
+    s.fails = fail_count(text) if error else None
+    s.failed_tests = failed_tests(text) if error else ()
+
+
 # what Claude Code writes as the result when the user says no to a call, or stops it
 _DECLINED = re.compile(r"\s*(?:The user doesn't want to (?:proceed with this tool use|take this action)|\[Request interrupted by user)")
 
@@ -104,7 +172,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
     """JSON lines -> (Steps, stats). `initial_files`: repo files known at the start, if any."""
     known = {str(f).replace("\\", "/") for f in initial_files}
     created: set[str] = set()
-    pending: dict[str, Step] = {}
+    pending: dict[str, Step | ShellCall] = {}
     order: list[str] = []
     seen_msg_tokens: set[str] = set()
     checks, cwd, result = 0, None, {}
@@ -133,7 +201,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                 if name.startswith("mcp__checkagent"):
                     checks += 1
                     continue
-                act, target, cmd = "", "", ""
+                act, target = "", ""
                 if name in SEARCH_TOOLS:
                     act, target = "search", str(inp.get("pattern") or inp.get("path") or "")[:80]
                 elif name in VIEW_TOOLS:
@@ -154,8 +222,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                     target = relative_target(path, cwd)
                     known.add(path)
                 elif name == "Bash":
-                    cmd = str(inp.get("command", ""))
-                    act, target = bash_action(cmd), cmd.strip().split("\n", 1)[0][:80]
+                    act = "shell"
                 if not act or b["id"] in pending:
                     continue
                 tok = None
@@ -165,20 +232,30 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                     seen_msg_tokens.add(mid)
                     tok = int(usage["output_tokens"])
                 raw = f"{name} {json.dumps(inp, ensure_ascii=False)}"[:300]
-                pending[b["id"]] = Step(action=act, target=target, raw=raw, tokens=tok, command=cmd)
+                if act == "shell":
+                    s = ShellCall(str(inp.get("command", "")), cwd, known, created, bash_action)
+                    s.steps[0].tokens, s.raw = tok, raw
+                else:
+                    s = Step(action=act, target=target, raw=raw, tokens=tok)
+                pending[b["id"]] = s
                 order.append(b["id"])
             elif b.get("type") == "tool_result" and b.get("tool_use_id") in pending:
                 s = pending[b["tool_use_id"]]
                 txt = result_text(b.get("content"))
-                if b.get("is_error"):
-                    s.error = not _DECLINED.match(txt)
-                else:       # a read, a search or an edit that worked can show an error message; only a command can hide one
-                    s.error = s.action not in ("view", "search", "create", "edit", "edit_test") and output_error(txt)
-                s.error_sig = error_signature(txt, cwd) if s.error else None
-                s.error_line = error_line(txt, cwd) if s.error else None
-                s.fails = fail_count(txt) if s.error else None
-                s.failed_tests = failed_tests(txt) if s.error else ()
-    steps = [pending[i] for i in order]
+                failed = bool(b.get("is_error"))
+                declined = failed and bool(_DECLINED.match(txt))
+                if isinstance(s, ShellCall):
+                    s.finish(txt, failed, declined)
+                else:       # a read, a search or an edit that worked can show any text
+                    mark(s, failed and not declined, txt, cwd)
+    steps = []
+    for call in map(pending.get, order):
+        if isinstance(call, ShellCall):
+            for s in call.steps:
+                s.raw = call.raw
+            steps += call.steps
+        else:
+            steps.append(call)
     if end_with_submit:
         steps.append(Step(action="submit", raw="(end of session)"))
     usage = result.get("usage") or {}

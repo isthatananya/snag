@@ -26,7 +26,7 @@ import re
 from ..grammar import _PYTHON
 from .base import (Adapter, Step, error_line, error_signature, fail_count, failed_tests, output_error, relative_target,
                    says_only_that_it_failed)
-from .claude_code import bare, bash_action, is_test_file
+from .claude_code import ShellCall, bare, bash_action, is_test_file
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -166,13 +166,20 @@ def _why(text: str, cwd: str | None) -> tuple[str | None, str | None]:
 
 
 def to_steps(records: list[dict], end_with_submit: bool = True) -> list[Step]:
-    steps, cwd, created = [], None, set()
+    steps, cwd, created, known = [], None, set(), set()
     for r in records:
         t = r["type"]
         if t == "start":
             cwd = r["cwd"]
         elif t == "command":
             cmd = r["command"]
+            call = ShellCall(cmd, cwd, known, created, command_action)
+            if call.writes:
+                call.finish(r["output"], not r["ok"], bool(r.get("declined")))
+                for s in call.steps:
+                    s.raw = cmd[:300]
+                steps += call.steps
+                continue
             act = command_action(cmd)
             looked = act in ("view", "search")
             if r.get("declined"):
@@ -189,6 +196,7 @@ def to_steps(records: list[dict], end_with_submit: bool = True) -> list[Step]:
             acts = {}
             for f, kind in r["files"].items():
                 rel = relative_target(f, cwd)
+                known.add(f)
                 if kind == "add" and rel not in created:
                     acts.setdefault("create", rel)
                     if r["ok"]:
