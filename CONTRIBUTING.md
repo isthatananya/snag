@@ -41,6 +41,10 @@ A rule **passes** only if, on the held-out tasks, it has 50 or more hitting runs
 
 Design the rule on the train numbers (printed in `RESULTS.md`). Do not tune thresholds against the held-out column; a PR that changes a threshold after seeing held-out results should say so. Rules that fail the gate are welcome too: a clear null is useful, and `RESULTS.md` keeps them visible.
 
+### Frozen rules
+
+CA001 and CA003 are frozen. Their held-out results have been seen more than once, so a better number on the same 124 tasks proves nothing. To change what one detects, add a new rule with a new ID and test it on runs nobody has looked at yet. Changing its wording is fine.
+
 CI runs the gate on every PR that touches `rules/`, and checks that the committed `RESULTS.md` matches.
 
 ## Add an adapter (a new agent)

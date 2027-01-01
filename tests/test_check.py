@@ -53,3 +53,14 @@ def test_plenty_of_runs_with_no_clear_difference_is_not_a_colour():
     v = check(["run_repro!", "view"])
     assert v["runs_seen"] == 6149 and v["adv_ci95"] == [-0.03, 0.005]
     assert v["light"] == "unknown"
+
+
+def test_published_claims_match_the_committed_data():
+    import importlib.util
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location("check_claims", root / "scripts" / "check_claims.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.claims() == json.loads((root / "results" / "claims.json").read_text(encoding="utf-8"))
