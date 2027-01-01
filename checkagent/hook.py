@@ -167,6 +167,23 @@ def _log(ev: dict, text: str, agent: str) -> None:
         pass
 
 
+def error_file() -> str:
+    return os.path.join(os.path.dirname(os.environ.get("SNAG_LOG") or LOG), "last-error.txt")
+
+
+def _keep_error() -> None:
+    """Keep the latest failure, and only that one, for `doctor` to show. The agent never sees it."""
+    import time
+    import traceback
+    path = error_file()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M") + "\n" + traceback.format_exc())
+    except OSError:
+        pass
+
+
 def rejected_call(ev: dict) -> dict | None:
     """A PostToolBatch event -> the last call in it that was rejected before it ran, as an event of its own."""
     calls = [c for c in ev.get("tool_calls") or [] if str(c.get("tool_response") or "").startswith(REJECTED)]
@@ -191,7 +208,11 @@ def main(argv=None, watchdog: bool = False) -> int:
         ev = json.load(sys.stdin)
     except ValueError:
         return 0
-    return codex(ev, "--goal-check" in argv) if argv and argv[0] == "codex" else claude_code(ev)
+    try:
+        return codex(ev, "--goal-check" in argv) if argv and argv[0] == "codex" else claude_code(ev)
+    except Exception:  # a hook must never break the agent's session
+        _keep_error()
+        return 0
 
 
 def codex(ev: dict, goal: bool = False) -> int:
@@ -200,17 +221,14 @@ def codex(ev: dict, goal: bool = False) -> int:
     before = _name(ev) == "PreToolUse"
     if ev.get("tool_name") not in (("apply_patch",) if before else ("Bash", "apply_patch")):
         return 0
-    try:
-        from .adapters.codex import session_records, to_events, to_steps
-        records = session_records(ev)
-        if before and not (records and records[-1]["type"] == "patch" and not records[-1]["ok"]):
-            return 0
-        g = None
-        if goal and not before and records[-1]["type"] == "patch":
-            g = drift_message(*to_events(records), last=len(records[-1]["files"]))
-        steps = to_steps(records, end_with_submit=False)
-    except Exception:  # a hook must never break the agent's session
+    from .adapters.codex import session_records, to_events, to_steps
+    records = session_records(ev)
+    if before and not (records and records[-1]["type"] == "patch" and not records[-1]["ok"]):
         return 0
+    g = None
+    if goal and not before and records[-1]["type"] == "patch":
+        g = drift_message(*to_events(records), last=len(records[-1]["files"]))
+    steps = to_steps(records, end_with_submit=False)
     return speak(ev, g, lambda: steps_verdict(steps), agent="codex")
 
 
@@ -221,13 +239,11 @@ def claude_code(ev: dict) -> int:
             return 0
     if ev.get("tool_name") not in STEPS:        # not a step, so nothing has changed since the last call
         return 0
-    try:
-        session = session_events(ev)
-    except Exception:  # a hook must never break the agent's session
-        return 0
+    session = session_events(ev)
     try:
         g = goal_check(ev, session)
-    except Exception:
+    except Exception:           # it is experimental, and must not cost the agent a proven warning
+        _keep_error()
         g = None
     return speak(ev, g, lambda: verdict(session))
 
@@ -244,10 +260,7 @@ def speak(ev: dict, g: str | None, look, agent: str = "claude-code") -> int:
     if os.path.isfile(memory):
         with open(memory, encoding="utf-8") as f:
             said = f.read().splitlines()
-    try:
-        v = look()
-    except Exception:
-        return 0
+    v = look()
     if os.environ.get("CHECKAGENT_HOOK_LOG"):   # bench bookkeeping: one line per hook call
         with open(os.environ["CHECKAGENT_HOOK_LOG"], "a", encoding="utf-8") as f:
             f.write(json.dumps({"tool": ev.get("tool_name"), "light": v and v["light"], "state": v and v["state"]}) + "\n")
@@ -262,10 +275,10 @@ def speak(ev: dict, g: str | None, look, agent: str = "claude-code") -> int:
     key = f"{rule['id']}|" + (f"{now['key']}|{now['count']}".replace("\n", " ") if now else v["state"])
     if key in said:
         return 0
+    _say(ev, rule_message(v, rule), agent)      # first, so a warning that can't be remembered is still given
     os.makedirs(SEEN, exist_ok=True)
     with open(memory, "w", encoding="utf-8") as f:
         f.write("\n".join([*said, key][-200:]))
-    _say(ev, rule_message(v, rule), agent)
     return 0
 
 

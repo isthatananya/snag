@@ -1,6 +1,7 @@
 """doctor, log, and what a first-time user sees when something is missing."""
 import json
 import os
+from pathlib import Path
 
 import pytest
 
@@ -51,6 +52,21 @@ def test_doctor_reports_a_moved_folder(home, capsys):
     add_hook(f)
     f.write_text(f.read_text().replace("hook_start.py", "gone/hook_start.py").replace("checkagent/gone", "gone/checkagent"))
     assert doctor.doctor() == 1 and "doesn't work" in capsys.readouterr().out
+
+
+def test_doctor_shows_why_the_hook_failed(home, capsys):
+    add_hook(home / "claude" / "settings.json")
+    (home / ".snag").write_text("a file where the folder should go")        # the light table can't be saved
+    assert doctor.doctor() == 1
+    assert "no warning on the third identical error: FileExistsError" in capsys.readouterr().out
+
+
+def test_doctor_shows_the_last_real_failure(home, capsys):
+    add_hook(home / "claude" / "settings.json")
+    Path(hook.error_file()).write_text("2027-01-02 10:00\nTraceback (most recent call last):\nKeyError: 'state'\n")
+    assert doctor.doctor() == 0
+    out = capsys.readouterr().out
+    assert "last hook failure, 2027-01-02 10:00: KeyError: 'state'" in out and hook.error_file() in out
 
 
 def test_warnings_reach_the_person_and_the_log(capsys):

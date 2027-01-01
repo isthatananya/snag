@@ -3,6 +3,7 @@ import io
 import json
 import os
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -139,6 +140,22 @@ def test_a_subagent_has_its_own_history(session):
     assert "same error 3 times" in session.fail(BASH, TB)["additionalContext"]
     assert subagent_fails(2) == {}
     assert "same error 3 times" in subagent_fails(3)["additionalContext"]       # the session hearing this is no reason to skip it
+
+
+def test_a_warning_is_given_even_if_it_cannot_be_remembered(session):
+    hook.SEEN.write_text("a file where the folder should go")
+    session.fail(BASH, TB)
+    session.fail(BASH, TB)
+    assert "same error 3 times" in session.fail(BASH, TB)["additionalContext"]
+    assert "FileExistsError" in Path(hook.error_file()).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("argv", [[], ["codex"]])
+def test_a_crash_is_silent_but_kept(argv, monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}, "tool_response": "x"})))
+    monkeypatch.setattr(hook, "speak", lambda *a, **k: 1 / 0)
+    assert hook.main(argv) == 0 and capsys.readouterr().out == ""
+    assert "ZeroDivisionError" in Path(hook.error_file()).read_text(encoding="utf-8")
 
 
 def test_goal_check_only_looks_at_edits_that_happened(session, monkeypatch):

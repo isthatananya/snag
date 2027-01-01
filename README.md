@@ -91,7 +91,7 @@ python -m checkagent doctor
 python -m checkagent log
 ```
 
-`doctor` runs the installed hook, for Claude Code and Codex, on a fake session that repeats one error, and shows what the agent would see. `log` lists the warnings so far. They are kept in `~/.snag/warnings.jsonl` on your machine and can include error messages, file names, and parts of your request. In Claude Code, each warning also shows you one line as it happens.
+`doctor` runs the installed hook, for Claude Code and Codex, on a fake session that repeats one error, and shows what the agent would see. If the hook has failed, `doctor` also shows the latest failure, which is kept in `~/.snag/last-error.txt` and never interrupts the agent. `log` lists the warnings so far. They are kept in `~/.snag/warnings.jsonl` on your machine and can include error messages, file names, and parts of your request. In Claude Code, each warning also shows you one line as it happens.
 
 ### The three MCP tools
 
