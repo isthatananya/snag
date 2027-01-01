@@ -71,7 +71,8 @@ def try_hook(entry: dict, make) -> tuple[bool, str]:
     cmd = words(entry)
     said = []
     with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "SNAG_LOG": os.path.join(tmp, "log.jsonl"), "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp}
+        env = {**os.environ, "SNAG_LOG": os.path.join(tmp, "log.jsonl"), "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp,
+               "SNAG_TRIAL": "0"}
         log = Path(tmp) / "session.jsonl"
         for i in (1, 2, 3):
             lines, ev = make(i)
@@ -132,7 +133,7 @@ def show_log(argv=None) -> int:
         print("No warnings yet. Snag stays quiet while a run looks fine. To check that it works: python -m checkagent doctor")
         return 0
     for r in rows[-20:]:
-        print(f"{r['time']}  {r['agent']}  {r['folder']}")
+        print(f"{r['time']}  {r['agent']}  {r['folder']}" + ("" if r.get("shown", True) else "  (trial: not shown to the agent)"))
         print("\n".join("  " + x for x in r["text"].splitlines()) + "\n")
     print(f"{len(rows)} warning{'s' * (len(rows) != 1)} in {path}" + (", last 20 shown" if len(rows) > 20 else ""))
     return 0

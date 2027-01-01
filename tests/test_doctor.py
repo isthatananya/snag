@@ -73,12 +73,15 @@ def test_warnings_reach_the_person_and_the_log(capsys):
     assert doctor.show_log() == 0 and "No warnings yet" in capsys.readouterr().out
     ev = {"hook_event_name": "PostToolUseFailure", "cwd": "C:\\work\\shop"}
     hook._say(ev, "light: amber (x)\nsame error 3 times: boom\nnext: stop")
+    hook._log(ev, "light: amber (x)\nsame error 3 times: boom\nnext: stop", "claude-code")
     assert json.loads(capsys.readouterr().out)["systemMessage"] == "Snag: same error 3 times: boom"
     hook._say(ev, "light: red (x)", "codex")
+    hook._log(ev, "light: red (x)", "codex", shown=False)
     assert "systemMessage" not in json.loads(capsys.readouterr().out)
     doctor.show_log()
     out = capsys.readouterr().out
     assert "claude-code  shop" in out and "same error 3 times: boom" in out and "2 warnings in" in out
+    assert out.count("not shown to the agent") == 1
 
 
 def test_a_missing_log_is_not_a_traceback(capsys, monkeypatch):

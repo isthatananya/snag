@@ -93,6 +93,8 @@ python -m checkagent log
 
 `doctor` runs the installed hook, for Claude Code and Codex, on a fake session that repeats one error, and shows what the agent would see. If the hook has failed, `doctor` also shows the latest failure, which is kept in `~/.snag/last-error.txt` and never interrupts the agent. `log` lists the warnings so far. They are kept in `~/.snag/warnings.jsonl` on your machine and can include error messages, file names, and parts of your request. In Claude Code, each warning also shows you one line as it happens.
 
+**Nobody knows yet whether the warnings help.** To help find out, set `SNAG_TRIAL` to `1` under `env` in `~/.claude/settings.json`, or in the shell you start Codex from. Snag then stays silent in half of your sessions, picked by session ID, and only logs what it would have said. Comparing the two halves shows what the warnings change. It is off by default, and nothing leaves your machine.
+
 ### The three MCP tools
 
 The MCP server needs one more package, `python -m pip install mcp`. For Claude Code, use `python -m checkagent install claude-code --mcp` to register the server and copy the [skill](skill/check-agent/SKILL.md), and add `--uninstall` to undo that. For another MCP client, run `python -m checkagent mcp` over stdio from the repository root. The server opens the graph stores read-only.

@@ -141,6 +141,16 @@ def _name(ev: dict) -> str:
     return ev.get("hook_event_name") or "PostToolUse"
 
 
+def _held_back(session: str) -> bool:
+    """SNAG_TRIAL=1: half of all sessions get no warnings, only log entries, so the two halves can be compared.
+
+    The session's id decides. A session then stays in its half with nothing to remember, subagents included."""
+    if os.environ.get("SNAG_TRIAL") != "1" or not session:
+        return False
+    import hashlib
+    return hashlib.sha256(session.encode()).digest()[0] % 2 == 1
+
+
 def _say(ev: dict, text: str, agent: str = "claude-code") -> None:
     """Claude Code drops the answer unless it names the event that was received.
 
@@ -151,10 +161,9 @@ def _say(ev: dict, text: str, agent: str = "claude-code") -> None:
         lines = [x for x in text.splitlines() if not x.startswith("light:")]
         out["systemMessage"] = "Snag: " + (lines or [text])[0]
     print(json.dumps(out))
-    _log(ev, text, agent)
 
 
-def _log(ev: dict, text: str, agent: str) -> None:
+def _log(ev: dict, text: str, agent: str, **more) -> None:
     """Keep each warning on this machine, so the person can read it later: python -m checkagent log"""
     import time
     path = os.environ.get("SNAG_LOG") or LOG
@@ -162,7 +171,8 @@ def _log(ev: dict, text: str, agent: str) -> None:
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "agent": agent, "folder": folder, "text": text}) + "\n")
+            f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "agent": agent, "folder": folder, "text": text,
+                                "session": ev.get("session_id"), **more}) + "\n")
     except OSError:
         pass
 
@@ -252,6 +262,7 @@ def speak(ev: dict, g: str | None, look, agent: str = "claude-code") -> int:
     """Say the goal check's message `g`, or the proven rule due in the verdict from `look()`, once per session."""
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
         _say(ev, g, agent)
+        _log(ev, g, agent)
         return 0
     who = str(ev.get("session_id") or ev.get("transcript_path") or "none") + str(ev.get("agent_id") or "")
     sid = re.sub(r"[^\w-]", "_", who)[-80:]
@@ -275,7 +286,10 @@ def speak(ev: dict, g: str | None, look, agent: str = "claude-code") -> int:
     key = f"{rule['id']}|" + (f"{now['key']}|{now['count']}".replace("\n", " ") if now else v["state"])
     if key in said:
         return 0
-    _say(ev, rule_message(v, rule), agent)      # first, so a warning that can't be remembered is still given
+    text, shown = rule_message(v, rule), not _held_back(str(ev.get("session_id") or ""))
+    if shown:
+        _say(ev, text, agent)                   # first, so a warning that can't be remembered is still given
+    _log(ev, text, agent, rule=rule["id"], step=v["steps"], shown=shown)
     os.makedirs(SEEN, exist_ok=True)
     with open(memory, "w", encoding="utf-8") as f:
         f.write("\n".join([*said, key][-200:]))

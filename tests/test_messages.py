@@ -74,7 +74,7 @@ def test_rejected_edits_name_the_file():
 
 def _verdict(ci, action="view", light="amber"):
     move = {"action": action, "next_state": "s", "adv": 0.03, "ci95": ci, "runs": 900, "tasks": 90, "won": None}
-    return {"light": light, "state": "k", "meaning": "m", "adv_vs_base": {"value": -0.05, "ci95": [-0.07, -0.03]},
+    return {"light": light, "state": "k", "steps": 3, "meaning": "m", "adv_vs_base": {"value": -0.05, "ci95": [-0.07, -0.03]},
             "support": {"runs": 900, "tasks": 90}, "best_next": [move], "rules_hit": []}
 
 

@@ -45,11 +45,11 @@ class Session:
         assert hook.main() == 0
         return json.loads(buf.getvalue())["hookSpecificOutput"] if buf.getvalue() else {}
 
-    def fail(self, call, text, in_transcript=True):
+    def fail(self, call, text, in_transcript=True, **fields):
         tid = self.use(call)
         if in_transcript:
             self.result(tid, text, True)
-        return self.send("PostToolUseFailure", tool_name=call[0], tool_input=call[1], tool_use_id=tid, error=text, is_interrupt=False)
+        return self.send("PostToolUseFailure", tool_name=call[0], tool_input=call[1], tool_use_id=tid, error=text, is_interrupt=False, **fields)
 
     def succeed(self, call, text):
         tid = self.use(call)
@@ -160,6 +160,28 @@ def test_goal_check_only_looks_at_edits_that_happened(session, monkeypatch):
     monkeypatch.setenv("SNAG_GOAL_CHECK", "1")
     session.lines.append({"type": "user", "cwd": CWD, "message": {"content": "Fix `slugify`, see `normalize_accents`, don't touch app.py"}})
     assert "goal check" not in str(session.reject(EDIT)) + str(session.reject(EDIT))
+
+
+def test_a_trial_logs_every_warning_and_shows_half_of_the_sessions(tmp_path, monkeypatch):
+    log = tmp_path / "warnings.jsonl"
+    monkeypatch.setenv("SNAG_LOG", str(log))
+    monkeypatch.setenv("SNAG_TRIAL", "1")
+    shown = {}
+    for i in range(40):
+        s = Session(tmp_path, monkeypatch)
+        said = ["same error" in str(s.fail(BASH, TB, session_id=f"s{i}")) for _ in range(5)]
+        shown[f"s{i}"] = said[2]
+        assert said == [False, False, said[2], False, said[2]]           # 3 and 5, both or neither
+    rows = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 80 and all(r["shown"] == shown[r["session"]] and r["rule"] == "CA003" for r in rows)
+    assert [r["step"] for r in rows[:2]] == [3, 5]
+    assert 10 <= sum(shown.values()) <= 30
+
+
+def test_without_a_trial_every_session_is_warned(tmp_path, monkeypatch):
+    for i in range(10):
+        s = Session(tmp_path, monkeypatch)
+        assert "same error" in str([s.fail(BASH, TB, session_id=f"s{i}") for _ in range(3)])
 
 
 # ---- installer ----
