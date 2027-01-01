@@ -121,6 +121,26 @@ def test_parallel_calls_are_judged_one_at_a_time(session):
     assert ["same error" in o.get("additionalContext", "") for o in out] == [False, False, True]
 
 
+def test_a_subagent_has_its_own_history(session):
+    """Hooks for a subagent's calls name the session's transcript, but its calls are logged beside it."""
+    def subagent_fails(n):
+        lines = [{"type": kind, "isSidechain": True, "agentId": "a1", "cwd": CWD, "message": {"content": [block]}}
+                 for i in range(n) for kind, block in (
+                     ("assistant", {"type": "tool_use", "id": f"sub{i}", "name": "Bash", "input": BASH[1]}),
+                     ("user", {"type": "tool_result", "tool_use_id": f"sub{i}", "content": TB, "is_error": True}))]
+        log = session.log.with_suffix("") / "subagents" / "agent-a1.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text("\n".join(json.dumps(x, separators=(",", ":")) for x in lines), encoding="utf-8")      # as Claude Code writes it
+        return session.send("PostToolUseFailure", agent_id="a1", tool_name="Bash", tool_input=BASH[1], tool_use_id=f"sub{n - 1}", error=TB)
+
+    session.fail(BASH, TB)
+    session.fail(BASH, TB)
+    assert subagent_fails(1) == {}                                  # the session's two errors are not its own
+    assert "same error 3 times" in session.fail(BASH, TB)["additionalContext"]
+    assert subagent_fails(2) == {}
+    assert "same error 3 times" in subagent_fails(3)["additionalContext"]       # the session hearing this is no reason to skip it
+
+
 def test_goal_check_only_looks_at_edits_that_happened(session, monkeypatch):
     monkeypatch.setenv("SNAG_GOAL_CHECK", "1")
     session.lines.append({"type": "user", "cwd": CWD, "message": {"content": "Fix `slugify`, see `normalize_accents`, don't touch app.py"}})

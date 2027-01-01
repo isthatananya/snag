@@ -52,18 +52,28 @@ def _blocks(e: dict) -> list:
     return [b for b in c if isinstance(b, dict)] if isinstance(c, list) else []
 
 
+def _transcript(ev: dict) -> str:
+    """A subagent's event names the session's transcript, but its own calls are in a file beside that one."""
+    path = ev.get("transcript_path") or ""
+    if not ev.get("agent_id"):
+        return path
+    return os.path.join(path.removesuffix(".jsonl"), "subagents", f"agent-{ev['agent_id']}.jsonl")
+
+
 def session_events(ev: dict) -> list[dict]:
     """The session's events up to and including the call this hook is about.
 
     Calls can run in parallel: the transcript may lack this call's result, or already hold later calls.
     """
     events: list[dict] = []
-    tp = ev.get("transcript_path")
-    if tp and os.path.isfile(tp):
+    tp, subagent = _transcript(ev), bool(ev.get("agent_id"))
+    if os.path.isfile(tp):
         want = (b'"tool_use"', b'"tool_result"', b'"type":"user"', b'"type": "user"')      # skip attachments, snapshots, text
         with open(tp, "rb") as f:
             events = [json.loads(l) for l in f if any(w in l for w in want)
-                      and b'"type":"api-request-blob"' not in l and b'"isSidechain":true' not in l]
+                      and b'"type":"api-request-blob"' not in l and (subagent or b'"isSidechain":true' not in l)]
+        if subagent:            # here these calls are the run itself, not an aside for the parser to skip
+            events = [{**e, "isSidechain": False} for e in events]
     tid = ev.get("tool_use_id")
     use, result = _event_lines(ev)
     out, seen_use, seen_result = [], False, False
@@ -227,7 +237,8 @@ def speak(ev: dict, g: str | None, look, agent: str = "claude-code") -> int:
     if g:   # one message per call; the goal check goes first because a good run of the wrong task is still wrong
         _say(ev, g, agent)
         return 0
-    sid = re.sub(r"[^\w-]", "_", str(ev.get("session_id") or ev.get("transcript_path") or "none"))[-80:]
+    who = str(ev.get("session_id") or ev.get("transcript_path") or "none") + str(ev.get("agent_id") or "")
+    sid = re.sub(r"[^\w-]", "_", who)[-80:]
     memory = os.path.join(SEEN, sid)
     said = []
     if os.path.isfile(memory):
