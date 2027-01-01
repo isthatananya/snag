@@ -69,6 +69,8 @@ The sample has eight steps and a light sequence of `GGAAAGGG`. For a CI job, the
 python -m checkagent report runs/ --format md --fail-on "CA003>10%" --fail-on "red>0"
 ```
 
+In a folder, a Claude Code subagent's log is a run of its own, and a forked or resumed session counts once.
+
 ## Install (Claude Code)
 
 Choose the hook for automatic warnings or MCP for on-demand questions. Keep the checkout and Python environment in place. The installer records their paths.

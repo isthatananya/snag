@@ -17,7 +17,8 @@ Tool -> action:
   end of session                 submit
 Other tools (TodoWrite, Task, WebFetch, ...) are not environment actions and
 are skipped, as are subagent (sidechain) events and the agent's own
-mcp__checkagent calls (counted as checks).
+mcp__checkagent calls (counted as checks). A subagent's own log, in
+<session>/subagents/, is read as a run of its own.
 
 error = the tool_result has is_error, or its text shows a traceback, failing
 tests or another error. A read, a search or an edit that worked is never an error,
@@ -100,8 +101,10 @@ def result_text(content) -> str:
     return ""
 
 
-def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple[list[Step], dict]:
-    """JSON lines -> (Steps, stats). `initial_files`: repo files known at the start, if any."""
+def parse_events(lines, initial_files=(), end_with_submit: bool = True, subagent: bool = False) -> tuple[list[Step], dict]:
+    """JSON lines -> (Steps, stats). `initial_files`: repo files known at the start, if any.
+
+    `subagent`: the lines are a subagent's own log, where every event is a sidechain event."""
     known = {str(f).replace("\\", "/") for f in initial_files}
     created: set[str] = set()
     pending: dict[str, Step] = {}
@@ -116,7 +119,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
         if ev.get("type") == "result":
             result = ev
             continue
-        if ev.get("isSidechain") or ev.get("parent_tool_use_id"):
+        if not subagent and (ev.get("isSidechain") or ev.get("parent_tool_use_id")):
             continue
         if ev.get("type", "user") not in ("user", "assistant"):       # api-request-blob repeats earlier calls
             continue
@@ -226,5 +229,7 @@ class ClaudeCodeAdapter(Adapter):
         return False
 
     def parse(self, path: Path, initial_files=()) -> list[Step]:
+        from pathlib import Path
+        path = Path(path)
         with open(path, encoding="utf-8") as f:
-            return parse_events(f, initial_files)[0]
+            return parse_events(f, initial_files, subagent="subagents" in path.parts)[0]

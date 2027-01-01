@@ -6,6 +6,10 @@ where it first went red, which doom-loop rules fired and where, and how many
 steps came after the first red light or the first proven-rule hit. Plus a
 batch summary.
 
+A folder is read with everything below it. Claude Code subagents' logs count as
+runs of their own. Forked and resumed sessions are listed, but only the longest
+one counts. Logs in which the agent took no steps are left out.
+
 --fail-on makes it a CI gate. Exit code 1 when any threshold is crossed:
   CA001>5     more than 5 runs hit rule CA001
   CA003>10%   more than 10% of runs hit rule CA003
@@ -104,7 +108,36 @@ def run_report(path: Path, lights: AtlasLights, passed: set) -> dict:
             "rules_hit": {h["id"]: h["at_steps"] for h in hits},
             "first_proven_rule_step": None if proven_first is None else proven_first + 1,
             "steps_after_first_warning": 0 if first_bad is None else n - 1 - first_bad,
-            "tokens": sum(s.tokens or 0 for s in steps) or None}
+            "tokens": sum(s.tokens or 0 for s in steps) or None,
+            "calls": call_ids(path),
+            "acted": any(s.raw != "(end of session)" for s in steps),
+            "subagent_of": _parent(path), "copy_of": None}
+
+
+def _parent(path: Path) -> str | None:
+    """Claude Code keeps a subagent's log in <session>/subagents/."""
+    parts = Path(path).parts
+    return parts[parts.index("subagents") - 1] if "subagents" in parts[1:] else None
+
+
+# a call and its id, in the logs of Claude Code, Codex and Pi
+_CALL = re.compile(r'"type": ?"(?:tool_use|toolCall|CommandExecution|FileChange)", ?"id": ?"([^"\\]+)"')
+
+
+def call_ids(path: Path) -> list[str]:
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return list(dict.fromkeys(i for line in f for i in _CALL.findall(line)))
+
+
+def mark_copies(runs: list[dict]) -> None:
+    """A forked or resumed session starts with a copy of the first one's calls. Counting both counts the same work
+    twice, so a run that shares at least half its calls with a longer one is a copy of it."""
+    kept: list[tuple[dict, set]] = []
+    for r in sorted(runs, key=lambda r: -len(r["calls"])):
+        mine = set(r["calls"])
+        r["copy_of"] = next((Path(o["file"]).name for o, theirs in kept if mine and 2 * len(mine & theirs) >= len(mine)), None)
+        if not r["copy_of"]:
+            kept.append((r, mine))
 
 
 def summarize(runs: list[dict]) -> dict:
@@ -145,8 +178,10 @@ def check_thresholds(summary: dict, specs: list[str]) -> list[str]:
 
 
 def to_md(runs: list[dict], s: dict, crossed: list[str]) -> str:
+    extra = (f" {s['subagent_runs']} of them are subagents." if s.get("subagent_runs") else "") + (
+        f" {s['copies']} more logs are copies of these (forked or resumed sessions) and are not counted." if s.get("copies") else "")
     L = ["# Snag report", "",
-         f"{s['runs']} runs, {s['steps']} steps. Final lights: " +
+         f"{s['runs']} runs, {s['steps']} steps.{extra} Final lights: " +
          ", ".join(f"{v} {k}" for k, v in s["final_lights"].items() if v) + ".",
          f"{s['runs_went_red']} runs passed a point of no return. "
          f"{s['pct_steps_wasted']}% of steps came after the first red light or proven-rule hit.", ""]
@@ -158,7 +193,9 @@ def to_md(runs: list[dict], s: dict, crossed: list[str]) -> str:
           "|---|---|---|---|---|---|"]
     for r in runs:
         rules = ", ".join(f"{k}@{v[0]}" for k, v in r["rules_hit"].items()) or "-"
-        L.append(f"| {Path(r['file']).name} | {r['steps']} | `{r['lights']}` | {r['first_red_step'] or '-'} | {rules} "
+        name = Path(r["file"]).name + (f" (subagent of {r['subagent_of'][:8]})" if r.get("subagent_of") else "") + (
+            f" (copy of {r['copy_of']})" if r.get("copy_of") else "")
+        L.append(f"| {name} | {r['steps']} | `{r['lights']}` | {r['first_red_step'] or '-'} | {rules} "
                  f"| {r['steps_after_first_warning']} |")
     if crossed:
         L += ["", "**Thresholds crossed:** " + "; ".join(crossed)]
@@ -176,15 +213,34 @@ def main(argv=None) -> int:
     lights = AtlasLights(Path(a.atlas))
     passed = {k for k, v in statuses().items() if v == "passed"}
     runs, skipped = [], []
+    named = set(map(Path, a.paths))
+    empty = foreign = 0
     for f in collect(a.paths):
         try:
-            runs.append(run_report(f, lights, passed))
+            r = run_report(f, lights, passed)
         except ValueError as e:
             skipped.append(f"{f}: {e}")
+            foreign += f not in named
+            if f in named:
+                print(f"skipped {f}: {e}", file=sys.stderr)
+            continue
+        if r["acted"] or f in named:
+            runs.append(r)
+        else:
+            empty += 1
+    if foreign:
+        print(f"skipped {foreign} files in these folders that are not agent logs (--format json lists them)", file=sys.stderr)
+    if empty:
+        print(f"skipped {empty} logs in which the agent took no steps", file=sys.stderr)
     if not runs:
         print("no readable agent logs found", file=sys.stderr)
         return 2
-    s = summarize(runs)
+    mark_copies(runs)
+    for r in runs:
+        del r["calls"], r["acted"]
+    s = summarize([r for r in runs if not r["copy_of"]])
+    s["copies"] = sum(bool(r["copy_of"]) for r in runs)
+    s["subagent_runs"] = sum(bool(r["subagent_of"]) and not r["copy_of"] for r in runs)
     crossed = check_thresholds(s, a.fail_on)
     text = json.dumps({"summary": s, "runs": runs, "thresholds_crossed": crossed, "skipped": skipped}, indent=1) \
         if a.format == "json" else to_md(runs, s, crossed)
@@ -192,8 +248,6 @@ def main(argv=None) -> int:
         Path(a.out).write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)
-    for x in skipped:
-        print(f"skipped {x}", file=sys.stderr)
     return 1 if crossed else 0
 
 
