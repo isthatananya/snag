@@ -74,6 +74,8 @@
   ["make | tail -1", "make: *** Error 1\n1 error", 0, "other!"],
   ["npm run build; cat old.log", "TypeError: from an old run", 0, "other"],
   ["git log -3", "Fix TypeError: x\n2 failed", 0, "other"],
+  ["python -m app.main 2>&1 | tail -3; echo done", "/usr/bin/python3: Error while finding module specification for 'app.main' (ModuleNotFoundError: No module named 'app')\ndone", 0, "run_repro!"],
+  ["python -m app 2>&1 | tail -3; echo done", "/usr/bin/python3: No module named app\ndone", 0, "run_repro!"],
   ["python a.py", "Traceback (most recent call last):\nValueError: caught and printed", 0, "run_repro!"],
   ["pytest -q | tail -1 && git push", "3 passed\n! [rejected] main -> main", 1, "run_tests other!"],
   ["pytest -q | tail -1; grep -c zzz a.py", "3 passed\n0", 1, "run_tests"],

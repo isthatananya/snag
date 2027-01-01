@@ -341,7 +341,8 @@
   const RUNS_NOTHING = set("--collect-only --co --version -V --help -h --list --no-run");
   const TEST_SCRIPT = /^(?:test(?::\S+)?|vitest|jest)$/, PYTHON_NAME = /^(?:python[\d.]*|py)$/, SCRIPT_FILE = /^[^-].*\.(?:py|sh)$/;
   const TESTS_PASSED = /^[.sxX]+ +\[100%\]|[ℹ#] pass [1-9]|^ok\s+\S+\s+(?:[\d.]+s|\(cached\))|Test run with \d+ tests?\b.* passed|test result: ok|\b[1-9]\d* passing\b|\b[1-9]\d* examples?, |Tests run: [1-9]|BUILD SUCCESS/gm;
-  const TESTS_FAILED = /[ℹ#] fail [1-9]|Test run with \d+ tests?\b.* failed|\b[1-9]\d* (?:failing|failures?)\b|(?:Failures|Errors): [1-9]|BUILD FAIL|^(?=[.sxX]*[FE])[.sxXFE]+ +\[ *\d+%\]|No module named/m;
+  const TESTS_FAILED = /[ℹ#] fail [1-9]|Test run with \d+ tests?\b.* failed|\b[1-9]\d* (?:failing|failures?)\b|(?:Failures|Errors): [1-9]|BUILD FAIL|^(?=[.sxX]*[FE])[.sxXFE]+ +\[ *\d+%\]/m;
+  const NOT_FOUND = /^.*python[\d.]*(?:\.exe)?: (?:No module named|Error while finding module) /im;
   const PASS = /\b\d+ passed\b|^OK\b(\s*\(|$)|Ran \d+ tests?.*\n+OK/gm, FAIL = /\b\d+ (failed|errors?)\b|^FAILED\b|^FAIL:|^ERROR:|Traceback \(most recent/m;
   const STILL_RUNNING = /^Command (?:running in background with ID|.{0,60}moved to the background \(ID)/m;
   const VIEWS = set("cat head tail less more nl sed bat get-content gc type");
@@ -459,7 +460,7 @@
   }
   function testsResult(text, runs) {
     const t = text.replace(ZERO, "");
-    if (outputError(t) || FAIL.test(t) || TESTS_FAILED.test(t)) return false;
+    if (outputError(t) || FAIL.test(t) || TESTS_FAILED.test(t) || NOT_FOUND.test(t)) return false;
     return Math.max(...[PASS, TESTS_PASSED].map((re) => (t.match(re) || []).length)) >= runs ? true : null;
   }
   function callOutcome(commands, failed, text) {
@@ -469,7 +470,7 @@
     if (STILL_RUNNING.test(text)) return [["other", false]];
     const after = commands.slice(commands.indexOf(c) + 1);
     const exitSeen = failed !== null && !["if", "while", "until", "!"].includes(c.words[0]) && after.every((x) => x.before === "&&");
-    if (action === "run_repro") return [[action, failed || outputError(text)]];
+    if (action === "run_repro") return [[action, failed || outputError(text) || NOT_FOUND.test(text)]];
     if (exitSeen && !failed) return [[action, false]];
     if (action === "other") {
       const shows = commands.some((x) => (["view", "search"].includes(kindOf(x)) || x.run[0] === "git") && !piped(x));

@@ -32,7 +32,8 @@ _SCRIPT = re.compile(r"[^-].*\.(?:py|sh)$")
 _TESTS_PASSED = re.compile(r"^[.sxX]+ +\[100%\]|[ℹ#] pass [1-9]|^ok\s+\S+\s+(?:[\d.]+s|\(cached\))|Test run with \d+ tests?\b.* passed|test result: ok"
                            r"|\b[1-9]\d* passing\b|\b[1-9]\d* examples?, |Tests run: [1-9]|BUILD SUCCESS", re.M)
 _TESTS_FAILED = re.compile(r"[ℹ#] fail [1-9]|Test run with \d+ tests?\b.* failed|\b[1-9]\d* (?:failing|failures?)\b|(?:Failures|Errors): [1-9]|BUILD FAIL"
-                           r"|^(?=[.sxX]*[FE])[.sxXFE]+ +\[ *\d+%\]|No module named", re.M)
+                           r"|^(?=[.sxX]*[FE])[.sxXFE]+ +\[ *\d+%\]", re.M)
+_NOT_FOUND = re.compile(r"^.*python[\d.]*(?:\.exe)?: (?:No module named|Error while finding module) ", re.M | re.I)            # `python -m x` without x
 # Claude Code's own words for a call it stopped waiting for
 _STILL_RUNNING = re.compile(r"^Command (?:running in background with ID|.{0,60}moved to the background \(ID)", re.M)
 
@@ -189,7 +190,7 @@ def call_action(commands: list[Command]) -> tuple[str, Command | None]:
 def tests_result(text: str, runs: int) -> bool | None:
     """Did the tests pass? None: the text doesn't say so for each of the `runs`, and one of them may have failed unseen."""
     text = _ZERO.sub("", text)
-    if output_error(text) or _FAIL.search(text) or _TESTS_FAILED.search(text):
+    if output_error(text) or _FAIL.search(text) or _TESTS_FAILED.search(text) or _NOT_FOUND.search(text):
         return False
     return True if max(len(x.findall(text)) for x in (_PASS, _TESTS_PASSED)) >= runs else None
 
@@ -207,7 +208,7 @@ def call_outcome(commands: list[Command], failed: bool | None, text: str) -> lis
     after = commands[commands.index(c) + 1:]
     exit_seen = failed is not None and c.words[0] not in ("if", "while", "until", "!") and all(x.before == "&&" for x in after)
     if action == "run_repro":               # a script that catches its error and prints it has still reproduced it
-        return [(action, failed or output_error(text))]
+        return [(action, failed or output_error(text) or bool(_NOT_FOUND.search(text)))]
     if exit_seen and not failed:
         return [(action, False)]
     if action == "other":
