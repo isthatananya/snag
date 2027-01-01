@@ -204,12 +204,29 @@ def codex(ev: dict, goal: bool = False) -> int:
     return speak(ev, g, lambda: steps_verdict(steps), agent="codex")
 
 
+def quiet(ev: dict) -> bool:
+    """Most calls work, and every proven rule needs the latest one to have failed. This call alone answers that,
+    without reading the session's log, which can be tens of megabytes."""
+    if os.environ.get("SNAG_GOAL_CHECK") == "1" or os.environ.get("CHECKAGENT_HOOK_LOG"):
+        return False
+    if not ev.get("error" if _name(ev) == "PostToolUseFailure" else "tool_response"):
+        return False                    # the event doesn't say how the call went; the log may
+    try:
+        from .adapters.claude_code import parse_events
+        from .lights import load
+        return not any(s.error for s in parse_events(_event_lines(ev), end_with_submit=False)[0]) and load()["rules_need_error"]
+    except Exception:  # a hook must never break the agent's session
+        return True
+
+
 def claude_code(ev: dict) -> int:
     if _name(ev) == "PostToolBatch":
         ev = rejected_call(ev)
         if not ev:
             return 0
     if ev.get("tool_name") not in STEPS:        # not a step, so nothing has changed since the last call
+        return 0
+    if quiet(ev):
         return 0
     try:
         session = session_events(ev)

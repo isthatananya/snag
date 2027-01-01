@@ -66,6 +66,17 @@ def session(tmp_path, monkeypatch):
     return Session(tmp_path, monkeypatch)
 
 
+def test_a_call_that_worked_does_not_read_the_log(session, monkeypatch):
+    read = []
+    monkeypatch.setattr(hook, "session_events", lambda ev, real=hook.session_events: read.append(1) or real(ev))
+    for _ in range(2):
+        session.fail(BASH, TB)
+    assert session.succeed(("Read", {"file_path": CWD + "\\app.py"}), "TypeError: bad date") == {} and len(read) == 2
+    assert session.succeed(BASH, {"stdout": "ok", "stderr": ""}) == {} and len(read) == 2
+    # exit code 0, but the output shows the error (pytest | tail): that one is read, and it is the third
+    assert "same error 3 times" in session.succeed(BASH, TB)["additionalContext"] and len(read) == 3
+
+
 @pytest.mark.parametrize("in_transcript", [True, False])
 def test_failed_commands_reach_the_loop_warning(session, in_transcript):
     out = []
