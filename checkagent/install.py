@@ -100,12 +100,16 @@ def _save(settings: Path, cfg: dict) -> None:
     settings.parent.mkdir(parents=True, exist_ok=True)
     tmp = settings.with_name(settings.name + ".snag-tmp")
     crlf = False
-    if settings.exists():
-        crlf = b"\r\n" in settings.read_bytes()
-        shutil.copy2(settings, settings.with_name(settings.name + ".snag-backup"))
-        shutil.copy2(settings, tmp)     # so the new file keeps the old one's permissions
-    tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\r\n" if crlf else "\n")
-    os.replace(tmp, settings)           # a crash leaves the old file or the new one, never half of one
+    try:
+        if settings.exists():
+            crlf = b"\r\n" in settings.read_bytes()
+            shutil.copy2(settings, tmp)     # so the new file keeps the old one's permissions
+            shutil.copy2(settings, settings.with_name(settings.name + ".snag-backup"))
+        tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\r\n" if crlf else "\n")
+        os.replace(tmp, settings)           # a crash leaves the old file or the new one, never half of one
+    except OSError as e:
+        tmp.unlink(missing_ok=True)
+        raise SystemExit(f"Could not save {settings} ({e.strerror or e}). Nothing was changed.")
 
 
 def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) -> dict:

@@ -254,16 +254,17 @@ def test_settings_we_cannot_read_are_left_alone(tmp_path, monkeypatch, text):
     assert f.read_text(encoding="utf-8") == text and os.listdir(tmp_path) == ["settings.json"]
 
 
-def test_a_crash_while_saving_keeps_the_old_settings(tmp_path, monkeypatch):
+def test_a_failed_save_keeps_the_old_settings(tmp_path, monkeypatch):
     f = tmp_path / "settings.json"
     f.write_text('{"a": 1}', encoding="utf-8")
 
     def full_disk(*_):
         raise OSError("disk full")
     monkeypatch.setattr(install.os, "replace", full_disk)
-    with pytest.raises(OSError):
+    with pytest.raises(SystemExit) as e:
         add_hook(f)
-    assert f.read_text(encoding="utf-8") == '{"a": 1}'
+    assert "disk full" in str(e.value)
+    assert f.read_text(encoding="utf-8") == '{"a": 1}' and not list(tmp_path.glob("*.snag-tmp"))
 
 
 @pytest.mark.skipif(os.name == "nt", reason="needs POSIX links and permissions")
