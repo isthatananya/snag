@@ -27,3 +27,10 @@ def test_skill_embeds_current_query():
     root = Path(__file__).resolve().parent.parent
     q = (root / "queries" / "09_check_me.cypher").read_text(encoding="utf-8").strip()
     assert q in (root / "skill" / "check-agent-cypher" / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_a_state_seen_in_too_few_tasks_is_not_red():
+    v = check(["view", "run_repro!", "run_tests"])
+    assert (v["state"], v["tasks_seen"]) == ("R1E0T1P0|run_tests|X0", 1)        # 11 runs, all of one task
+    assert v["light"] == "amber" and v["light_from"] == "milestones"
+    assert check(["view", "run_repro!", "submit"])["light"] == "red"            # 411 runs, 54 tasks

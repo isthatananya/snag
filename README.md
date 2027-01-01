@@ -137,7 +137,7 @@ python -m checkagent check --log ~/.codex/sessions/2026/01/31/rollout-....jsonl
 | --- | --- |
 | Green | Comparable runs did at least as well as their task average. |
 | Amber | Comparable runs did worse, or an evaluated rule is active. |
-| Red | Fewer than 5% of at least 10 historical runs reaching the state solved the task. Recovery is still possible. |
+| Red | At least 10 historical runs, from at least 3 tasks, reached the state, and fewer than 5% of them solved the task. Recovery is still possible. |
 | Unknown | There is too little evidence to assign a light. |
 
 <details>

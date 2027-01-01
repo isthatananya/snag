@@ -75,7 +75,7 @@ WITH key, p, milestone_adv, collect(CASE WHEN l IS NULL THEN NULL ELSE {
        resolved_runs: l.n_resolved} END) AS moves
 RETURN key AS state,
        p.label AS meaning,
-       CASE WHEN p IS NOT NULL AND p.dead THEN 'red'
+       CASE WHEN p IS NOT NULL AND p.dead AND NOT p.low_support THEN 'red'
             WHEN p IS NOT NULL AND NOT p.low_support THEN CASE WHEN p.mean_adv < 0 THEN 'amber' ELSE 'green' END
             WHEN milestone_adv IS NULL THEN 'unknown'
             WHEN milestone_adv < 0 THEN 'amber'

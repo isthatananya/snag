@@ -60,7 +60,7 @@ class AtlasLights:
 
     def light(self, key: str) -> tuple[str, float | None]:
         p = self.p.get(key)
-        if p is not None and p["dead"]:
+        if p is not None and p["dead"] and not p["low"]:
             return "red", p["adv"]
         if p is not None and not p["low"]:
             return ("amber" if p["adv"] < 0 else "green"), p["adv"]

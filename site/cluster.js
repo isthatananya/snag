@@ -214,7 +214,7 @@
     }
     const madv = den ? num / den : null;
     const moves = [...(atlas.leads[key] || [])].sort((a, b) => b.adv - a.adv);
-    const light = p && p.dead ? "red" : p && !p.low ? (p.adv < 0 ? "amber" : "green") : madv == null ? "unknown" : madv < 0 ? "amber" : "green";
+    const light = p && p.dead && !p.low ? "red" : p && !p.low ? (p.adv < 0 ? "amber" : "green") : madv == null ? "unknown" : madv < 0 ? "amber" : "green";
     return { state: key, p, light, fromState: !!(p && !p.low), milestoneAdv: madv, best: moves.slice(0, 3), worst: moves.length ? moves[moves.length - 1] : null };
   }
   function checkSelfTest(atlas) {
