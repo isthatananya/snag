@@ -226,6 +226,7 @@ The hook runs in that overhead experiment had the limitation described under [In
 - The source runs used Llama 3.1 8B, 70B, and 405B with SWE-agent. Other agents, tools, and languages can behave differently.
 - The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental [goal check](docs/goal-check.md) compares edited files with your request. **It is off by default and not ready:** in the same 46 real sessions, it was right on 0 of 14 warnings. That was a hand check by Claude Code, with no saved data. In an earlier test, it fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file. [Results](results/drift.json) · [Rules](checkagent/drift.py)
 - In Claude Code and Codex, edits made through the shell are recognised from [the command's text](checkagent/adapters/shell.py). A script that is run from a file can edit others unseen.
+- A shell call counts as a passing test run only if the log shows it: the tests' own exit code, or a pass for each run in the output. Tests left in the background, or sent to a file nobody printed, count as `other`. Tests followed by another source edit in the same call are left out.
 - The parser approximates errors and clean tests from tool output. Two runs with the same state key can contain different code changes. A suggested action can have a wide confidence interval.
 
 ## Reproduce the analysis

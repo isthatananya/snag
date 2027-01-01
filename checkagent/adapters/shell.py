@@ -6,7 +6,7 @@ script. One call often edits a file and then runs the tests. This module splits 
     shell_writes(cmd, cwd) -> (writes, rest, chained, tool)
         writes   [(path, new)] files whose text the command wrote. `new`: it did not need the file to exist.
                  The path is absolute when cwd is known, and "" when the command doesn't say which file
-        rest     the commands after the first write, as text, without their heredocs
+        rest     the other commands, from the last edit of a project file on. Tests that ran before it say nothing about it
         chained  the rest runs only if the write worked (&&)
         tool     what made the last write: python, sed, cat, ...
 
@@ -33,8 +33,8 @@ _TOKEN = re.compile(
     r"|(?P<text>[^\s;|&()<>'\"`\\$]+|\$\{[^}]*\}|.)", re.S)
 _KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}", "time", "sudo", "nohup", "command", "exec", "builtin"}
 _TYPED = {"cat", "echo", "printf"}       # what they print is text from the command itself, or from files
-_ASSIGN = re.compile(r"[A-Za-z_]\w*=")
-_VAR = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+_ASSIGN = re.compile(r"[A-Za-z_]\w*=", re.A)
+_VAR = re.compile(r"\$(?:\{(\w+)\}|(\w+))", re.A)
 _SYSTEM = re.compile(r"/(?:dev|proc|sys)/")
 _TEMP = re.compile(r"/(?:private/)?(?:var/)?tmp/|/dev/shm/")
 _DATA = re.compile(r"\.(?:json|jsonl|csv|tsv|log|out|txt|png|jpe?g|gif|svg|pdf|bin|raw|npy|npz|pkl|parquet|db|sqlite|wav|mp[34]|zip|gz)$", re.I)
@@ -51,10 +51,13 @@ _STR = re.compile(r"[rbuf]{0,2}(?:'([^'\n]*)'|\"([^\"\n]*)\")", re.I)
 
 
 class Command:
-    """One simple command: its words without quotes, its redirects, its heredoc, and the operator before it."""
+    """One simple command: its words without quotes, its redirects, its heredoc, and the operator before it.
+
+    read_commands adds `run`, the words that say what runs, and `background`: the call may end before it does."""
 
     def __init__(self, before: str):
         self.words, self.redirects, self.heredoc, self.before, self.text = [], [], "", before, ""
+        self.run, self.background = [], False
 
 
 def split_commands(cmd: str) -> list[Command]:
@@ -112,6 +115,43 @@ def split_commands(cmd: str) -> list[Command]:
     if cur.words or cur.redirects:
         out.append(cur)
     return out
+
+
+def read_commands(cmd: str) -> list[Command]:
+    """The commands of a call, each with what it runs: no keywords or NAME=value, and the call's own variables filled in."""
+    commands = split_commands(cmd + "\n:")           # the extra one carries an "&" at the end
+    env: dict[str, str] = {}
+
+    def expand(w):
+        return _VAR.sub(lambda m: env.get(m.group(1) or m.group(2), m.group(0)), w)
+
+    started = 0
+    for k, c in enumerate(commands):
+        if c.before == "&":
+            for x in commands[started:k]:
+                x.background = True
+            started = k
+        words = list(c.words)
+        while words and words[0] in _KEYWORDS:
+            words.pop(0)
+        if words[:1] == ["for"] and "in" in words[2:3]:
+            env[words[1]] = expand(words[3]) if len(words) > 3 else ""
+            continue
+        if words[:1] in (["export"], ["local"]):
+            words.pop(0)
+        if words and all(_ASSIGN.match(w) for w in words):
+            for w in words:
+                name, value = w.split("=", 1)
+                env[name] = "/tmp/new" if "mktemp" in value else expand(value)
+            continue
+        while words and _ASSIGN.match(words[0]):
+            words.pop(0)
+        c.run = [expand(w) for w in words]
+        c.redirects = [(op, expand(f)) for op, f in c.redirects]
+        if c.run[:1] == ["wait"]:
+            for x in commands[:k]:
+                x.background = False
+    return commands[:-1] if commands and commands[-1].words == [":"] else commands
 
 
 def is_temp(path: str, cwd: str | None = None) -> bool:
@@ -223,35 +263,15 @@ def _script_writes(script: str, args: list[str], folder: str | None, cwd: str | 
     return out
 
 
-def shell_writes(cmd: str, cwd: str | None = None) -> tuple[list[tuple[str, bool]], list[str], bool, str]:
+def shell_writes(cmd: str, cwd: str | None = None) -> tuple[list[tuple[str, bool]], list[Command], bool, str]:
     if not cmd or not _MAYBE.search(cmd):
         return [], [], False, ""
     folder = (cwd or "").replace("\\", "/") or None
-    env: dict[str, str] = {}
     made: set[str] = set()              # files this command wrote with a program's output
     writes, rest, chained, tool = [], [], False, ""
-    commands = split_commands(cmd)
-
-    def expand(w):
-        return _VAR.sub(lambda m: env.get(m.group(1) or m.group(2), m.group(0)), w)
-
+    commands = read_commands(cmd)
     for k, c in enumerate(commands):
-        words = list(c.words)
-        while words and words[0] in _KEYWORDS:
-            words.pop(0)
-        if words[:1] == ["for"] and "in" in words[2:3]:
-            env[words[1]] = expand(words[3]) if len(words) > 3 else ""
-            continue
-        if words[:1] in (["export"], ["local"]):
-            words.pop(0)
-        if words and all(_ASSIGN.match(w) for w in words):
-            for w in words:
-                name, value = w.split("=", 1)
-                env[name] = "/tmp/new" if "mktemp" in value else expand(value)
-            continue
-        while words and _ASSIGN.match(words[0]):
-            words.pop(0)
-        words = [expand(w) for w in words]
+        words = c.run
         name = words[0].rsplit("/", 1)[-1] if words else ""
         args = words[1:]
         if name == "cd":
@@ -281,7 +301,7 @@ def shell_writes(cmd: str, cwd: str | None = None) -> tuple[list[tuple[str, bool
             plain = [a for a in args if not a.startswith("-")]
             if len(plain) == 2 and _join(plain[0], folder) in made:
                 found = [(_join(plain[1], folder), False)]
-        outs = [(op, _join(expand(f), folder)) for op, f in c.redirects if op in (">", ">>", ">|", "1>", "1>>")]
+        outs = [(op, _join(f, folder)) for op, f in c.redirects if op in (">", ">>", ">|", "1>", "1>>")]
         before = commands[k - 1] if k and c.before in ("|", "|&") else None
         typed = name in _TYPED
         if not name and c.words[:1] == ["}"]:                     # { echo a; echo b; } > file
@@ -301,9 +321,11 @@ def shell_writes(cmd: str, cwd: str | None = None) -> tuple[list[tuple[str, bool
         if found:
             chained = k + 1 < len(commands) and commands[k + 1].before == "&&"
             writes += found
+            if not all(p and is_temp(p, cwd) for p, _ in found):
+                rest.clear()
             tool = "python" if _PY.match(name) else name
-        elif writes and words and name not in ("done", "fi", "esac"):
-            rest.append(c.text.strip())
+        elif words and name not in ("done", "fi", "esac"):
+            rest.append(c)
     return writes, rest, chained, tool
 
 
@@ -313,11 +335,11 @@ _SCRIPT_FAILED = re.compile(r"(?:Traceback \(most recent call last\):\n)?(?:[ \t
 _NO_ACCESS = re.compile(r"^.*(?:No such file or directory|Permission denied|Is a directory|Read-only file system|cannot create).*", re.M)
 
 
-def write_failed(text: str, tool: str, paths: list[str], rest: list[str]) -> tuple[bool, str]:
+def write_failed(text: str, tool: str, paths: list[str], rest: list[Command]) -> tuple[bool, str]:
     """(did the write itself fail, the output without that failure). What ran after it may have failed too."""
     if tool in ("python", "node"):
         # two inline scripts in one call look the same in a traceback: then don't blame the write
-        if any(re.match(r"(?:\S*/)?(?:python[\d.]*|node)\s+(?:-\S*\s*)*(?:$|[\"'])", r) for r in rest):
+        if any(re.match(r"(?:\S*/)?(?:python[\d.]*|node)\s+(?:-\S*\s*)*(?:$|[\"'])", c.text.strip()) for c in rest):
             return False, text
         m = _SCRIPT_FAILED.search(text)
     elif tool in ("sed", "perl", "patch", "git", "tee"):

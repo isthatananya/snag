@@ -174,7 +174,7 @@ mvn compile 2>&1 | grep test|git commit -m 'npm test'|echo go test|uv run ruff c
 def test_commands():
     want = {**dict.fromkeys(split(TESTS), "run_tests"), **dict.fromkeys(split(SCRIPTS), "run_repro"), **dict.fromkeys(split(NEITHER), "other"),
             "cat jest.config.js": "view", "grep -rn jest package.json": "search", "FOO=1 grep x a.py": "search"}
-    steps = claude(*[bash(c, "") for c in want])
+    steps = claude(*[bash(c, "1 passed") for c in want])          # without a result, tests behind a pipe are "other"
     assert {c: s.action for c, s in zip(want, steps)} == want
     assert {c: command_action(c) for c in want} == want
 
