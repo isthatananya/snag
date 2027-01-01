@@ -214,3 +214,21 @@ def test_install_refuses_a_claude_code_without_exec_hooks(tmp_path, monkeypatch,
     monkeypatch.setattr(install, "claude_version", lambda: (2, 1, 100))
     assert install.main(["claude-code"]) == 1 and "too old" in capsys.readouterr().out
     assert not (tmp_path / "settings.json").exists()
+
+
+HALF = '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t'
+
+
+def test_a_broken_line_does_not_silence_the_hook(session, monkeypatch):
+    """A crash can leave half a line in the log. The hook must still read everything after it."""
+    monkeypatch.setattr("json.dumps", lambda x, _dumps=json.dumps, **k: HALF if x == "half a line" else _dumps(x, **k))
+    assert session.fail(BASH, TB) == {}
+    session.lines.append("half a line")
+    assert session.fail(BASH, TB) == {}
+    assert "same error 3 times" in session.fail(BASH, TB)["additionalContext"]
+
+
+def test_a_broken_line_does_not_stop_a_report():
+    lines = [json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": i, "name": "Read", "input": {}}]}}) for i in "ab"]
+    steps, stats = parse_events([lines[0], HALF, lines[1]], end_with_submit=False)
+    assert [s.token for s in steps] == ["view", "view"] and stats["skipped_lines"] == 1

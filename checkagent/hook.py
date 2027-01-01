@@ -62,8 +62,12 @@ def session_events(ev: dict) -> list[dict]:
     if tp and os.path.isfile(tp):
         want = (b'"tool_use"', b'"tool_result"', b'"type":"user"', b'"type": "user"')      # skip attachments, snapshots, text
         with open(tp, "rb") as f:
-            events = [json.loads(l) for l in f if any(w in l for w in want)
-                      and b'"type":"api-request-blob"' not in l and b'"isSidechain":true' not in l]
+            for l in f:
+                if any(w in l for w in want) and b'"type":"api-request-blob"' not in l and b'"isSidechain":true' not in l:
+                    try:
+                        events.append(json.loads(l))
+                    except ValueError:          # one broken line must not silence the hook for the rest of the session
+                        pass
     tid = ev.get("tool_use_id")
     use, result = _event_lines(ev)
     out, seen_use, seen_result = [], False, False

@@ -107,12 +107,16 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
     pending: dict[str, Step] = {}
     order: list[str] = []
     seen_msg_tokens: set[str] = set()
-    checks, cwd, result = 0, None, {}
+    checks, skipped, cwd, result = 0, 0, None, {}
     for line in lines:
         line = line.strip() if isinstance(line, str) else line
         if not line or (isinstance(line, str) and not line.startswith("{")):
             continue
-        ev = json.loads(line) if isinstance(line, str) else line
+        try:
+            ev = json.loads(line) if isinstance(line, str) else line
+        except ValueError:          # half written, by a crash or a session that is still running
+            skipped += 1
+            continue
         if ev.get("type") == "result":
             result = ev
             continue
@@ -182,7 +186,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
     if end_with_submit:
         steps.append(Step(action="submit", raw="(end of session)"))
     usage = result.get("usage") or {}
-    stats = {"checks": checks, "turns": result.get("num_turns"), "cost_usd": result.get("total_cost_usd"),
+    stats = {"checks": checks, "skipped_lines": skipped, "turns": result.get("num_turns"), "cost_usd": result.get("total_cost_usd"),
              "input_tokens": (usage.get("input_tokens") or 0) + (usage.get("cache_read_input_tokens") or 0)
              + (usage.get("cache_creation_input_tokens") or 0),
              "output_tokens": usage.get("output_tokens") or 0, "result_subtype": result.get("subtype"), "cwd": cwd}
