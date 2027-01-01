@@ -1,0 +1,8 @@
+{
+ "phase": "calib",
+ "sandboxes_terminated_at_end": 0,
+ "ledger_usd_all_phases": 9.093,
+ "cap_usd": 60.0,
+ "stopped_by_cap": false,
+ "finished_at": "2026-12-21 19:20:00"
+}

@@ -1,0 +1,37 @@
+{
+ "runs": 48,
+ "excluded_gold_failed": [
+  "psf__requests-1766",
+  "psf__requests-1921"
+ ],
+ "by_model_arm": {
+  "nemotron/base": {
+   "runs": 48,
+   "resolved": 22,
+   "rate": 0.458,
+   "wilson95": [
+    0.326,
+    0.597
+   ],
+   "mean_turns": 47.0,
+   "mean_model_snag_calls": 0.0,
+   "mean_checks_error": 0.0,
+   "checks_submit": 0,
+   "submitted_after_hold": 0,
+   "stops": {
+    "submit": 22,
+    "turn_budget": 26
+   },
+   "empty_patches": 12,
+   "mean_prompt_tokens": 577764,
+   "mean_completion_tokens": 14471,
+   "fireworks_usd": 0.458,
+   "turns_per_solved": 102.5,
+   "usd_list": 1.257,
+   "usd_list_per_solved": 0.0571,
+   "usd_total_est": 2.056
+  }
+ },
+ "paired": {},
+ "spend_usd_est": 2.056
+}

@@ -1,0 +1,702 @@
+{
+ "turns": 29,
+ "snag_calls": 0,
+ "checks": [],
+ "checks_error": 0,
+ "checks_submit": 0,
+ "stop": "submit",
+ "error": false,
+ "prompt_tokens": 133084,
+ "completion_tokens": 4896,
+ "cached_tokens": 124086,
+ "reasoning_tokens": 2245,
+ "fireworks_reported_usd": 0.0,
+ "fireworks_usd": 0.00267,
+ "trimmed_outputs": 0,
+ "repo_steps": 28,
+ "wall_s": 79.9,
+ "model_patch": "diff --git a/src/_pytest/pathlib.py b/src/_pytest/pathlib.py\nindex f0bdb1481..b96cba069 100644\n--- a/src/_pytest/pathlib.py\n+++ b/src/_pytest/pathlib.py\n@@ -558,7 +558,7 @@ def visit(\n     entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n     yield from entries\n     for entry in entries:\n-        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n+        if entry.is_dir() and recurse(entry):\n             yield from visit(entry.path, recurse)\n \n \n",
+ "system_prompt": "You are a software engineer fixing a GitHub issue in the pytest-dev/pytest repository, checked out at /testbed.\n\nTools:\n- bash: run a shell command in /testbed with the project's Python environment active. Each call is a fresh shell; only file changes persist. Commands time out after 180 s.\n- edit: replace one exact, unique occurrence of old_str with new_str in a file.\n- create: write a new file (or overwrite one) with the given content.\n- submit: finish. Your changes to the repository are your answer.\n\nMake one tool call per turn. You have at most 60 turns in total; when they run out, whatever you have changed is your answer.\nWork like this: find the relevant code, reproduce the issue with a small script, fix the source code, check the fix, then submit.\nDo not modify existing tests.",
+ "tool_names": [
+  "bash",
+  "edit",
+  "create",
+  "submit"
+ ],
+ "log": [
+  {
+   "turn": 1,
+   "reasoning": "Let me understand the issue:\n\n1. Symlinked directories in test directories are not being collected since pytest 6.1.0\n2. This regression was introduced in commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841\n3. The issue is that `follow_symlinks=False` was added somewhere, and it should be removed\n4. The fix should make symlinked directories be followed and collected as usual\n\nLet me first explore the repository structure and find the relevant code.",
+   "content": "",
+   "latency_s": 2.77,
+   "finish": "tool_calls",
+   "prompt_tokens": 847,
+   "completion_tokens": 161,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git log --oneline -20"
+     },
+     "obs": "203117f1e start of run\n0ca93ffdc SWE-bench\na7e38c5c6 pytest-dev#7942 test_runner_xunit.py (#7964)\n3c7eb5a39 migrated test_nodes.py from testdir to pytester #7492. (#7969)\nad94456ca Merge pull request #7976 from symonk/7942-refactor-stepwise-to-use-pytester\naa843746a Migrate test_error_diffs.py from testdir to pytester (#7971)\nc58abf7ad #7942 refactor stepwise tests to utilize pytester\n6cddeb8cb #7938 - [Plugin: Stepwise][Enhancements] Refactoring, smarter registration & --sw-skip functionality (#7939)\n0cd190f03 Merge pull request #7970 from cmecklenborg/pytester_refactor_test_assertion\n47ff911c8 Migrate test_assertion.py from testdir to pytester\n8f52fc777 Merge pull request #7962 from bluetech/mypy-typed-deps\n65dfa9887 Merge pull request #7961 from bluetech/rm-checkqa-mypy\n65148e312 Migrate test_compat.py from testdir to pytester (#7963)\n460b51dd9 Migrate test_setuponly.py from testdir to pytester (#7959)\nefe470bf1 Migrate test_assertrewrite.py from testdir to pytester (#7952)\ne3ce5d6b5 pre-commit: install typed dependencies in the mypy target\nde810152e tox: remove checkqa-mypy environment\nb95991aee Merge pull request #7960 from nicoddemus/cherry-pick-release\n5711ced25 Merge pull request #7958 from pytest-dev/release-6.1.2\n8d369f73b Migrate test_skipping.py from testdir to pytester (#7953)\n"
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "reasoning": "Let me find the commit mentioned in the issue: b473e515bc57ff1133fe650f1e7e6d7e22e5d841",
+   "content": "",
+   "latency_s": 0.87,
+   "finish": "tool_calls",
+   "prompt_tokens": 1418,
+   "completion_tokens": 92,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git log --oneline --all | grep b473e51"
+     },
+     "obs": "b473e515b Merge pull request #7541 from bluetech/py-visit\n"
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "reasoning": "Let me look at that commit to see what changes were made.",
+   "content": "",
+   "latency_s": 0.74,
+   "finish": "tool_calls",
+   "prompt_tokens": 1504,
+   "completion_tokens": 55,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git show b473e515b --stat"
+     },
+     "obs": "commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841\nMerge: 20a3a2881 3633b691d\nAuthor: Ran Benita <ran@unusedvar.com>\nDate:   Wed Jul 29 12:04:06 2020 +0300\n\n    Merge pull request #7541 from bluetech/py-visit\n    \n    pathlib: stop using py.path.local.visit(), use os.scandir\n\n src/_pytest/main.py        | 15 +++++++--------\n src/_pytest/nodes.py       | 15 ++++++++-------\n src/_pytest/pathlib.py     | 15 +++++++++++++++\n src/_pytest/python.py      | 16 +++++++++-------\n testing/python/fixtures.py |  4 ++--\n testing/test_collection.py |  5 +++--\n testing/test_conftest.py   |  5 +++--\n 7 files changed, 47 insertions(+), 28 deletions(-)\n"
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "reasoning": "Let me see the actual diff of that commit to understand what changed.",
+   "content": "",
+   "latency_s": 0.68,
+   "finish": "tool_calls",
+   "prompt_tokens": 1819,
+   "completion_tokens": 58,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git show b473e515b --format=full"
+     },
+     "obs": "commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841\nMerge: 20a3a2881 3633b691d\nAuthor: Ran Benita <ran@unusedvar.com>\nCommit: GitHub <noreply@github.com>\n\n    Merge pull request #7541 from bluetech/py-visit\n    \n    pathlib: stop using py.path.local.visit(), use os.scandir\n\n"
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "reasoning": "Let me look at the actual commit that introduced the change. The merge commit includes changes from the branch. Let me look at the parent commit.",
+   "content": "",
+   "latency_s": 1.02,
+   "finish": "tool_calls",
+   "prompt_tokens": 2001,
+   "completion_tokens": 78,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git log --oneline b473e515b..HEAD | head -5"
+     },
+     "obs": "203117f1e start of run\n0ca93ffdc SWE-bench\na7e38c5c6 pytest-dev#7942 test_runner_xunit.py (#7964)\n3c7eb5a39 migrated test_nodes.py from testdir to pytester #7492. (#7969)\nad94456ca Merge pull request #7976 from symonk/7942-refactor-stepwise-to-use-pytester\n"
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "reasoning": "Let me look at the commit that introduced the change. The issue says the commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841 introduced `follow_symlinks=False`. Let me check the files that were changed in that PR.",
+   "content": "",
+   "latency_s": 0.94,
+   "finish": "tool_calls",
+   "prompt_tokens": 2181,
+   "completion_tokens": 115,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git show 3633b691d --stat"
+     },
+     "obs": "commit 3633b691d88fbe9bf76137d1af25a0893ebefa84\nAuthor: Ran Benita <ran@unusedvar.com>\nDate:   Sun Jul 5 23:11:47 2020 +0300\n\n    pathlib: make visit() independent of py.path.local, use os.scandir\n    \n    `os.scandir()`, introduced in Python 3.5, is much faster than\n    `os.listdir()`. See https://www.python.org/dev/peps/pep-0471/.\n    \n    It also has a `DirEntry` which can be used to further reduce syscalls in\n    some cases.\n\n src/_pytest/main.py    |  6 ++++--\n src/_pytest/nodes.py   | 15 ++++++++-------\n src/_pytest/pathlib.py | 12 ++++++------\n src/_pytest/python.py  | 15 ++++++++-------\n 4 files changed, 26 insertions(+), 22 deletions(-)\n"
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "reasoning": "Let me look at the changes in `src/_pytest/pathlib.py` since that's likely where the `follow_symlinks` was added.",
+   "content": "",
+   "latency_s": 0.92,
+   "finish": "tool_calls",
+   "prompt_tokens": 2487,
+   "completion_tokens": 77,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git show 3633b691d -- src/_pytest/pathlib.py"
+     },
+     "obs": "commit 3633b691d88fbe9bf76137d1af25a0893ebefa84\nAuthor: Ran Benita <ran@unusedvar.com>\nDate:   Sun Jul 5 23:11:47 2020 +0300\n\n    pathlib: make visit() independent of py.path.local, use os.scandir\n    \n    `os.scandir()`, introduced in Python 3.5, is much faster than\n    `os.listdir()`. See https://www.python.org/dev/peps/pep-0471/.\n    \n    It also has a `DirEntry` which can be used to further reduce syscalls in\n    some cases.\n\ndiff --git a/src/_pytest/pathlib.py b/src/_pytest/pathlib.py\nindex b78b13ecb..ba7e9948a 100644\n--- a/src/_pytest/pathlib.py\n+++ b/src/_pytest/pathlib.py\n@@ -560,14 +560,14 @@ def resolve_package_path(path: Path) -> Optional[Path]:\n \n \n def visit(\n-    path: py.path.local, recurse: Callable[[py.path.local], bool],\n-) -> Iterator[py.path.local]:\n-    \"\"\"Walk path recursively, in breadth-first order.\n+    path: str, recurse: Callable[[\"os.DirEntry[str]\"], bool]\n+) -> Iterator[\"os.DirEntry[str]\"]:\n+    \"\"\"Walk a directory recursively, in breadth-first order.\n \n     Entries at each directory level are sorted.\n     \"\"\"\n-    entries = sorted(path.listdir())\n+    entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n     yield from entries\n     for entry in entries:\n-        if entry.check(dir=1) and recurse(entry):\n-            yield from visit(entry, recurse)\n+        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n+            yield from visit(entry.path, recurse)\n"
+    }
+   ]
+  },
+  {
+   "turn": 8,
+   "reasoning": "Now I can see the issue. The commit `3633b691d` added `follow_symlinks=False` to the `entry.is_dir()` call. This was the change that caused symlinked directories to not be collected.\n\nLet me look at the current state of the pathlib.py file to understand the full context.",
+   "content": "",
+   "latency_s": 0.95,
+   "finish": "tool_calls",
+   "prompt_tokens": 3006,
+   "completion_tokens": 112,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n \"follow_symlinks\" src/_pytest/pathlib.py"
+     },
+     "obs": "561:        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n"
+    }
+   ]
+  },
+  {
+   "turn": 9,
+   "reasoning": "Now I can see the issue. The commit 3633b691d changed `entry.check(dir=1)` to `entry.is_dir(follow_symlinks=False)`. The problem is that `follow_symlinks=False` means symlinks to directories are not followed, which causes the issue described.\n\nThe fix should be to change `follow_symlinks=False` to `follow_symlinks=True` (or just remove the parameter, since the default is `True`).\n\nLet me look at the current state of the file to understand the context better.",
+   "content": "",
+   "latency_s": 1.56,
+   "finish": "tool_calls",
+   "prompt_tokens": 3084,
+   "completion_tokens": 161,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n -B5 -A5 \"follow_symlinks\" src/_pytest/pathlib.py"
+     },
+     "obs": "556-    Entries at each directory level are sorted.\n557-    \"\"\"\n558-    entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n559-    yield from entries\n560-    for entry in entries:\n561:        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n562-            yield from visit(entry.path, recurse)\n563-\n564-\n565-def absolutepath(path: Union[Path, str]) -> Path:\n566-    \"\"\"Convert a path to an absolute path using os.path.abspath.\n"
+    }
+   ]
+  },
+  {
+   "turn": 10,
+   "reasoning": "Now I can see the issue. The `visit` function in `src/_pytest/pathlib.py` uses `entry.is_dir(follow_symlinks=False)` on line 561. This means that when there's a symlink to a directory, it won't be followed (because `follow_symlinks=False`). \n\nAccording to the issue, this was added in commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841 and it broke the behavior of collecting symlinked directories. The fix should be to remove `follow_symlinks=False` so that symlinks to directories are followed.\n\nLet me verify this is the issue and then fix it.",
+   "content": "",
+   "latency_s": 4.19,
+   "finish": "tool_calls",
+   "prompt_tokens": 3288,
+   "completion_tokens": 200,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n \"follow_symlinks\" src/_pytest/*.py"
+     },
+     "obs": "src/_pytest/pathlib.py:561:        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n"
+    }
+   ]
+  },
+  {
+   "turn": 11,
+   "reasoning": "Now I understand the issue. The commit `3633b691d` changed `visit()` to use `os.scandir()` and added `follow_symlinks=False` to `entry.is_dir()`. This causes symlinked directories to be skipped because `follow_symlinks=False` means symlinks to directories are not followed.\n\nThe fix is to change `follow_symlinks=False` to `follow_symlinks=True` (or just remove the parameter, since the default is `True` in Python 3.5+).\n\nLet me check what the default is and verify the fix.",
+   "content": "",
+   "latency_s": 1.46,
+   "finish": "tool_calls",
+   "prompt_tokens": 3372,
+   "completion_tokens": 175,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"import os; help(os.DirEntry.is_dir)\" 2>&1 | head -20"
+     },
+     "obs": "Help on method_descriptor:\n\nis_dir(self, /, *, follow_symlinks=True)\n    Return True if the entry is a directory; cached per entry.\n\n"
+    }
+   ]
+  },
+  {
+   "turn": 12,
+   "reasoning": "So the issue is that `entry.is_dir(follow_symlinks=False)` is explicitly set to `False`, which means symlinked directories are not followed. The issue says this regressed in commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841 and that `follow_symlinks=False` was added but doesn't match the previous behavior and should be removed.\n\nLet me understand the issue better. The problem is that when there's a symlink to a directory, `entry.is_dir(follow_symlinks=False)` returns False for symlinks, so those directories are skipped. The fix should be to change `follow_symlinks=False` to `follow_symlinks=True` or just remove the parameter (since the default is True).\n\nLet me verify this by creating a test case.",
+   "content": "",
+   "latency_s": 2.84,
+   "finish": "tool_calls",
+   "prompt_tokens": 3473,
+   "completion_tokens": 349,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir\n    with os.scandir(tmp) as it:\n        for entry in it:\n            print(f'{entry.name}: is_dir(follow_symlinks=False)={entry.is_dir(follow_symlinks=False)}, is_dir(follow_symlinks=True)={entry.is_dir(follow_symlinks=True)}')\n\"\n"
+     },
+     "obs": "target: is_dir(follow_symlinks=False)=True, is_dir(follow_symlinks=True)=True\nlink: is_dir(follow_symlinks=False)=False, is_dir(follow_symlinks=True)=True\n"
+    }
+   ]
+  },
+  {
+   "turn": 13,
+   "reasoning": "Now I understand the issue. When `follow_symlinks=False`, `is_dir()` returns `False` for symlinks to directories. This means symlinked directories are skipped during collection.\n\nThe fix should be to change `follow_symlinks=False` to `follow_symlinks=True` (or just remove the parameter since `True` is the default).\n\nLet me verify this is indeed the issue and then fix it.",
+   "content": "",
+   "latency_s": 2.04,
+   "finish": "tool_calls",
+   "prompt_tokens": 3699,
+   "completion_tokens": 259,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir with follow_symlinks=False (current behavior)\n    with os.scandir(tmp) as it:\n        for entry in it:\n            if entry.is_dir(follow_symlinks=False):\n                print(f'{entry.name}: collected with follow_symlinks=False')\n            else:\n                print(f'{entry.name}: SKIPPED with follow_symlinks=False')\n\"\n"
+     },
+     "obs": "target: collected with follow_symlinks=False\nlink: SKIPPED with follow_symlinks=False\n"
+    }
+   ]
+  },
+  {
+   "turn": 14,
+   "reasoning": "Now I understand the issue. The problem is in `src/_pytest/pathlib.py` at line 561, where `entry.is_dir(follow_symlinks=False)` is used. This causes symlinked directories to be skipped.\n\nThe fix should be to change `follow_symlinks=False` to `follow_symlinks=True` (or just remove the argument since `True` is the default).\n\nLet me verify this is indeed the issue and then fix it.",
+   "content": "Now I understand the issue. The `follow_symlinks=False` in `src/_pytest/pathlib.py` at line 561 causes symlinked directories to be skipped. Let me fix this by changing `follow_symlinks=False` to `follow_symlinks=True` (or simply removing the argument since `True` is the default).",
+   "latency_s": 2.02,
+   "finish": "tool_calls",
+   "prompt_tokens": 3911,
+   "completion_tokens": 239,
+   "tools": [
+    {
+     "name": "edit",
+     "args": {
+      "path": "/testbed/src/_pytest/pathlib.py",
+      "old_str": "        if entry.is_dir(follow_symlinks=False) and recurse(entry):",
+      "new_str": "        if entry.is_dir() and recurse(entry):"
+     },
+     "obs": "[File: /testbed/src/_pytest/pathlib.py] edited at line 561:\n   558\t    entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n   559\t    yield from entries\n   560\t    for entry in entries:\n   561\t        if entry.is_dir() and recurse(entry):\n   562\t            yield from visit(entry.path, recurse)\n   563\t\n   564\t\n   565\tdef absolutepath(path: Union[Path, str]) -> Path:"
+    }
+   ]
+  },
+  {
+   "turn": 15,
+   "reasoning": "Now let me verify the fix works by creating a test script that simulates the issue.",
+   "content": "Now let me verify the fix works:",
+   "latency_s": 1.91,
+   "finish": "tool_calls",
+   "prompt_tokens": 4200,
+   "completion_tokens": 233,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Now test the visit function from pathlib\n    from src._pytest.pathlib import visit\n    \n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries:')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}')\n\"\n"
+     },
+     "obs": "Found 1 entries:\n  test_file.py: is_dir=False\n"
+    }
+   ]
+  },
+  {
+   "turn": 16,
+   "reasoning": "Hmm, it only found the test_file.py but not the directory itself. Let me check the visit function more carefully. The issue is that the visit function yields entries, and when it encounters a directory, it recurses into it. But the symlink itself is not being yielded as an entry. Let me check if the issue is that the symlink entry itself is not being yielded.\n\nActually, looking at the output, it found `test_file.py` which is inside the target directory, which means the recursion worked. But wait, the symlink `link` was not found at all. Let me check again.\n\nActually, looking at the output, it found `test_file.py` inside the target. But the symlink `link` itself is not in the results. Let me check if the visit function yields the initial entries first.\n\nLooking at the code:\n```python\ndef visit(path, recurse):\n    entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n    yield from entries\n    for entry in entries:\n        if entry.is_dir() and recurse(entry):\n            yield from visit(entry.path, recurse)\n```\n\nSo it first yields all entries from `os.scandir`, then recurses into directories. The symlink `link` should be yielded as an entry. But it seems it's not being found.\n\nWait, the issue is that `os.scandir` follows symlinks by default for the entry itself. Let me check:\n\nActually, from my earlier test:\n```\nlink: is_dir(follow_symlinks=False)=False, is_dir(follow_symlinks=True)=True\n```\n\nSo `entry.is_dir()` (without arguments, defaulting to `follow_symlinks=True`) should return `True` for the symlink. Let me verify this is working.\n\nActually wait - the output shows only `test_file.py` was found. But the symlink `link` should have been yielded first. Let me re-run and check more carefully.\n\nActually, I think the issue might be that when we do `os.scandir`, the symlink is listed, but then `entry.is_dir()` with default `follow_symlinks=True` returns True, so it should recurse. But the output only shows `test_file.py`. Let me investigate more.\n\nHmm, maybe the issue is that the visit function is being called with the symlink path, but `os.scandir` on the symlink target directory is what's happening. Let me test more carefully.",
+   "content": "",
+   "latency_s": 5.4,
+   "finish": "tool_calls",
+   "prompt_tokens": 4444,
+   "completion_tokens": 740,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\nfrom src._pytest.pathlib import visit\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test visit function\n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries:')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}, is_symlink={os.path.islink(r.name) if hasattr(r, \\\"name\\\") else \\\"N/A\\\"}')\n\"\n"
+     },
+     "obs": "Found 1 entries:\n  test_file.py: is_dir=False, is_symlink=False\n"
+    }
+   ]
+  },
+  {
+   "turn": 17,
+   "reasoning": "Hmm, it seems like the visit function is only yielding files, not directories. Let me check how the visit function works and test it more thoroughly.",
+   "content": "",
+   "latency_s": 1.97,
+   "finish": "tool_calls",
+   "prompt_tokens": 4704,
+   "completion_tokens": 239,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\nfrom src._pytest.pathlib import visit\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test visit function with recurse\n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries (with recurse=True):')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}')\n\"\n"
+     },
+     "obs": "Found 1 entries (with recurse=True):\n  test_file.py: is_dir=False\n"
+    }
+   ]
+  },
+  {
+   "turn": 18,
+   "reasoning": "Hmm, it seems like the visit function is not recursing into the symlinked directory. Let me check what's happening. The issue is that `entry.is_dir()` without `follow_symlinks` defaults to `follow_symlinks=True`, but the `entry.path` passed to the recursive call might not preserve the symlink. Let me investigate more.\n\nActually wait - looking at the output, it only found `test_file.py` which is inside the target directory. But the symlink `link` itself wasn't collected as a directory. Let me check what's happening more carefully.\n\nActually, the issue might be that `os.scandir` follows symlinks at the entry level. Let me check.",
+   "content": "",
+   "latency_s": 2.56,
+   "finish": "tool_calls",
+   "prompt_tokens": 4946,
+   "completion_tokens": 369,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir behavior\n    with os.scandir(tmp) as it:\n        for entry in it:\n            print(f'{entry.name}: is_dir()={entry.is_dir()}, is_dir(follow_symlinks=True)={entry.is_dir(follow_symlinks=True)}, is_dir(follow_symlinks=False)={entry.is_dir(follow_symlinks=False)}, is_symlink={entry.is_symlink()}')\n\"\n"
+     },
+     "obs": "target: is_dir()=True, is_dir(follow_symlinks=True)=True, is_dir(follow_symlinks=False)=True, is_symlink=False\nlink: is_dir()=True, is_dir(follow_symlinks=True)=True, is_dir(follow_symlinks=False)=False, is_symlink=True\n"
+    }
+   ]
+  },
+  {
+   "turn": 19,
+   "reasoning": "Good - so `entry.is_dir()` (without arguments) defaults to `follow_symlinks=True`, which is what we want. The symlink to the directory will now be followed.\n\nLet me run the actual pytest test to verify the fix works in practice.",
+   "content": "",
+   "latency_s": 2.16,
+   "finish": "tool_calls",
+   "prompt_tokens": 5252,
+   "completion_tokens": 230,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\nimport pytest\n\n# Create a symlinked directory with test files\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_issue.py'), 'w') as f:\n        f.write('def test_hello(): assert True')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Run pytest on the directory with the symlink\n    import sys\n    sys.argv = ['pytest', link, '-v']\n    pytest.main()\n\"\n"
+     },
+     "obs": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpeyik4tjo/link\ncollecting ... collected 1 item\n\n../tmp/tmpeyik4tjo/link/test_issue.py::test_hello PASSED                 [100%]\n\n============================== 1 passed in 0.01s ===============================\n"
+    }
+   ]
+  },
+  {
+   "turn": 20,
+   "reasoning": "The fix works. The symlinked directory is now being collected properly. Let me also verify that the test case without the fix would have failed. Let me also check if there are any existing tests related to this.",
+   "content": "The fix works. The symlinked directory is now properly collected. Let me also verify that there aren't any existing tests that might be affected by this change:",
+   "latency_s": 1.31,
+   "finish": "tool_calls",
+   "prompt_tokens": 5598,
+   "completion_tokens": 117,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -r \"follow_symlinks\" --include=\"*.py\" ."
+     },
+     "obs": "\n[exit code 1]"
+    }
+   ]
+  },
+  {
+   "turn": 21,
+   "reasoning": "Good, there are no other references to `follow_symlinks` in the codebase. Let me also run the relevant tests to make sure nothing is broken.",
+   "content": "",
+   "latency_s": 1.19,
+   "finish": "tool_calls",
+   "prompt_tokens": 5693,
+   "completion_tokens": 82,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest testing/test_pathlib.py -v 2>&1 | tail -30"
+     },
+     "obs": "testing/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/test*.py-tests/foo.py] PASSED [ 56%]\ntesting/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/test*.py-foo/test_foo.py] PASSED [ 58%]\ntesting/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/doc/test*.py-tests/foo/bar/doc/foo.py] PASSED [ 59%]\ntesting/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/doc/test*.py-tests/foo/bar/test_foo.py] PASSED [ 61%]\ntesting/test_pathlib.py::TestImportPath::test_smoke_test PASSED          [ 62%]\ntesting/test_pathlib.py::TestImportPath::test_renamed_dir_creates_mismatch PASSED [ 64%]\ntesting/test_pathlib.py::TestImportPath::test_messy_name PASSED          [ 66%]\ntesting/test_pathlib.py::TestImportPath::test_dir PASSED                 [ 67%]\ntesting/test_pathlib.py::TestImportPath::test_a PASSED                   [ 69%]\ntesting/test_pathlib.py::TestImportPath::test_b PASSED                   [ 70%]\ntesting/test_pathlib.py::TestImportPath::test_c PASSED                   [ 72%]\ntesting/test_pathlib.py::TestImportPath::test_d PASSED                   [ 74%]\ntesting/test_pathlib.py::TestImportPath::test_import_after PASSED        [ 75%]\ntesting/test_pathlib.py::TestImportPath::test_check_filepath_consistency PASSED [ 77%]\ntesting/test_pathlib.py::TestImportPath::test_issue131_on__init__ PASSED [ 79%]\ntesting/test_pathlib.py::TestImportPath::test_ensuresyspath_append PASSED [ 80%]\ntesting/test_pathlib.py::TestImportPath::test_invalid_path PASSED        [ 82%]\ntesting/test_pathlib.py::TestImportPath::test_importmode_importlib PASSED [ 83%]\ntesting/test_pathlib.py::TestImportPath::test_importmode_twice_is_different_module PASSED [ 85%]\ntesting/test_pathlib.py::TestImportPath::test_no_meta_path_found PASSED  [ 87%]\ntesting/test_pathlib.py::test_resolve_package_path PASSED                [ 88%]\ntesting/test_pathlib.py::test_package_unimportable PASSED                [ 90%]\ntesting/test_pathlib.py::test_access_denied_during_cleanup PASSED        [ 91%]\ntesting/test_pathlib.py::test_long_path_during_cleanup PASSED            [ 93%]\ntesting/test_pathlib.py::test_get_extended_length_path_str PASSED        [ 95%]\ntesting/test_pathlib.py::test_suppress_error_removing_lock PASSED        [ 96%]\ntesting/test_pathlib.py::test_bestrelpath PASSED                         [ 98%]\ntesting/test_pathlib.py::test_commonpath PASSED                          [100%]\n\n============================== 62 passed in 0.15s ==============================\n"
+    }
+   ]
+  },
+  {
+   "turn": 22,
+   "reasoning": "All tests pass. Let me also check if there are any tests related to symlinks in the test suite.",
+   "content": "",
+   "latency_s": 1.14,
+   "finish": "tool_calls",
+   "prompt_tokens": 6514,
+   "completion_tokens": 71,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -r \"symlink\" --include=\"*.py\" testing/ | head -20"
+     },
+     "obs": "testing/acceptance_test.py:from _pytest.pathlib import symlink_or_skip\ntesting/acceptance_test.py:    def test_cmdline_python_package_symlink(self, testdir, monkeypatch):\ntesting/acceptance_test.py:        --pyargs with packages with path containing symlink can have conftest.py in\ntesting/acceptance_test.py:        d_local = testdir.mkdir(\"symlink_root\")\ntesting/acceptance_test.py:        symlink_location = d_local / \"lib\"\ntesting/acceptance_test.py:        symlink_or_skip(d, symlink_location, target_is_directory=True)\ntesting/acceptance_test.py:        # \u251c\u2500\u2500 symlink_root\ntesting/acceptance_test.py:        search_path = [\"lib\", os.path.join(\"symlink_root\", \"lib\")]\ntesting/acceptance_test.py:        # module picked up in symlink-ed directory:\ntesting/acceptance_test.py:        # It picks up symlink_root/lib/foo/bar (symlink) via sys.path.\ntesting/acceptance_test.py:                \"symlink_root/lib/foo/bar/test_bar.py::test_bar PASSED*\",\ntesting/acceptance_test.py:                \"symlink_root/lib/foo/bar/test_bar.py::test_other PASSED*\",\ntesting/test_collection.py:from _pytest.pathlib import symlink_or_skip\ntesting/test_collection.py:def test_collect_symlink_file_arg(testdir):\ntesting/test_collection.py:    \"\"\"Collect a direct symlink works even if it does not match python_files (#4325).\"\"\"\ntesting/test_collection.py:            assert request.node.nodeid == \"symlink.py::test_nodeid\"\ntesting/test_collection.py:    symlink = testdir.tmpdir.join(\"symlink.py\")\ntesting/test_collection.py:    symlink_or_skip(real, symlink)\ntesting/test_collection.py:    result = testdir.runpytest(\"-v\", symlink)\ntesting/test_collection.py:    result.stdout.fnmatch_lines([\"symlink.py::test_nodeid PASSED*\", \"*1 passed in*\"])\n"
+    }
+   ]
+  },
+  {
+   "turn": 23,
+   "reasoning": "Let me also run the test_collection.py tests related to symlinks to make sure they still pass:",
+   "content": "",
+   "latency_s": 3.09,
+   "finish": "tool_calls",
+   "prompt_tokens": 7018,
+   "completion_tokens": 72,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest testing/test_collection.py::test_collect_symlink_file_arg -v 2>&1"
+     },
+     "obs": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /testbed, configfile: pyproject.toml\ncollecting ... collected 1 item\n\ntesting/test_collection.py::test_collect_symlink_file_arg PASSED         [100%]\n\n============================== 1 passed in 0.13s ===============================\n"
+    }
+   ]
+  },
+  {
+   "turn": 24,
+   "reasoning": "Let me also check if there are any tests specifically for directory symlinks. Let me also run a broader test to make sure nothing is broken.",
+   "content": "",
+   "latency_s": 1.11,
+   "finish": "tool_calls",
+   "prompt_tokens": 7231,
+   "completion_tokens": 79,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest testing/test_collection.py -v -k \"symlink\" 2>&1"
+     },
+     "obs": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /testbed, configfile: pyproject.toml\ncollecting ... collected 79 items / 75 deselected / 4 selected\n\ntesting/test_collection.py::test_collect_symlink_file_arg PASSED         [ 25%]\ntesting/test_collection.py::test_collect_symlink_out_of_tree PASSED      [ 50%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[True] PASSED  [ 75%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[False] PASSED [100%]\n\n======================= 4 passed, 75 deselected in 0.16s =======================\n"
+    }
+   ]
+  },
+  {
+   "turn": 25,
+   "reasoning": "Let me check the `test_collect_sub_with_symlinks` test to understand what it's testing:",
+   "content": "",
+   "latency_s": 1.26,
+   "finish": "tool_calls",
+   "prompt_tokens": 7531,
+   "completion_tokens": 70,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -A 30 \"def test_collect_sub_with_symlinks\" testing/test_collection.py"
+     },
+     "obs": "def test_collect_sub_with_symlinks(use_pkg, testdir):\n    \"\"\"Collection works with symlinked files and broken symlinks\"\"\"\n    sub = testdir.mkdir(\"sub\")\n    if use_pkg:\n        sub.ensure(\"__init__.py\")\n    sub.join(\"test_file.py\").write(\"def test_file(): pass\")\n\n    # Create a broken symlink.\n    symlink_or_skip(\"test_doesnotexist.py\", sub.join(\"test_broken.py\"))\n\n    # Symlink that gets collected.\n    symlink_or_skip(\"test_file.py\", sub.join(\"test_symlink.py\"))\n\n    result = testdir.runpytest(\"-v\", str(sub))\n    result.stdout.fnmatch_lines(\n        [\n            \"sub/test_file.py::test_file PASSED*\",\n            \"sub/test_symlink.py::test_file PASSED*\",\n            \"*2 passed in*\",\n        ]\n    )\n\n\ndef test_collector_respects_tbstyle(testdir):\n    p1 = testdir.makepyfile(\"assert 0\")\n    result = testdir.runpytest(p1, \"--tb=native\")\n    assert result.ret == ExitCode.INTERRUPTED\n    result.stdout.fnmatch_lines(\n        [\n            \"*_ ERROR collecting test_collector_respects_tbstyle.py _*\",\n            \"Traceback (most recent call last):\",\n"
+    }
+   ]
+  },
+  {
+   "turn": 26,
+   "reasoning": "Let me also test symlinked directories specifically:",
+   "content": "",
+   "latency_s": 1.63,
+   "finish": "tool_calls",
+   "prompt_tokens": 7883,
+   "completion_tokens": 188,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory with test files\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_issue.py'), 'w') as f:\n        f.write('def test_hello(): assert True')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Run pytest on the directory with the symlink\n    import sys\n    sys.argv = ['pytest', link, '-v']\n    import pytest\n    pytest.main()\n\"\n"
+     },
+     "obs": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpy_j7d70k/link\ncollecting ... collected 1 item\n\n../tmp/tmpy_j7d70k/link/test_issue.py::test_hello PASSED                 [100%]\n\n============================== 1 passed in 0.00s ===============================\n"
+    }
+   ]
+  },
+  {
+   "turn": 27,
+   "reasoning": "The fix works. Let me also run a broader test to make sure nothing is broken:",
+   "content": "Let me run a broader set of tests to make sure the change doesn't break anything:",
+   "latency_s": 1.31,
+   "finish": "tool_calls",
+   "prompt_tokens": 8232,
+   "completion_tokens": 84,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest testing/test_collection.py -v 2>&1 | tail -20"
+     },
+     "obs": "testing/test_collection.py::test_collect_handles_raising_on_dunder_class PASSED [ 78%]\ntesting/test_collection.py::test_collect_with_chdir_during_import PASSED [ 79%]\ntesting/test_collection.py::test_collect_symlink_file_arg PASSED         [ 81%]\ntesting/test_collection.py::test_collect_symlink_out_of_tree PASSED      [ 82%]\ntesting/test_collection.py::test_collectignore_via_conftest PASSED       [ 83%]\ntesting/test_collection.py::test_collect_pkg_init_and_file_in_args PASSED [ 84%]\ntesting/test_collection.py::test_collect_pkg_init_only PASSED            [ 86%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[True] PASSED  [ 87%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[False] PASSED [ 88%]\ntesting/test_collection.py::test_collector_respects_tbstyle PASSED       [ 89%]\ntesting/test_collection.py::test_does_not_eagerly_collect_packages PASSED [ 91%]\ntesting/test_collection.py::test_does_not_put_src_on_path PASSED         [ 92%]\ntesting/test_collection.py::TestImportModeImportlib::test_collect_duplicate_names PASSED [ 93%]\ntesting/test_collection.py::TestImportModeImportlib::test_conftest PASSED [ 94%]\ntesting/test_collection.py::TestImportModeImportlib::test_modules_importable_as_side_effect PASSED [ 96%]\ntesting/test_collection.py::TestImportModeImportlib::test_modules_not_importable_as_side_effect PASSED [ 97%]\ntesting/test_collection.py::test_does_not_crash_on_error_from_decorated_function PASSED [ 98%]\ntesting/test_collection.py::test_collect_pyargs_with_testpaths PASSED    [100%]\n\n======================== 78 passed, 1 xfailed in 2.30s =========================\n"
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "reasoning": "All tests pass. Let me also verify the fix one more time by looking at the change I made.",
+   "content": "",
+   "latency_s": 1.0,
+   "finish": "tool_calls",
+   "prompt_tokens": 8778,
+   "completion_tokens": 52,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git diff"
+     },
+     "obs": "diff --git a/src/_pytest/pathlib.py b/src/_pytest/pathlib.py\nindex f0bdb1481..b96cba069 100644\n--- a/src/_pytest/pathlib.py\n+++ b/src/_pytest/pathlib.py\n@@ -558,7 +558,7 @@ def visit(\n     entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n     yield from entries\n     for entry in entries:\n-        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n+        if entry.is_dir() and recurse(entry):\n             yield from visit(entry.path, recurse)\n \n \n"
+    }
+   ]
+  },
+  {
+   "turn": 29,
+   "reasoning": "The fix is simple and correct. The issue was that `follow_symlinks=False` was added in commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841 (part of the pathlib visit() migration from py.path.local to os.scandir), which caused symlinked directories to be skipped. By removing the `follow_symlinks=False` argument (defaulting to `True`), symlinked directories are now properly followed and collected, matching the pre-6.1.0 behavior.",
+   "content": "",
+   "latency_s": 1.51,
+   "finish": "tool_calls",
+   "prompt_tokens": 8970,
+   "completion_tokens": 139,
+   "tools": [
+    {
+     "name": "submit",
+     "args": {},
+     "obs": "Submitted."
+    }
+   ]
+  }
+ ],
+ "traj": [
+  {
+   "action": "git log --oneline -20",
+   "observation": "203117f1e start of run\n0ca93ffdc SWE-bench\na7e38c5c6 pytest-dev#7942 test_runner_xunit.py (#7964)\n3c7eb5a39 migrated test_nodes.py from testdir to pytester #7492. (#7969)\nad94456ca Merge pull request #7976 from symonk/7942-refactor-stepwise-to-use-pytester\naa843746a Migrate test_error_diffs.py from testdir to pytester (#7971)\nc58abf7ad #7942 refactor stepwise tests to utilize pytester\n6cddeb8cb #7938 - [Plugin: Stepwise][Enhancements] Refactoring, smarter registration & --sw-skip functionality (#7939)\n0cd190f03 Merge pull request #7970 from cmecklenborg/pytester_refactor_test_assertion\n47ff911c8 Migrate test_assertion.py from testdir to pytester\n8f52fc777 Merge pull request #7962 from bluetech/mypy-typed-deps\n65dfa9887 Merge pull request #7961 from bluetech/rm-checkqa-mypy\n65148e312 Migrate test_compat.py from testdir to pytester (#7963)\n460b51dd9 Migrate test_setuponly.py from testdir to pytester (#7959)\nefe470bf1 Migrate test_assertrewrite.py from testdir to pytester (#7952)\ne3ce5d6b5 pre-commit: install typed dependencies in the mypy target\nde810152e tox: remove checkqa-mypy environment\nb95991aee Merge pull request #7960 from nicoddemus/cherry-pick-release\n5711ced25 Merge pull request #7958 from pytest-dev/release-6.1.2\n8d369f73b Migrate test_skipping.py from testdir to pytester (#7953)\n",
+   "command": "cd /testbed && git log --oneline -20"
+  },
+  {
+   "action": "git log --oneline --all | grep b473e51",
+   "observation": "b473e515b Merge pull request #7541 from bluetech/py-visit\n",
+   "command": "cd /testbed && git log --oneline --all | grep b473e51"
+  },
+  {
+   "action": "git show b473e515b --stat",
+   "observation": "commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841\nMerge: 20a3a2881 3633b691d\nAuthor: Ran Benita <ran@unusedvar.com>\nDate:   Wed Jul 29 12:04:06 2020 +0300\n\n    Merge pull request #7541 from bluetech/py-visit\n    \n    pathlib: stop using py.path.local.visit(), use os.scandir\n\n src/_pytest/main.py        | 15 +++++++--------\n src/_pytest/nodes.py       | 15 ++++++++-------\n src/_pytest/pathlib.py     | 15 +++++++++++++++\n src/_pytest/python.py      | 16 +++++++++-------\n testing/python/fixtures.py |  4 ++--\n testing/test_collection.py |  5 +++--\n testing/test_conftest.py   |  5 +++--\n 7 files changed, 47 insertions(+), 28 deletions(-)\n",
+   "command": "cd /testbed && git show b473e515b --stat"
+  },
+  {
+   "action": "git show b473e515b --format=full",
+   "observation": "commit b473e515bc57ff1133fe650f1e7e6d7e22e5d841\nMerge: 20a3a2881 3633b691d\nAuthor: Ran Benita <ran@unusedvar.com>\nCommit: GitHub <noreply@github.com>\n\n    Merge pull request #7541 from bluetech/py-visit\n    \n    pathlib: stop using py.path.local.visit(), use os.scandir\n\n",
+   "command": "cd /testbed && git show b473e515b --format=full"
+  },
+  {
+   "action": "git log --oneline b473e515b..HEAD | head -5",
+   "observation": "203117f1e start of run\n0ca93ffdc SWE-bench\na7e38c5c6 pytest-dev#7942 test_runner_xunit.py (#7964)\n3c7eb5a39 migrated test_nodes.py from testdir to pytester #7492. (#7969)\nad94456ca Merge pull request #7976 from symonk/7942-refactor-stepwise-to-use-pytester\n",
+   "command": "cd /testbed && git log --oneline b473e515b..HEAD | head -5"
+  },
+  {
+   "action": "git show 3633b691d --stat",
+   "observation": "commit 3633b691d88fbe9bf76137d1af25a0893ebefa84\nAuthor: Ran Benita <ran@unusedvar.com>\nDate:   Sun Jul 5 23:11:47 2020 +0300\n\n    pathlib: make visit() independent of py.path.local, use os.scandir\n    \n    `os.scandir()`, introduced in Python 3.5, is much faster than\n    `os.listdir()`. See https://www.python.org/dev/peps/pep-0471/.\n    \n    It also has a `DirEntry` which can be used to further reduce syscalls in\n    some cases.\n\n src/_pytest/main.py    |  6 ++++--\n src/_pytest/nodes.py   | 15 ++++++++-------\n src/_pytest/pathlib.py | 12 ++++++------\n src/_pytest/python.py  | 15 ++++++++-------\n 4 files changed, 26 insertions(+), 22 deletions(-)\n",
+   "command": "cd /testbed && git show 3633b691d --stat"
+  },
+  {
+   "action": "git show 3633b691d -- src/_pytest/pathlib.py",
+   "observation": "commit 3633b691d88fbe9bf76137d1af25a0893ebefa84\nAuthor: Ran Benita <ran@unusedvar.com>\nDate:   Sun Jul 5 23:11:47 2020 +0300\n\n    pathlib: make visit() independent of py.path.local, use os.scandir\n    \n    `os.scandir()`, introduced in Python 3.5, is much faster than\n    `os.listdir()`. See https://www.python.org/dev/peps/pep-0471/.\n    \n    It also has a `DirEntry` which can be used to further reduce syscalls in\n    some cases.\n\ndiff --git a/src/_pytest/pathlib.py b/src/_pytest/pathlib.py\nindex b78b13ecb..ba7e9948a 100644\n--- a/src/_pytest/pathlib.py\n+++ b/src/_pytest/pathlib.py\n@@ -560,14 +560,14 @@ def resolve_package_path(path: Path) -> Optional[Path]:\n \n \n def visit(\n-    path: py.path.local, recurse: Callable[[py.path.local], bool],\n-) -> Iterator[py.path.local]:\n-    \"\"\"Walk path recursively, in breadth-first order.\n+    path: str, recurse: Callable[[\"os.DirEntry[str]\"], bool]\n+) -> Iterator[\"os.DirEntry[str]\"]:\n+    \"\"\"Walk a directory recursively, in breadth-first order.\n \n     Entries at each directory level are sorted.\n     \"\"\"\n-    entries = sorted(path.listdir())\n+    entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n     yield from entries\n     for entry in entries:\n-        if entry.check(dir=1) and recurse(entry):\n-            yield from visit(entry, recurse)\n+        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n+            yield from visit(entry.path, recurse)\n",
+   "command": "cd /testbed && git show 3633b691d -- src/_pytest/pathlib.py"
+  },
+  {
+   "action": "grep -n \"follow_symlinks\" src/_pytest/pathlib.py",
+   "observation": "561:        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n",
+   "command": "cd /testbed && grep -n \"follow_symlinks\" src/_pytest/pathlib.py"
+  },
+  {
+   "action": "grep -n -B5 -A5 \"follow_symlinks\" src/_pytest/pathlib.py",
+   "observation": "556-    Entries at each directory level are sorted.\n557-    \"\"\"\n558-    entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n559-    yield from entries\n560-    for entry in entries:\n561:        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n562-            yield from visit(entry.path, recurse)\n563-\n564-\n565-def absolutepath(path: Union[Path, str]) -> Path:\n566-    \"\"\"Convert a path to an absolute path using os.path.abspath.\n",
+   "command": "cd /testbed && grep -n -B5 -A5 \"follow_symlinks\" src/_pytest/pathlib.py"
+  },
+  {
+   "action": "grep -n \"follow_symlinks\" src/_pytest/*.py",
+   "observation": "src/_pytest/pathlib.py:561:        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n",
+   "command": "cd /testbed && grep -n \"follow_symlinks\" src/_pytest/*.py"
+  },
+  {
+   "action": "python3 -c \"import os; help(os.DirEntry.is_dir)\" 2>&1 | head -20",
+   "observation": "Help on method_descriptor:\n\nis_dir(self, /, *, follow_symlinks=True)\n    Return True if the entry is a directory; cached per entry.\n\n",
+   "command": "cd /testbed && python3 -c \"import os; help(os.DirEntry.is_dir)\" 2>&1 | head -20"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir\n    with os.scandir(tmp) as it:\n        for entry in it:\n            print(f'{entry.name}: is_dir(follow_symlinks=False)={entry.is_dir(follow_symlinks=False)}, is_dir(follow_symlinks=True)={entry.is_dir(follow_symlinks=True)}')\n\"\n",
+   "observation": "target: is_dir(follow_symlinks=False)=True, is_dir(follow_symlinks=True)=True\nlink: is_dir(follow_symlinks=False)=False, is_dir(follow_symlinks=True)=True\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir\n    with os.scandir(tmp) as it:\n        for entry in it:\n            print(f'{entry.name}: is_dir(follow_symlinks=False)={entry.is_dir(follow_symlinks=False)}, is_dir(follow_symlinks=True)={entry.is_dir(follow_symlinks=True)}')\n\"\n"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir with follow_symlinks=False (current behavior)\n    with os.scandir(tmp) as it:\n        for entry in it:\n            if entry.is_dir(follow_symlinks=False):\n                print(f'{entry.name}: collected with follow_symlinks=False')\n            else:\n                print(f'{entry.name}: SKIPPED with follow_symlinks=False')\n\"\n",
+   "observation": "target: collected with follow_symlinks=False\nlink: SKIPPED with follow_symlinks=False\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir with follow_symlinks=False (current behavior)\n    with os.scandir(tmp) as it:\n        for entry in it:\n            if entry.is_dir(follow_symlinks=False):\n                print(f'{entry.name}: collected with follow_symlinks=False')\n            else:\n                print(f'{entry.name}: SKIPPED with follow_symlinks=False')\n\"\n"
+  },
+  {
+   "action": "edit /testbed/src/_pytest/pathlib.py",
+   "observation": "[File: /testbed/src/_pytest/pathlib.py] edited at line 561:\n   558\t    entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n   559\t    yield from entries\n   560\t    for entry in entries:\n   561\t        if entry.is_dir() and recurse(entry):\n   562\t            yield from visit(entry.path, recurse)\n   563\t\n   564\t\n   565\tdef absolutepath(path: Union[Path, str]) -> Path:",
+   "command": "edit /testbed/src/_pytest/pathlib.py"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Now test the visit function from pathlib\n    from src._pytest.pathlib import visit\n    \n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries:')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}')\n\"\n",
+   "observation": "Found 1 entries:\n  test_file.py: is_dir=False\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Now test the visit function from pathlib\n    from src._pytest.pathlib import visit\n    \n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries:')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}')\n\"\n"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\nfrom src._pytest.pathlib import visit\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test visit function\n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries:')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}, is_symlink={os.path.islink(r.name) if hasattr(r, \\\"name\\\") else \\\"N/A\\\"}')\n\"\n",
+   "observation": "Found 1 entries:\n  test_file.py: is_dir=False, is_symlink=False\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\nfrom src._pytest.pathlib import visit\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test visit function\n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries:')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}, is_symlink={os.path.islink(r.name) if hasattr(r, \\\"name\\\") else \\\"N/A\\\"}')\n\"\n"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\nfrom src._pytest.pathlib import visit\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test visit function with recurse\n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries (with recurse=True):')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}')\n\"\n",
+   "observation": "Found 1 entries (with recurse=True):\n  test_file.py: is_dir=False\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\nfrom src._pytest.pathlib import visit\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test visit function with recurse\n    results = list(visit(link, lambda e: True))\n    print(f'Found {len(results)} entries (with recurse=True):')\n    for r in results:\n        print(f'  {r.name}: is_dir={r.is_dir()}')\n\"\n"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir behavior\n    with os.scandir(tmp) as it:\n        for entry in it:\n            print(f'{entry.name}: is_dir()={entry.is_dir()}, is_dir(follow_symlinks=True)={entry.is_dir(follow_symlinks=True)}, is_dir(follow_symlinks=False)={entry.is_dir(follow_symlinks=False)}, is_symlink={entry.is_symlink()}')\n\"\n",
+   "observation": "target: is_dir()=True, is_dir(follow_symlinks=True)=True, is_dir(follow_symlinks=False)=True, is_symlink=False\nlink: is_dir()=True, is_dir(follow_symlinks=True)=True, is_dir(follow_symlinks=False)=False, is_symlink=True\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_file.py'), 'w') as f:\n        f.write('def test_func(): pass')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Test os.scandir behavior\n    with os.scandir(tmp) as it:\n        for entry in it:\n            print(f'{entry.name}: is_dir()={entry.is_dir()}, is_dir(follow_symlinks=True)={entry.is_dir(follow_symlinks=True)}, is_dir(follow_symlinks=False)={entry.is_dir(follow_symlinks=False)}, is_symlink={entry.is_symlink()}')\n\"\n"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\nimport pytest\n\n# Create a symlinked directory with test files\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_issue.py'), 'w') as f:\n        f.write('def test_hello(): assert True')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Run pytest on the directory with the symlink\n    import sys\n    sys.argv = ['pytest', link, '-v']\n    pytest.main()\n\"\n",
+   "observation": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpeyik4tjo/link\ncollecting ... collected 1 item\n\n../tmp/tmpeyik4tjo/link/test_issue.py::test_hello PASSED                 [100%]\n\n============================== 1 passed in 0.01s ===============================\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\nimport pytest\n\n# Create a symlinked directory with test files\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_issue.py'), 'w') as f:\n        f.write('def test_hello(): assert True')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Run pytest on the directory with the symlink\n    import sys\n    sys.argv = ['pytest', link, '-v']\n    pytest.main()\n\"\n"
+  },
+  {
+   "action": "grep -r \"follow_symlinks\" --include=\"*.py\" .",
+   "observation": "\n[exit code 1]",
+   "command": "cd /testbed && grep -r \"follow_symlinks\" --include=\"*.py\" ."
+  },
+  {
+   "action": "python3 -m pytest testing/test_pathlib.py -v 2>&1 | tail -30",
+   "observation": "testing/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/test*.py-tests/foo.py] PASSED [ 56%]\ntesting/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/test*.py-foo/test_foo.py] PASSED [ 58%]\ntesting/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/doc/test*.py-tests/foo/bar/doc/foo.py] PASSED [ 59%]\ntesting/test_pathlib.py::TestFNMatcherPort::test_not_matching[py.path-tests/**/doc/test*.py-tests/foo/bar/test_foo.py] PASSED [ 61%]\ntesting/test_pathlib.py::TestImportPath::test_smoke_test PASSED          [ 62%]\ntesting/test_pathlib.py::TestImportPath::test_renamed_dir_creates_mismatch PASSED [ 64%]\ntesting/test_pathlib.py::TestImportPath::test_messy_name PASSED          [ 66%]\ntesting/test_pathlib.py::TestImportPath::test_dir PASSED                 [ 67%]\ntesting/test_pathlib.py::TestImportPath::test_a PASSED                   [ 69%]\ntesting/test_pathlib.py::TestImportPath::test_b PASSED                   [ 70%]\ntesting/test_pathlib.py::TestImportPath::test_c PASSED                   [ 72%]\ntesting/test_pathlib.py::TestImportPath::test_d PASSED                   [ 74%]\ntesting/test_pathlib.py::TestImportPath::test_import_after PASSED        [ 75%]\ntesting/test_pathlib.py::TestImportPath::test_check_filepath_consistency PASSED [ 77%]\ntesting/test_pathlib.py::TestImportPath::test_issue131_on__init__ PASSED [ 79%]\ntesting/test_pathlib.py::TestImportPath::test_ensuresyspath_append PASSED [ 80%]\ntesting/test_pathlib.py::TestImportPath::test_invalid_path PASSED        [ 82%]\ntesting/test_pathlib.py::TestImportPath::test_importmode_importlib PASSED [ 83%]\ntesting/test_pathlib.py::TestImportPath::test_importmode_twice_is_different_module PASSED [ 85%]\ntesting/test_pathlib.py::TestImportPath::test_no_meta_path_found PASSED  [ 87%]\ntesting/test_pathlib.py::test_resolve_package_path PASSED                [ 88%]\ntesting/test_pathlib.py::test_package_unimportable PASSED                [ 90%]\ntesting/test_pathlib.py::test_access_denied_during_cleanup PASSED        [ 91%]\ntesting/test_pathlib.py::test_long_path_during_cleanup PASSED            [ 93%]\ntesting/test_pathlib.py::test_get_extended_length_path_str PASSED        [ 95%]\ntesting/test_pathlib.py::test_suppress_error_removing_lock PASSED        [ 96%]\ntesting/test_pathlib.py::test_bestrelpath PASSED                         [ 98%]\ntesting/test_pathlib.py::test_commonpath PASSED                          [100%]\n\n============================== 62 passed in 0.15s ==============================\n",
+   "command": "cd /testbed && python3 -m pytest testing/test_pathlib.py -v 2>&1 | tail -30"
+  },
+  {
+   "action": "grep -r \"symlink\" --include=\"*.py\" testing/ | head -20",
+   "observation": "testing/acceptance_test.py:from _pytest.pathlib import symlink_or_skip\ntesting/acceptance_test.py:    def test_cmdline_python_package_symlink(self, testdir, monkeypatch):\ntesting/acceptance_test.py:        --pyargs with packages with path containing symlink can have conftest.py in\ntesting/acceptance_test.py:        d_local = testdir.mkdir(\"symlink_root\")\ntesting/acceptance_test.py:        symlink_location = d_local / \"lib\"\ntesting/acceptance_test.py:        symlink_or_skip(d, symlink_location, target_is_directory=True)\ntesting/acceptance_test.py:        # \u251c\u2500\u2500 symlink_root\ntesting/acceptance_test.py:        search_path = [\"lib\", os.path.join(\"symlink_root\", \"lib\")]\ntesting/acceptance_test.py:        # module picked up in symlink-ed directory:\ntesting/acceptance_test.py:        # It picks up symlink_root/lib/foo/bar (symlink) via sys.path.\ntesting/acceptance_test.py:                \"symlink_root/lib/foo/bar/test_bar.py::test_bar PASSED*\",\ntesting/acceptance_test.py:                \"symlink_root/lib/foo/bar/test_bar.py::test_other PASSED*\",\ntesting/test_collection.py:from _pytest.pathlib import symlink_or_skip\ntesting/test_collection.py:def test_collect_symlink_file_arg(testdir):\ntesting/test_collection.py:    \"\"\"Collect a direct symlink works even if it does not match python_files (#4325).\"\"\"\ntesting/test_collection.py:            assert request.node.nodeid == \"symlink.py::test_nodeid\"\ntesting/test_collection.py:    symlink = testdir.tmpdir.join(\"symlink.py\")\ntesting/test_collection.py:    symlink_or_skip(real, symlink)\ntesting/test_collection.py:    result = testdir.runpytest(\"-v\", symlink)\ntesting/test_collection.py:    result.stdout.fnmatch_lines([\"symlink.py::test_nodeid PASSED*\", \"*1 passed in*\"])\n",
+   "command": "cd /testbed && grep -r \"symlink\" --include=\"*.py\" testing/ | head -20"
+  },
+  {
+   "action": "python3 -m pytest testing/test_collection.py::test_collect_symlink_file_arg -v 2>&1",
+   "observation": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /testbed, configfile: pyproject.toml\ncollecting ... collected 1 item\n\ntesting/test_collection.py::test_collect_symlink_file_arg PASSED         [100%]\n\n============================== 1 passed in 0.13s ===============================\n",
+   "command": "cd /testbed && python3 -m pytest testing/test_collection.py::test_collect_symlink_file_arg -v 2>&1"
+  },
+  {
+   "action": "python3 -m pytest testing/test_collection.py -v -k \"symlink\" 2>&1",
+   "observation": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /testbed, configfile: pyproject.toml\ncollecting ... collected 79 items / 75 deselected / 4 selected\n\ntesting/test_collection.py::test_collect_symlink_file_arg PASSED         [ 25%]\ntesting/test_collection.py::test_collect_symlink_out_of_tree PASSED      [ 50%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[True] PASSED  [ 75%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[False] PASSED [100%]\n\n======================= 4 passed, 75 deselected in 0.16s =======================\n",
+   "command": "cd /testbed && python3 -m pytest testing/test_collection.py -v -k \"symlink\" 2>&1"
+  },
+  {
+   "action": "grep -A 30 \"def test_collect_sub_with_symlinks\" testing/test_collection.py",
+   "observation": "def test_collect_sub_with_symlinks(use_pkg, testdir):\n    \"\"\"Collection works with symlinked files and broken symlinks\"\"\"\n    sub = testdir.mkdir(\"sub\")\n    if use_pkg:\n        sub.ensure(\"__init__.py\")\n    sub.join(\"test_file.py\").write(\"def test_file(): pass\")\n\n    # Create a broken symlink.\n    symlink_or_skip(\"test_doesnotexist.py\", sub.join(\"test_broken.py\"))\n\n    # Symlink that gets collected.\n    symlink_or_skip(\"test_file.py\", sub.join(\"test_symlink.py\"))\n\n    result = testdir.runpytest(\"-v\", str(sub))\n    result.stdout.fnmatch_lines(\n        [\n            \"sub/test_file.py::test_file PASSED*\",\n            \"sub/test_symlink.py::test_file PASSED*\",\n            \"*2 passed in*\",\n        ]\n    )\n\n\ndef test_collector_respects_tbstyle(testdir):\n    p1 = testdir.makepyfile(\"assert 0\")\n    result = testdir.runpytest(p1, \"--tb=native\")\n    assert result.ret == ExitCode.INTERRUPTED\n    result.stdout.fnmatch_lines(\n        [\n            \"*_ ERROR collecting test_collector_respects_tbstyle.py _*\",\n            \"Traceback (most recent call last):\",\n",
+   "command": "cd /testbed && grep -A 30 \"def test_collect_sub_with_symlinks\" testing/test_collection.py"
+  },
+  {
+   "action": "python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory with test files\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_issue.py'), 'w') as f:\n        f.write('def test_hello(): assert True')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Run pytest on the directory with the symlink\n    import sys\n    sys.argv = ['pytest', link, '-v']\n    import pytest\n    pytest.main()\n\"\n",
+   "observation": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-6.2.0.dev154+ga7e38c5c6, py-1.11.0, pluggy-0.13.1 -- /opt/miniconda3/envs/testbed/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpy_j7d70k/link\ncollecting ... collected 1 item\n\n../tmp/tmpy_j7d70k/link/test_issue.py::test_hello PASSED                 [100%]\n\n============================== 1 passed in 0.00s ===============================\n",
+   "command": "cd /testbed && python3 -c \"\nimport os\nimport tempfile\n\n# Create a symlinked directory with test files\nwith tempfile.TemporaryDirectory() as tmp:\n    target = os.path.join(tmp, 'target')\n    os.makedirs(target)\n    # Create a test file inside the target\n    with open(os.path.join(target, 'test_issue.py'), 'w') as f:\n        f.write('def test_hello(): assert True')\n    link = os.path.join(tmp, 'link')\n    os.symlink(target, link)\n    \n    # Run pytest on the directory with the symlink\n    import sys\n    sys.argv = ['pytest', link, '-v']\n    import pytest\n    pytest.main()\n\"\n"
+  },
+  {
+   "action": "python3 -m pytest testing/test_collection.py -v 2>&1 | tail -20",
+   "observation": "testing/test_collection.py::test_collect_handles_raising_on_dunder_class PASSED [ 78%]\ntesting/test_collection.py::test_collect_with_chdir_during_import PASSED [ 79%]\ntesting/test_collection.py::test_collect_symlink_file_arg PASSED         [ 81%]\ntesting/test_collection.py::test_collect_symlink_out_of_tree PASSED      [ 82%]\ntesting/test_collection.py::test_collectignore_via_conftest PASSED       [ 83%]\ntesting/test_collection.py::test_collect_pkg_init_and_file_in_args PASSED [ 84%]\ntesting/test_collection.py::test_collect_pkg_init_only PASSED            [ 86%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[True] PASSED  [ 87%]\ntesting/test_collection.py::test_collect_sub_with_symlinks[False] PASSED [ 88%]\ntesting/test_collection.py::test_collector_respects_tbstyle PASSED       [ 89%]\ntesting/test_collection.py::test_does_not_eagerly_collect_packages PASSED [ 91%]\ntesting/test_collection.py::test_does_not_put_src_on_path PASSED         [ 92%]\ntesting/test_collection.py::TestImportModeImportlib::test_collect_duplicate_names PASSED [ 93%]\ntesting/test_collection.py::TestImportModeImportlib::test_conftest PASSED [ 94%]\ntesting/test_collection.py::TestImportModeImportlib::test_modules_importable_as_side_effect PASSED [ 96%]\ntesting/test_collection.py::TestImportModeImportlib::test_modules_not_importable_as_side_effect PASSED [ 97%]\ntesting/test_collection.py::test_does_not_crash_on_error_from_decorated_function PASSED [ 98%]\ntesting/test_collection.py::test_collect_pyargs_with_testpaths PASSED    [100%]\n\n======================== 78 passed, 1 xfailed in 2.30s =========================\n",
+   "command": "cd /testbed && python3 -m pytest testing/test_collection.py -v 2>&1 | tail -20"
+  },
+  {
+   "action": "git diff",
+   "observation": "diff --git a/src/_pytest/pathlib.py b/src/_pytest/pathlib.py\nindex f0bdb1481..b96cba069 100644\n--- a/src/_pytest/pathlib.py\n+++ b/src/_pytest/pathlib.py\n@@ -558,7 +558,7 @@ def visit(\n     entries = sorted(os.scandir(path), key=lambda entry: entry.name)\n     yield from entries\n     for entry in entries:\n-        if entry.is_dir(follow_symlinks=False) and recurse(entry):\n+        if entry.is_dir() and recurse(entry):\n             yield from visit(entry.path, recurse)\n \n \n",
+   "command": "cd /testbed && git diff"
+  }
+ ],
+ "id": "nemotron:pytest-dev__pytest-7982:base:s0",
+ "task": "pytest-dev__pytest-7982",
+ "arm": "base",
+ "seed": 0,
+ "model": "nemotron",
+ "model_id": "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b",
+ "max_turns": 60,
+ "sandbox_startup_s": 0.7,
+ "modal_usd_est": 0.01134,
+ "modal_factor": 2.0
+}

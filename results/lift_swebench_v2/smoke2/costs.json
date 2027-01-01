@@ -1,0 +1,147 @@
+{
+ "modal_billing_report_usd": 4.0673,
+ "fireworks_usd": 0.2129,
+ "calibration_factor_vs_estimate": 2.49,
+ "per_run": [
+  {
+   "id": "nemotron:django__django-11206:base:s1",
+   "resolved": false,
+   "fireworks_usd": 0.04346,
+   "modal_usd_billed_share": 0.6382,
+   "total_usd": 0.6817
+  },
+  {
+   "id": "nemotron:django__django-11206:nudge:s1",
+   "resolved": false,
+   "fireworks_usd": 0.02239,
+   "modal_usd_billed_share": 0.359,
+   "total_usd": 0.3814
+  },
+  {
+   "id": "nemotron:django__django-11206:snag:s1",
+   "resolved": true,
+   "fireworks_usd": 0.01884,
+   "modal_usd_billed_share": 0.3389,
+   "total_usd": 0.3578
+  },
+  {
+   "id": "nemotron:django__django-12193:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.01305,
+   "modal_usd_billed_share": 0.1957,
+   "total_usd": 0.2088
+  },
+  {
+   "id": "nemotron:django__django-12193:nudge:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00532,
+   "modal_usd_billed_share": 0.1481,
+   "total_usd": 0.1535
+  },
+  {
+   "id": "nemotron:django__django-12193:snag:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00592,
+   "modal_usd_billed_share": 0.1989,
+   "total_usd": 0.2049
+  },
+  {
+   "id": "nemotron:django__django-13821:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00976,
+   "modal_usd_billed_share": 0.1662,
+   "total_usd": 0.176
+  },
+  {
+   "id": "nemotron:django__django-13821:nudge:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00362,
+   "modal_usd_billed_share": 0.1248,
+   "total_usd": 0.1284
+  },
+  {
+   "id": "nemotron:django__django-13821:snag:s1",
+   "resolved": false,
+   "fireworks_usd": 0.01123,
+   "modal_usd_billed_share": 0.186,
+   "total_usd": 0.1973
+  },
+  {
+   "id": "nemotron:scikit-learn__scikit-learn-11310:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00503,
+   "modal_usd_billed_share": 0.1147,
+   "total_usd": 0.1197
+  },
+  {
+   "id": "nemotron:scikit-learn__scikit-learn-11310:nudge:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00434,
+   "modal_usd_billed_share": 0.1499,
+   "total_usd": 0.1542
+  },
+  {
+   "id": "nemotron:scikit-learn__scikit-learn-11310:snag:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00872,
+   "modal_usd_billed_share": 0.1601,
+   "total_usd": 0.1688
+  },
+  {
+   "id": "nemotron:sympy__sympy-19346:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.01134,
+   "modal_usd_billed_share": 0.2789,
+   "total_usd": 0.2902
+  },
+  {
+   "id": "nemotron:sympy__sympy-19346:nudge:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00665,
+   "modal_usd_billed_share": 0.1232,
+   "total_usd": 0.1298
+  },
+  {
+   "id": "nemotron:sympy__sympy-19346:snag:s1",
+   "resolved": true,
+   "fireworks_usd": 0.01289,
+   "modal_usd_billed_share": 0.241,
+   "total_usd": 0.2539
+  },
+  {
+   "id": "glm:django__django-11206:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.01682,
+   "modal_usd_billed_share": 0.2305,
+   "total_usd": 0.2473
+  },
+  {
+   "id": "glm:django__django-12193:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00209,
+   "modal_usd_billed_share": 0.0728,
+   "total_usd": 0.0749
+  },
+  {
+   "id": "glm:django__django-13821:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00318,
+   "modal_usd_billed_share": 0.1397,
+   "total_usd": 0.1428
+  },
+  {
+   "id": "glm:scikit-learn__scikit-learn-11310:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.0068,
+   "modal_usd_billed_share": 0.1302,
+   "total_usd": 0.137
+  },
+  {
+   "id": "glm:sympy__sympy-19346:base:s1",
+   "resolved": true,
+   "fireworks_usd": 0.00143,
+   "modal_usd_billed_share": 0.0705,
+   "total_usd": 0.0719
+  }
+ ]
+}

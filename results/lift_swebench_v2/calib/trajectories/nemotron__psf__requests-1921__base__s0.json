@@ -1,0 +1,932 @@
+{
+ "turns": 39,
+ "snag_calls": 0,
+ "checks": [],
+ "checks_error": 0,
+ "checks_submit": 0,
+ "stop": "submit",
+ "error": false,
+ "prompt_tokens": 202896,
+ "completion_tokens": 6807,
+ "cached_tokens": 192271,
+ "reasoning_tokens": 2760,
+ "fireworks_reported_usd": 0.0,
+ "fireworks_usd": 0.00382,
+ "trimmed_outputs": 0,
+ "repo_steps": 38,
+ "wall_s": 98.5,
+ "model_patch": "diff --git a/requests/sessions.py b/requests/sessions.py\nindex a023e4e..fbd97d9 100644\n--- a/requests/sessions.py\n+++ b/requests/sessions.py\n@@ -55,7 +55,7 @@ def merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n     merged_setting.update(to_key_val_list(request_setting))\n \n     # Remove keys that are set to None.\n-    for (k, v) in request_setting.items():\n+    for (k, v) in list(request_setting.items()) + list(session_setting.items()):\n         if v is None:\n             del merged_setting[k]\n \n",
+ "system_prompt": "You are a software engineer fixing a GitHub issue in the psf/requests repository, checked out at /testbed.\n\nTools:\n- bash: run a shell command in /testbed with the project's Python environment active. Each call is a fresh shell; only file changes persist. Commands time out after 180 s.\n- edit: replace one exact, unique occurrence of old_str with new_str in a file.\n- create: write a new file (or overwrite one) with the given content.\n- submit: finish. Your changes to the repository are your answer.\n\nMake one tool call per turn. You have at most 60 turns in total; when they run out, whatever you have changed is your answer.\nWork like this: find the relevant code, reproduce the issue with a small script, fix the source code, check the fix, then submit.\nDo not modify existing tests.",
+ "tool_names": [
+  "bash",
+  "edit",
+  "create",
+  "submit"
+ ],
+ "log": [
+  {
+   "turn": 1,
+   "reasoning": "Let me understand the issue:\n\n1. The user wants to be able to remove a default header from a requests Session by setting it to None\n2. Currently, setting `session.headers['Accept-Encoding'] = None` sends \"None\" as the header value\n3. The expected behavior is that it should prevent the header from being sent (like `del session.headers['Accept-Encoding']` does)\n\nLet me first explore the codebase to understand how session headers work.",
+   "content": "",
+   "latency_s": 0.88,
+   "finish": "tool_calls",
+   "prompt_tokens": 876,
+   "completion_tokens": 148,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && find . -name \"*.py\" | grep -E \"(session|header)\" | head -20"
+     },
+     "obs": "./build/lib/requests/sessions.py\n./requests/sessions.py\n"
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "reasoning": "Let me look at the sessions.py file to understand how headers are handled.",
+   "content": "",
+   "latency_s": 2.39,
+   "finish": "tool_calls",
+   "prompt_tokens": 958,
+   "completion_tokens": 71,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n \"def __setitem__\\|def __delitem__\\|headers\" requests/sessions.py | head -40"
+     },
+     "obs": "20:from .utils import to_key_val_list, default_headers, to_native_string\n99:            url = resp.headers['location']\n111:            # Facilitate non-RFC2616-compliant 'location' headers\n140:                if 'Content-Length' in prepared_request.headers:\n141:                    del prepared_request.headers['Content-Length']\n145:            headers = prepared_request.headers\n147:                del headers['Cookie']\n155:            if 'Authorization' in headers:\n157:                #\u00a0authentication headers.\n162:                    del headers['Authorization']\n199:        'headers', 'cookies', 'auth', 'timeout', 'proxies', 'hooks',\n205:        #: A case-insensitive dictionary of headers to be sent on each\n208:        self.headers = default_headers()\n291:            headers=merge_setting(request.headers, self.headers, dict_class=CaseInsensitiveDict),\n302:        headers=None,\n322:        :param headers: (optional) Dictionary of HTTP Headers to send with the\n349:            headers = headers,\n"
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "reasoning": "Let me look at the CaseInsensitiveDict class and how headers are handled.",
+   "content": "",
+   "latency_s": 0.61,
+   "finish": "tool_calls",
+   "prompt_tokens": 1287,
+   "completion_tokens": 58,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n \"class CaseInsensitiveDict\" requests/*.py"
+     },
+     "obs": "requests/structures.py:37:class CaseInsensitiveDict(collections.MutableMapping):\n"
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "reasoning": "Let me look at the CaseInsensitiveDict class to understand how __setitem__ works.",
+   "content": "",
+   "latency_s": 1.48,
+   "finish": "tool_calls",
+   "prompt_tokens": 1365,
+   "completion_tokens": 64,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && sed -n '37,80p' requests/structures.py"
+     },
+     "obs": "class CaseInsensitiveDict(collections.MutableMapping):\n    \"\"\"\n    A case-insensitive ``dict``-like object.\n\n    Implements all methods and operations of\n    ``collections.MutableMapping`` as well as dict's ``copy``. Also\n    provides ``lower_items``.\n\n    All keys are expected to be strings. The structure remembers the\n    case of the last key to be set, and ``iter(instance)``,\n    ``keys()``, ``items()``, ``iterkeys()``, and ``iteritems()``\n    will contain case-sensitive keys. However, querying and contains\n    testing is case insensitive:\n\n        cid = CaseInsensitiveDict()\n        cid['Accept'] = 'application/json'\n        cid['aCCEPT'] == 'application/json'  # True\n        list(cid) == ['Accept']  # True\n\n    For example, ``headers['content-encoding']`` will return the\n    value of a ``'Content-Encoding'`` response header, regardless\n    of how the header name was originally stored.\n\n    If the constructor, ``.update``, or equality comparison\n    operations are given keys that have equal ``.lower()``s, the\n    behavior is undefined.\n\n    \"\"\"\n    def __init__(self, data=None, **kwargs):\n        self._store = dict()\n        if data is None:\n            data = {}\n        self.update(data, **kwargs)\n\n    def __setitem__(self, key, value):\n        # Use the lowercased key for lookups, but store the actual\n        # key alongside the value.\n        self._store[key.lower()] = (key, value)\n\n    def __getitem__(self, key):\n        return self._store[key.lower()][1]\n\n    def __delitem__(self, key):\n        del self._store[key.lower()]\n"
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "reasoning": "Now I need to understand how headers are sent. Let me look at how the session headers are used when making requests. The issue is that when you set `session.headers['Accept-Encoding'] = None`, the `None` value gets sent as the header value instead of being omitted.\n\nLet me look at how prepared requests handle headers.",
+   "content": "",
+   "latency_s": 1.93,
+   "finish": "tool_calls",
+   "prompt_tokens": 1812,
+   "completion_tokens": 112,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n \"def prepare_\" requests/models.py | head -10"
+     },
+     "obs": "318:    def prepare_method(self, method):\n324:    def prepare_url(self, url, params):\n390:    def prepare_headers(self, headers):\n398:    def prepare_body(self, data, files):\n451:    def prepare_content_length(self, body):\n463:    def prepare_auth(self, auth, url=''):\n485:    def prepare_cookies(self, cookies):\n497:    def prepare_hooks(self, hooks):\n"
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "reasoning": "Let me understand the issue better. The problem is:\n\n1. When you set `session.headers['Accept-Encoding'] = None`, the `None` value gets sent as the header value\n2. The expected behavior is that setting a header to `None` should prevent that header from being sent (similar to `del session.headers['Accept-Encoding']`)\n\nLet me look at how headers are processed when making a request.",
+   "content": "",
+   "latency_s": 0.98,
+   "finish": "tool_calls",
+   "prompt_tokens": 1977,
+   "completion_tokens": 127,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n \"def prepare_headers\" requests/models.py"
+     },
+     "obs": "390:    def prepare_headers(self, headers):\n"
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "reasoning": "Let me look at the prepare_headers method and how headers are processed.",
+   "content": "",
+   "latency_s": 0.68,
+   "finish": "tool_calls",
+   "prompt_tokens": 2044,
+   "completion_tokens": 59,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && sed -n '390,410p' requests/models.py"
+     },
+     "obs": "    def prepare_headers(self, headers):\n        \"\"\"Prepares the given HTTP headers.\"\"\"\n\n        if headers:\n            self.headers = CaseInsensitiveDict((to_native_string(name), value) for name, value in headers.items())\n        else:\n            self.headers = CaseInsensitiveDict()\n\n    def prepare_body(self, data, files):\n        \"\"\"Prepares the given HTTP body data.\"\"\"\n\n        # Check if file, fo, generator, iterator.\n        # If not, run through normal process.\n\n        # Nottin' on you.\n        body = None\n        content_type = None\n        length = None\n\n        is_stream = all([\n            hasattr(data, '__iter__'),\n"
+    }
+   ]
+  },
+  {
+   "turn": 8,
+   "reasoning": "Now I need to understand where the session headers are used. Let me look at the session's prepare method and how headers are processed.",
+   "content": "",
+   "latency_s": 0.74,
+   "finish": "tool_calls",
+   "prompt_tokens": 2245,
+   "completion_tokens": 73,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && sed -n '280,330p' requests/sessions.py"
+     },
+     "obs": "        # Set environment's basic authentication if not explicitly set.\n        auth = request.auth\n        if self.trust_env and not auth and not self.auth:\n            auth = get_netrc_auth(request.url)\n\n        p = PreparedRequest()\n        p.prepare(\n            method=request.method.upper(),\n            url=request.url,\n            files=request.files,\n            data=request.data,\n            headers=merge_setting(request.headers, self.headers, dict_class=CaseInsensitiveDict),\n            params=merge_setting(request.params, self.params),\n            auth=merge_setting(auth, self.auth),\n            cookies=merged_cookies,\n            hooks=merge_hooks(request.hooks, self.hooks),\n        )\n        return p\n\n    def request(self, method, url,\n        params=None,\n        data=None,\n        headers=None,\n        cookies=None,\n        files=None,\n        auth=None,\n        timeout=None,\n        allow_redirects=True,\n        proxies=None,\n        hooks=None,\n        stream=None,\n        verify=None,\n        cert=None):\n        \"\"\"Constructs a :class:`Request <Request>`, prepares it and sends it.\n        Returns :class:`Response <Response>` object.\n\n        :param method: method for the new :class:`Request` object.\n        :param url: URL for the new :class:`Request` object.\n        :param params: (optional) Dictionary or bytes to be sent in the query\n            string for the :class:`Request`.\n        :param data: (optional) Dictionary or bytes to send in the body of the\n            :class:`Request`.\n        :param headers: (optional) Dictionary of HTTP Headers to send with the\n            :class:`Request`.\n        :param cookies: (optional) Dict or CookieJar object to send with the\n            :class:`Request`.\n        :param files: (optional) Dictionary of 'filename': file-like-objects\n            for multipart encoding upload.\n        :param auth: (optional) Auth tuple or callable to enable\n            Basic/Digest/Custom HTTP Auth.\n        :param timeout: (optional) Float describing the timeout of the\n"
+    }
+   ]
+  },
+  {
+   "turn": 9,
+   "reasoning": "Now I understand the issue. When a user sets `session.headers['Accept-Encoding'] = None`, the `None` value gets stored in the `CaseInsensitiveDict`. Then when preparing the request, these headers are sent as-is, including the `None` value which becomes the string \"None\".\n\nLet me look at how headers are merged and sent in the prepared request.",
+   "content": "",
+   "latency_s": 0.98,
+   "finish": "tool_calls",
+   "prompt_tokens": 2737,
+   "completion_tokens": 121,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -n \"merge_setting\" requests/models.py | head -10"
+     },
+     "obs": ""
+    }
+   ]
+  },
+  {
+   "turn": 10,
+   "reasoning": "Let me find where merge_setting is defined.",
+   "content": "",
+   "latency_s": 0.74,
+   "finish": "tool_calls",
+   "prompt_tokens": 2796,
+   "completion_tokens": 47,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && grep -rn \"def merge_setting\" requests/"
+     },
+     "obs": "requests/sessions.py:34:def merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n"
+    }
+   ]
+  },
+  {
+   "turn": 11,
+   "reasoning": "Let me look at the merge_setting function.",
+   "content": "",
+   "latency_s": 0.67,
+   "finish": "tool_calls",
+   "prompt_tokens": 2873,
+   "completion_tokens": 53,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && sed -n '34,70p' requests/sessions.py"
+     },
+     "obs": "def merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n    \"\"\"\n    Determines appropriate setting for a given request, taking into account the\n    explicit setting on that request, and the setting in the session. If a\n    setting is a dictionary, they will be merged together using `dict_class`\n    \"\"\"\n\n    if session_setting is None:\n        return request_setting\n\n    if request_setting is None:\n        return session_setting\n\n    # Bypass if not a dictionary (e.g. verify)\n    if not (\n            isinstance(session_setting, Mapping) and\n            isinstance(request_setting, Mapping)\n    ):\n        return request_setting\n\n    merged_setting = dict_class(to_key_val_list(session_setting))\n    merged_setting.update(to_key_val_list(request_setting))\n\n    # Remove keys that are set to None.\n    for (k, v) in request_setting.items():\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting\n\n\ndef merge_hooks(request_hooks, session_hooks, dict_class=OrderedDict):\n    \"\"\"\n    Properly merges both requests and session hooks.\n\n    This is necessary because when request_hooks == {'response': []}, the\n    merge breaks Session hooks entirely.\n"
+    }
+   ]
+  },
+  {
+   "turn": 12,
+   "reasoning": "Now I understand the issue. Let me trace through the flow:\n\n1. When `session.headers['Accept-Encoding'] = None` is set, it stores `None` in the `CaseInsensitiveDict`.\n2. When a request is prepared, `merge_setting` is called which merges request headers with session headers.\n3. In `merge_setting`, there's logic to remove keys that are set to `None` from `request_setting`, but not from `session_setting`.\n\nThe problem is that when `session.headers['Accept-Encoding'] = None` is set, it stays in the session headers. Then when `merge_setting` is called, it merges the session headers (which contain `Accept-Encoding: None`) with request headers. The `None` values from `session_setting` are not being filtered out.\n\nLet me check the `merge_setting` function more carefully:\n\n```python\ndef merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n    if session_setting is None:\n        return request_setting\n\n    if request_setting is None:\n        return session_setting\n\n    # Bypass if not a dictionary (e.g. verify)\n    if not (\n            isinstance(session_setting, Mapping) and\n            isinstance(request_setting, Mapping)\n    ):\n        return request_setting\n\n    merged_setting = dict_class(to_key_val_list(session_setting))\n    merged_setting.update(to_key_val_list(request_setting))\n\n    # Remove keys that are set to None.\n    for (k, v) in request_setting.items():\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting\n```\n\nThe issue is clear: the loop only removes `None` values from `request_setting`, but not from `session_setting`. So if `session_setting` has `Accept-Encoding: None`, it will be included in the merged result.\n\nThe fix should also remove keys with `None` values from `session_setting`. Let me write a test first to confirm the issue, then fix it.",
+   "content": "Now I understand the issue. Let me first reproduce it:",
+   "latency_s": 4.18,
+   "finish": "tool_calls",
+   "prompt_tokens": 3182,
+   "completion_tokens": 514,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = requests.Request('GET', 'http://example.com')\nprepared = req.prepare()\nprint('Headers in prepared request:', dict(prepared.headers))\n\""
+     },
+     "obs": "Headers in prepared request: {}\n"
+    }
+   ]
+  },
+  {
+   "turn": 13,
+   "reasoning": "Hmm, that's interesting - the headers are empty. Let me try a different approach - actually sending the request.",
+   "content": "",
+   "latency_s": 2.06,
+   "finish": "tool_calls",
+   "prompt_tokens": 3310,
+   "completion_tokens": 110,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/get')\nprint('Response headers:', dict(resp.headers))\n\""
+     },
+     "obs": "Traceback (most recent call last):\n  File \"<string>\", line 9, in <module>\n  File \"/testbed/requests/sessions.py\", line 403, in get\n    return self.request('GET', url, **kwargs)\n  File \"/testbed/requests/sessions.py\", line 391, in request\n    resp = self.send(prep, **send_kwargs)\n  File \"/testbed/requests/sessions.py\", line 494, in send\n    r = adapter.send(request, **kwargs)\n  File \"/testbed/requests/adapters.py\", line 320, in send\n    resp = conn.urlopen(\n  File \"/testbed/requests/packages/urllib3/connectionpool.py\", line 478, in urlopen\n    httplib_response = self._make_request(conn, method, url,\n  File \"/testbed/requests/packages/urllib3/connectionpool.py\", line 285, in _make_request\n    conn.request(method, url, **httplib_request_kw)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/http/client.py\", line 1285, in request\n    self._send_request(method, url, body, headers, encode_chunked)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/http/client.py\", line 1326, in _send_request\n    self.putheader(hdr, value)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/http/client.py\", line 1262, in putheader\n    if _is_illegal_header_value(values[i]):\nTypeError: expected string or bytes-like object\n\n[exit code 1]"
+    }
+   ]
+  },
+  {
+   "turn": 14,
+   "reasoning": "Interesting, the error happens because `None` is being passed as a header value. Let me check what happens with a simpler test that doesn't require a network connection:",
+   "content": "",
+   "latency_s": 1.02,
+   "finish": "tool_calls",
+   "prompt_tokens": 3791,
+   "completion_tokens": 137,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\nfrom requests.models import Request\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request object\nreq = Request('GET', 'http://example.com')\nprepared = req.prepare()\nprint('Headers in prepared request:', dict(prepared.headers))\n\""
+     },
+     "obs": "Headers in prepared request: {}\n"
+    }
+   ]
+  },
+  {
+   "turn": 15,
+   "reasoning": "Interesting - it seems like when I use `Request` directly, it works fine. Let me check with the session object differently.",
+   "content": "",
+   "latency_s": 0.88,
+   "finish": "tool_calls",
+   "prompt_tokens": 3914,
+   "completion_tokens": 141,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Check the session headers\nprint('Session headers:', dict(session.headers))\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\""
+     },
+     "obs": "Session headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': None, 'Accept': '*/*'}\nPrepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': None, 'Accept': '*/*'}\n"
+    }
+   ]
+  },
+  {
+   "turn": 16,
+   "reasoning": "Now I can see the issue. The `Accept-Encoding: None` is being included in the headers. The problem is that when `session.headers['Accept-Encoding'] = None` is set, it stores `None` as the value, and then when the headers are merged/prepared, the `None` value is included.\n\nLooking at the `merge_setting` function in `requests/sessions.py`:\n\n```python\ndef merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n    ...\n    # Remove keys that are set to None.\n    for (k, v) in request_setting.items():\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting\n```\n\nThis function removes keys that are set to `None` from the request setting, but it doesn't handle the session headers the same way. The session headers are merged using `merge_setting`, but the issue is that `None` values in the session headers are not being filtered out before the merge.\n\nLet me trace through the flow:\n\n1. `session.headers['Accept-Encoding'] = None` sets the value to `None` in the `CaseInsensitiveDict`.\n2. When preparing a request, `merge_setting(request.headers, self.headers, dict_class=CaseInsensitiveDict)` is called.\n3. In `merge_setting`, if `request_setting` is `None`, it returns `session_setting`. Otherwise, it merges them.\n4. The function does remove keys with `None` values from `request_setting`, but not from `session_setting`.\n\nWait, let me re-read the `merge_setting` function more carefully:\n\n```python\ndef merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n    \"\"\"\n    Determines appropriate setting for a given request, taking into account the\n    explicit setting on that request, and the setting in the session. If a\n    setting is a dictionary, they will be merged together using `dict_class`\n    \"\"\"\n\n    if session_setting is None:\n        return request_setting\n\n    if request_setting is None:\n        return session_setting\n\n    # Bypass if not a dictionary (e.g. verify)\n    if not (\n            isinstance(session_setting, Mapping) and\n            isinstance(request_setting, Mapping)\n    ):\n        return request_setting\n\n    merged_setting = dict_class(to_key_val_list(session_setting))\n    merged_setting.update(to_key_val_list(request_setting))\n\n    # Remove keys that are set to None.\n    for (k, v) in request_setting.items():\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting\n```\n\nThe problem is clear: the function only removes `None` values from `request_setting`, but not from `session_setting`. When a user sets `session.headers['Accept-Encoding'] = None`, that `None` value gets included in the merged headers and sent to the server. The fix should filter out `None` values from both the request and session settings during the merge process.",
+   "content": "Now I can see the issue. When `session.headers['Accept-Encoding'] = None` is set, the `None` value is stored and then included in the merged headers. The `merge_setting` function only removes `None` values from `request_setting`, but not from `session_setting`.\n\nLet me verify this understanding:",
+   "latency_s": 2.58,
+   "finish": "tool_calls",
+   "prompt_tokens": 4143,
+   "completion_tokens": 785,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\nfrom requests.sessions import merge_setting\nfrom requests.structures import CaseInsensitiveDict\n\nsession_headers = CaseInsensitiveDict()\nsession_headers['Accept-Encoding'] = None\nrequest_headers = {}\n\nmerged = merge_setting(request_headers, session_headers, dict_class=CaseInsensitiveDict)\nprint('Merged headers:', dict(merged))\n\""
+     },
+     "obs": "Merged headers: {'Accept-Encoding': None}\n"
+    }
+   ]
+  },
+  {
+   "turn": 17,
+   "reasoning": "The issue is confirmed. The `merge_setting` function removes `None` values from `request_setting` but not from `session_setting`. I need to also remove `None` values from `session_setting` before merging, or after merging.\n\nLooking at the code again:\n\n```python\ndef merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n    \"\"\"\n    Determines appropriate setting for a given request, taking into account the\n    explicit setting on that request, and the setting in the session. If a\n    setting is a dictionary, they will be merged together using `dict_class`\n    \"\"\"\n\n    if session_setting is None:\n        return request_setting\n\n    if request_setting is None:\n        return session_setting\n\n    # Bypass if not a dictionary (e.g. verify)\n    if not (\n            isinstance(session_setting, Mapping) and\n            isinstance(request_setting, Mapping)\n    ):\n        return request_setting\n\n    merged_setting = dict_class(to_key_val_list(session_setting))\n    merged_setting.update(to_key_val_list(request_setting))\n\n    # Remove keys that are set to None.\n    for (k, v) in request_setting.items():\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting\n```\n\nThe issue is that the `None` removal only happens for `request_setting.items()`, but not for `session_setting.items()`. \n\nI should also remove keys with `None` values from `session_setting` before or during the merge. The simplest fix would be to also iterate over `session_setting.items()` and remove `None` values.\n\nActually, looking more carefully, the `merged_setting` is initialized from `session_setting`, then updated with `request_setting`. Then only `request_setting` items with `None` values are removed. But if `session_setting` has `None` values, they remain.\n\nThe fix should also remove `None` values from `session_setting`. Let me modify the code to also remove `None` values from `session_setting` items.",
+   "content": "Now I understand the issue. The `merge_setting` function removes `None` values from `request_setting` but not from `session_setting`. Let me fix this:",
+   "latency_s": 2.5,
+   "finish": "tool_calls",
+   "prompt_tokens": 4343,
+   "completion_tokens": 626,
+   "tools": [
+    {
+     "name": "edit",
+     "args": {
+      "path": "/testbed/requests/sessions.py",
+      "old_str": "    merged_setting = dict_class(to_key_val_list(session_setting))\n    merged_setting.update(to_key_val_list(request_setting))\n\n    # Remove keys that are set to None.\n    for (k, v) in request_setting.items():\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting",
+      "new_str": "    merged_setting = dict_class(to_key_val_list(session_setting))\n    merged_setting.update(to_key_val_list(request_setting))\n\n    # Remove keys that are set to None.\n    for (k, v) in list(request_setting.items()) + list(session_setting.items()):\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting"
+     },
+     "obs": "[File: /testbed/requests/sessions.py] edited at line 54:\n    51\t    ):\n    52\t        return request_setting\n    53\t\n    54\t    merged_setting = dict_class(to_key_val_list(session_setting))\n    55\t    merged_setting.update(to_key_val_list(request_setting))\n    56\t\n    57\t    # Remove keys that are set to None.\n    58\t    for (k, v) in list(request_setting.items()) + list(session_setting.items()):\n    59\t        if v is None:\n    60\t            del merged_setting[k]\n    61\t\n    62\t    return merged_setting\n    63\t\n    64\t\n    65\tdef merge_hooks(request_hooks, session_hooks, dict_class=OrderedDict):\n    66\t    \"\"\""
+    }
+   ]
+  },
+  {
+   "turn": 18,
+   "reasoning": "Now let me test the fix:",
+   "content": "",
+   "latency_s": 0.88,
+   "finish": "tool_calls",
+   "prompt_tokens": 4763,
+   "completion_tokens": 114,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\nfrom requests.sessions import merge_setting\nfrom requests.structures import CaseInsensitiveDict\n\nsession_headers = CaseInsensitiveDict()\nsession_headers['Accept-Encoding'] = None\nrequest_headers = {}\n\nmerged = merge_setting(request_headers, session_headers, dict_class=CaseInsensitiveDict)\nprint('Merged headers:', dict(merged))\n\""
+     },
+     "obs": "Merged headers: {}\n"
+    }
+   ]
+  },
+  {
+   "turn": 19,
+   "reasoning": "The fix works. Now let me verify the full scenario with a session:",
+   "content": "",
+   "latency_s": 0.9,
+   "finish": "tool_calls",
+   "prompt_tokens": 4891,
+   "completion_tokens": 114,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\""
+     },
+     "obs": "Prepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\n"
+    }
+   ]
+  },
+  {
+   "turn": 20,
+   "reasoning": "The `Accept-Encoding` header is now properly removed when set to `None`. Let me verify the full flow works correctly with a session request.",
+   "content": "",
+   "latency_s": 2.68,
+   "finish": "tool_calls",
+   "prompt_tokens": 5048,
+   "completion_tokens": 188,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\n# Also verify that normal headers still work\nsession2 = requests.Session()\nsession2.headers['Accept'] = 'application/json'\nprepared2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers with Accept:', dict(prepared2.headers))\n\""
+     },
+     "obs": "Prepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPrepared headers with Accept: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': 'gzip, deflate, compress', 'Accept': 'application/json'}\n"
+    }
+   ]
+  },
+  {
+   "turn": 21,
+   "reasoning": "The fix works. Let me also test the original use case from the issue - making an actual request:",
+   "content": "",
+   "latency_s": 1.62,
+   "finish": "tool_calls",
+   "prompt_tokens": 5324,
+   "completion_tokens": 116,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request - this should not include Accept-Encoding\nresp = session.get('http://httpbin.org/headers')\nprint('Response headers:', dict(resp.headers))\n\""
+     },
+     "obs": "Response headers: {'access-control-allow-credentials': 'true', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Retry-After, RateLimit, RateLimit-Policy, WWW-Authenticate', 'content-length': '183', 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'date': 'Mon, 21 Dec 2026 19:06:52 GMT'}\n"
+    }
+   ]
+  },
+  {
+   "turn": 22,
+   "reasoning": "The fix works. The `Accept-Encoding` header is no longer sent when set to `None`. Let me also verify that the existing tests still pass.",
+   "content": "",
+   "latency_s": 1.34,
+   "finish": "tool_calls",
+   "prompt_tokens": 5538,
+   "completion_tokens": 258,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/headers')\nprint('Accept-Encoding in response:', 'Accept-Encoding' in resp.text or 'accept-encoding' in resp.text.lower())\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nresp2 = session2.get('http://httpbin.org/headers')\nprint('After del, Accept-Encoding in response:', 'Accept-Encoding' in resp2.text or 'accept-encoding' in resp2.text.lower())\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nresp3 = session3.get('http://httpbin.org/headers')\nprint('Accept header set normally works')\n\""
+     },
+     "obs": "Accept-Encoding in response: True\nAfter del, Accept-Encoding in response: True\nAccept header set normally works\n"
+    }
+   ]
+  },
+  {
+   "turn": 23,
+   "reasoning": "Hmm, the output says \"Accept-Encoding in response: True\" but I'm checking the response text, not headers. Let me check the actual headers more carefully.",
+   "content": "",
+   "latency_s": 0.93,
+   "finish": "tool_calls",
+   "prompt_tokens": 5804,
+   "completion_tokens": 124,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/headers')\nprint('All headers:', resp.json())\n\""
+     },
+     "obs": "All headers: {'headers': {'Accept': '*/*', 'Accept-Encoding': 'identity', 'Host': 'httpbin.org', 'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor'}}\n"
+    }
+   ]
+  },
+  {
+   "turn": 24,
+   "reasoning": "Interesting - the response shows `Accept-Encoding: identity` which is coming from the HTTP library itself (urllib3), not from our session headers. Let me check more carefully by looking at what headers are actually being sent.\n\nActually, looking at the output, the `Accept-Encoding: identity` is being added by the HTTP library automatically. The issue was that when we set `session.headers['Accept-Encoding'] = None`, it was sending `Accept-Encoding: None` as a header value. Now with our fix, it should not send that header at all.\n\nLet me verify by checking what headers are in the prepared request:",
+   "content": "",
+   "latency_s": 1.25,
+   "finish": "tool_calls",
+   "prompt_tokens": 5971,
+   "completion_tokens": 242,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Prepare a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(req.headers))\nprint('Accept-Encoding in prepared:', 'Accept-Encoding' in req.headers)\n\""
+     },
+     "obs": "Prepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nAccept-Encoding in prepared: False\n"
+    }
+   ]
+  },
+  {
+   "turn": 25,
+   "reasoning": "The fix works. Let me also verify that the `del` approach still works and that normal header setting still works.",
+   "content": "",
+   "latency_s": 1.49,
+   "finish": "tool_calls",
+   "prompt_tokens": 6148,
+   "completion_tokens": 332,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test 1: Setting to None should remove the header\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 1 - set to None:', 'Accept-Encoding' in req.headers)\n\n# Test 2: del should still work\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 2 - del:', 'Accept-Encoding' in req2.headers)\n\n# Test 3: Normal header setting should still work\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 3 - normal set:', req3.headers.get('Accept'))\n\n# Test 4: Setting to None should not affect other headers\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 4 - other headers preserved:', req4.headers.get('X-Custom'))\n\""
+     },
+     "obs": "Test 1 - set to None: False\nTest 2 - del: False\nTest 3 - normal set: application/json\nTest 4 - other headers preserved: test\n"
+    }
+   ]
+  },
+  {
+   "turn": 26,
+   "reasoning": "All tests pass. Let me also run the existing tests to make sure nothing is broken.",
+   "content": "",
+   "latency_s": 0.81,
+   "finish": "tool_calls",
+   "prompt_tokens": 6509,
+   "completion_tokens": 69,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest tests/test_session.py -x -q 2>&1 | head -50"
+     },
+     "obs": "ERROR: file or directory not found: tests/test_session.py\n\n\nno tests ran in 0.00s\n"
+    }
+   ]
+  },
+  {
+   "turn": 27,
+   "reasoning": "Let me find the test files.",
+   "content": "",
+   "latency_s": 0.7,
+   "finish": "tool_calls",
+   "prompt_tokens": 6599,
+   "completion_tokens": 58,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && find . -name \"test_*.py\" -path \"*/tests/*\" | head -20"
+     },
+     "obs": ""
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "reasoning": "Let me find the test files.",
+   "content": "",
+   "latency_s": 0.6,
+   "finish": "tool_calls",
+   "prompt_tokens": 6665,
+   "completion_tokens": 50,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && find . -name \"test*.py\" | head -20"
+     },
+     "obs": "./test_requests.py\n"
+    }
+   ]
+  },
+  {
+   "turn": 29,
+   "reasoning": "Let me check what tests are available.",
+   "content": "",
+   "latency_s": 0.67,
+   "finish": "tool_calls",
+   "prompt_tokens": 6729,
+   "completion_tokens": 39,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && ls tests/"
+     },
+     "obs": "ls: cannot access 'tests/': No such file or directory\n\n[exit code 2]"
+    }
+   ]
+  },
+  {
+   "turn": 30,
+   "reasoning": "Let me check if there's a tests directory somewhere else, or run the existing test file.",
+   "content": "",
+   "latency_s": 1.08,
+   "finish": "tool_calls",
+   "prompt_tokens": 6795,
+   "completion_tokens": 70,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest test_requests.py -x -q 2>&1 | head -50"
+     },
+     "obs": "....................F\n=================================== FAILURES ===================================\n________________ RequestsTestCase.test_conflicting_post_params _________________\n\nself = <test_requests.RequestsTestCase testMethod=test_conflicting_post_params>\n\n    def test_conflicting_post_params(self):\n        url = httpbin('post')\n        with open('requirements.txt') as f:\n>           pytest.raises(ValueError, \"requests.post(url, data='[{\\\"some\\\": \\\"data\\\"}]', files={'some': f})\")\nE           TypeError: 'requests.post(url, data=\\'[{\"some\": \"data\"}]\\', files={\\'some\\': f})' object (type: <class 'str'>) must be callable\n\ntest_requests.py:387: TypeError\n=============================== warnings summary ===============================\nrequests/packages/urllib3/_collections.py:7\n  /testbed/requests/packages/urllib3/_collections.py:7: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import MutableMapping\n\nrequests/sessions.py:12\n  /testbed/requests/sessions.py:12: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import Mapping\n\ntest_requests.py::RequestsTestCase::test_BASICAUTH_TUPLE_HTTP_200_OK_GET\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_conflicting_post_params - Typ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 20 passed, 3 warnings in 1.73s\n"
+    }
+   ]
+  },
+  {
+   "turn": 31,
+   "reasoning": "The test failure is unrelated to my change - it's a pre-existing issue with the test itself. Let me run some more targeted tests to make sure my fix works correctly.",
+   "content": "",
+   "latency_s": 2.35,
+   "finish": "tool_calls",
+   "prompt_tokens": 7390,
+   "completion_tokens": 485,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test the exact scenario from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after setting to None:', dict(req.headers))\nassert 'Accept-Encoding' not in req.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Setting header to None removes it')\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after del:', dict(req2.headers))\nassert 'Accept-Encoding' not in req2.headers, 'Accept-Encoding should not be in headers after del'\nprint('PASS: del removes header')\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with normal set:', dict(req3.headers))\nassert req3.headers.get('Accept') == 'application/json', 'Accept should be application/json'\nprint('PASS: Normal header setting works')\n\n# Test that other headers are preserved when one is set to None\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with one set to None:', dict(req4.headers))\nassert req4.headers.get('X-Custom') == 'test', 'X-Custom should be preserved'\nassert 'Accept-Encoding' not in req4.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Other headers preserved when one set to None')\n\nprint()\nprint('All tests passed!')\n\""
+     },
+     "obs": "Headers after setting to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: Setting header to None removes it\nHeaders after del: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: del removes header\nHeaders with normal set: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': 'gzip, deflate, compress', 'Accept': 'application/json'}\nPASS: Normal header setting works\nHeaders with one set to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*', 'X-Custom': 'test'}\nPASS: Other headers preserved when one set to None\n\nAll tests passed!\n"
+    }
+   ]
+  },
+  {
+   "turn": 32,
+   "reasoning": "The fix works correctly. Let me also run the existing test suite to make sure I haven't broken anything.",
+   "content": "",
+   "latency_s": 0.89,
+   "finish": "tool_calls",
+   "prompt_tokens": 8101,
+   "completion_tokens": 84,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest test_requests.py -x -q -k \"not test_conflicting_post_params\" 2>&1 | tail -20"
+     },
+     "obs": "\nrequests/adapters.py:385: SSLError\n=============================== warnings summary ===============================\nrequests/packages/urllib3/_collections.py:7\n  /testbed/requests/packages/urllib3/_collections.py:7: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import MutableMapping\n\nrequests/sessions.py:12\n  /testbed/requests/sessions.py:12: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import Mapping\n\ntest_requests.py::RequestsTestCase::test_BASICAUTH_TUPLE_HTTP_200_OK_GET\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 48 passed, 1 deselected, 3 warnings in 2.62s\n"
+    }
+   ]
+  },
+  {
+   "turn": 33,
+   "reasoning": "The failing test seems unrelated to my change. Let me verify by checking if that test was already failing before my change.",
+   "content": "",
+   "latency_s": 0.84,
+   "finish": "tool_calls",
+   "prompt_tokens": 8556,
+   "completion_tokens": 91,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git stash && python3 -m pytest test_requests.py -x -q -k \"test_mixed_case_scheme_acceptable\" 2>&1 | tail -10"
+     },
+     "obs": "Saved working directory and index state WIP on main: 394bad6 start of run\n\ntest_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 117 deselected, 10 warnings in 0.34s\n"
+    }
+   ]
+  },
+  {
+   "turn": 34,
+   "reasoning": "The test failure is pre-existing and not related to my change. Let me restore my changes.",
+   "content": "",
+   "latency_s": 0.74,
+   "finish": "tool_calls",
+   "prompt_tokens": 8849,
+   "completion_tokens": 52,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git stash pop"
+     },
+     "obs": "On branch main\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n\tmodified:   requests/sessions.py\n\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\nDropped refs/stash@{0} (da049914b2c1c25c91fc3c0df6f6c67145eba43b)\n"
+    }
+   ]
+  },
+  {
+   "turn": 35,
+   "reasoning": "The test failure exists before my change too, so it's a pre-existing issue. Let me run the full test suite excluding that test to make sure my change doesn't break anything else.",
+   "content": "",
+   "latency_s": 0.84,
+   "finish": "tool_calls",
+   "prompt_tokens": 9016,
+   "completion_tokens": 108,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -m pytest test_requests.py -q -k \"not test_conflicting_post_params and not test_mixed_case_scheme_acceptable\" 2>&1 | tail -20"
+     },
+     "obs": "requests/sessions.py:446\n  /testbed/requests/sessions.py:446: DeprecationWarning: invalid escape sequence \\*\n    \"\"\"Sends a PATCH request. Returns :class:`Response` object.\n\nrequests/sessions.py:456\n  /testbed/requests/sessions.py:456: DeprecationWarning: invalid escape sequence \\*\n    \"\"\"Sends a DELETE request. Returns :class:`Response` object.\n\nrequests/sessions.py:12\n  /testbed/requests/sessions.py:12: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import Mapping\n\ntest_requests.py::RequestsTestCase::test_BASICAUTH_TUPLE_HTTP_200_OK_GET\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_pyopenssl_redirect - requests...\n1 failed, 115 passed, 2 deselected, 10 warnings in 4.28s\n"
+    }
+   ]
+  },
+  {
+   "turn": 36,
+   "reasoning": "The test_pyopenssl_redirect failure is unrelated to my change (it's about pyopenssl). Let me verify the fix works properly and then submit.",
+   "content": "",
+   "latency_s": 2.72,
+   "finish": "tool_calls",
+   "prompt_tokens": 9446,
+   "completion_tokens": 483,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test the exact scenario from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after setting to None:', dict(req.headers))\nassert 'Accept-Encoding' not in req.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Setting header to None removes it')\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after del:', dict(req2.headers))\nassert 'Accept-Encoding' not in req2.headers, 'Accept-Encoding should not be in headers after del'\nprint('PASS: del removes header')\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with normal set:', dict(req3.headers))\nassert req3.headers.get('Accept') == 'application/json', 'Accept should be application/json'\nprint('PASS: Normal header setting works')\n\n# Test that other headers are preserved when one is set to None\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with one set to None:', dict(req4.headers))\nassert req4.headers.get('X-Custom') == 'test', 'X-Custom should be preserved'\nassert 'Accept-Encoding' not in req4.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Other headers preserved when one set to None')\n\nprint()\nprint('All tests passed!')\n\""
+     },
+     "obs": "Headers after setting to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: Setting header to None removes it\nHeaders after del: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: del removes header\nHeaders with normal set: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': 'gzip, deflate, compress', 'Accept': 'application/json'}\nPASS: Normal header setting works\nHeaders with one set to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*', 'X-Custom': 'test'}\nPASS: Other headers preserved when one set to None\n\nAll tests passed!\n"
+    }
+   ]
+  },
+  {
+   "turn": 37,
+   "reasoning": "The fix works. Let me verify the fix one more time by looking at the change I made:",
+   "content": "",
+   "latency_s": 0.95,
+   "finish": "tool_calls",
+   "prompt_tokens": 10157,
+   "completion_tokens": 55,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && git diff requests/sessions.py"
+     },
+     "obs": "diff --git a/requests/sessions.py b/requests/sessions.py\nindex a023e4e..fbd97d9 100644\n--- a/requests/sessions.py\n+++ b/requests/sessions.py\n@@ -55,7 +55,7 @@ def merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n     merged_setting.update(to_key_val_list(request_setting))\n \n     # Remove keys that are set to None.\n-    for (k, v) in request_setting.items():\n+    for (k, v) in list(request_setting.items()) + list(session_setting.items()):\n         if v is None:\n             del merged_setting[k]\n \n"
+    }
+   ]
+  },
+  {
+   "turn": 38,
+   "reasoning": "The fix is complete. Let me verify the fix one more time by running the exact scenario from the issue.",
+   "content": "",
+   "latency_s": 0.95,
+   "finish": "tool_calls",
+   "prompt_tokens": 10357,
+   "completion_tokens": 175,
+   "tools": [
+    {
+     "name": "bash",
+     "args": {
+      "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Exact code from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers in prepared request:', dict(req.headers))\n\n# Verify Accept-Encoding is NOT in the headers\nassert 'Accept-Encoding' not in req.headers, 'FAIL: Accept-Encoding should not be sent'\nprint('SUCCESS: Setting session header to None works correctly - no Accept-Encoding sent')\n\""
+     },
+     "obs": "Headers in prepared request: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nSUCCESS: Setting session header to None works correctly - no Accept-Encoding sent\n"
+    }
+   ]
+  },
+  {
+   "turn": 39,
+   "reasoning": "The fix is working correctly. Let me summarize what was done:\n\n1. **Issue**: When setting `session.headers['Accept-Encoding'] = None`, the `None` value was being sent as the header value instead of being omitted.\n\n2. **Root cause**: The `merge_setting` function in `requests/sessions.py` only removed `None` values from `request_setting`, but not from `session_setting`. So when a user set a header to `None` in the session's default headers, it would be included in the merged headers.\n\n3. **Fix**: Modified the `merge_setting` function to also remove keys that are set to `None` from `session_setting`, by iterating over both `request_setting.items()` and `session_setting.items()`.\n\n4. **Testing**: Verified that:\n   - Setting a session header to `None` now correctly removes it from the prepared request\n   - Using `del session.headers['header']` still works\n   - Normal header setting still works\n   - Other headers are preserved when one is set to `None`\n\nThe fix is minimal and targeted - just one line change in the `merge_setting` function.",
+   "content": "",
+   "latency_s": 1.24,
+   "finish": "tool_calls",
+   "prompt_tokens": 10587,
+   "completion_tokens": 254,
+   "tools": [
+    {
+     "name": "submit",
+     "args": {},
+     "obs": "Submitted."
+    }
+   ]
+  }
+ ],
+ "traj": [
+  {
+   "action": "find . -name \"*.py\" | grep -E \"(session|header)\" | head -20",
+   "observation": "./build/lib/requests/sessions.py\n./requests/sessions.py\n",
+   "command": "cd /testbed && find . -name \"*.py\" | grep -E \"(session|header)\" | head -20"
+  },
+  {
+   "action": "grep -n \"def __setitem__\\|def __delitem__\\|headers\" requests/sessions.py | head -40",
+   "observation": "20:from .utils import to_key_val_list, default_headers, to_native_string\n99:            url = resp.headers['location']\n111:            # Facilitate non-RFC2616-compliant 'location' headers\n140:                if 'Content-Length' in prepared_request.headers:\n141:                    del prepared_request.headers['Content-Length']\n145:            headers = prepared_request.headers\n147:                del headers['Cookie']\n155:            if 'Authorization' in headers:\n157:                #\u00a0authentication headers.\n162:                    del headers['Authorization']\n199:        'headers', 'cookies', 'auth', 'timeout', 'proxies', 'hooks',\n205:        #: A case-insensitive dictionary of headers to be sent on each\n208:        self.headers = default_headers()\n291:            headers=merge_setting(request.headers, self.headers, dict_class=CaseInsensitiveDict),\n302:        headers=None,\n322:        :param headers: (optional) Dictionary of HTTP Headers to send with the\n349:            headers = headers,\n",
+   "command": "cd /testbed && grep -n \"def __setitem__\\|def __delitem__\\|headers\" requests/sessions.py | head -40"
+  },
+  {
+   "action": "grep -n \"class CaseInsensitiveDict\" requests/*.py",
+   "observation": "requests/structures.py:37:class CaseInsensitiveDict(collections.MutableMapping):\n",
+   "command": "cd /testbed && grep -n \"class CaseInsensitiveDict\" requests/*.py"
+  },
+  {
+   "action": "sed -n '37,80p' requests/structures.py",
+   "observation": "class CaseInsensitiveDict(collections.MutableMapping):\n    \"\"\"\n    A case-insensitive ``dict``-like object.\n\n    Implements all methods and operations of\n    ``collections.MutableMapping`` as well as dict's ``copy``. Also\n    provides ``lower_items``.\n\n    All keys are expected to be strings. The structure remembers the\n    case of the last key to be set, and ``iter(instance)``,\n    ``keys()``, ``items()``, ``iterkeys()``, and ``iteritems()``\n    will contain case-sensitive keys. However, querying and contains\n    testing is case insensitive:\n\n        cid = CaseInsensitiveDict()\n        cid['Accept'] = 'application/json'\n        cid['aCCEPT'] == 'application/json'  # True\n        list(cid) == ['Accept']  # True\n\n    For example, ``headers['content-encoding']`` will return the\n    value of a ``'Content-Encoding'`` response header, regardless\n    of how the header name was originally stored.\n\n    If the constructor, ``.update``, or equality comparison\n    operations are given keys that have equal ``.lower()``s, the\n    behavior is undefined.\n\n    \"\"\"\n    def __init__(self, data=None, **kwargs):\n        self._store = dict()\n        if data is None:\n            data = {}\n        self.update(data, **kwargs)\n\n    def __setitem__(self, key, value):\n        # Use the lowercased key for lookups, but store the actual\n        # key alongside the value.\n        self._store[key.lower()] = (key, value)\n\n    def __getitem__(self, key):\n        return self._store[key.lower()][1]\n\n    def __delitem__(self, key):\n        del self._store[key.lower()]\n",
+   "command": "cd /testbed && sed -n '37,80p' requests/structures.py"
+  },
+  {
+   "action": "grep -n \"def prepare_\" requests/models.py | head -10",
+   "observation": "318:    def prepare_method(self, method):\n324:    def prepare_url(self, url, params):\n390:    def prepare_headers(self, headers):\n398:    def prepare_body(self, data, files):\n451:    def prepare_content_length(self, body):\n463:    def prepare_auth(self, auth, url=''):\n485:    def prepare_cookies(self, cookies):\n497:    def prepare_hooks(self, hooks):\n",
+   "command": "cd /testbed && grep -n \"def prepare_\" requests/models.py | head -10"
+  },
+  {
+   "action": "grep -n \"def prepare_headers\" requests/models.py",
+   "observation": "390:    def prepare_headers(self, headers):\n",
+   "command": "cd /testbed && grep -n \"def prepare_headers\" requests/models.py"
+  },
+  {
+   "action": "sed -n '390,410p' requests/models.py",
+   "observation": "    def prepare_headers(self, headers):\n        \"\"\"Prepares the given HTTP headers.\"\"\"\n\n        if headers:\n            self.headers = CaseInsensitiveDict((to_native_string(name), value) for name, value in headers.items())\n        else:\n            self.headers = CaseInsensitiveDict()\n\n    def prepare_body(self, data, files):\n        \"\"\"Prepares the given HTTP body data.\"\"\"\n\n        # Check if file, fo, generator, iterator.\n        # If not, run through normal process.\n\n        # Nottin' on you.\n        body = None\n        content_type = None\n        length = None\n\n        is_stream = all([\n            hasattr(data, '__iter__'),\n",
+   "command": "cd /testbed && sed -n '390,410p' requests/models.py"
+  },
+  {
+   "action": "sed -n '280,330p' requests/sessions.py",
+   "observation": "        # Set environment's basic authentication if not explicitly set.\n        auth = request.auth\n        if self.trust_env and not auth and not self.auth:\n            auth = get_netrc_auth(request.url)\n\n        p = PreparedRequest()\n        p.prepare(\n            method=request.method.upper(),\n            url=request.url,\n            files=request.files,\n            data=request.data,\n            headers=merge_setting(request.headers, self.headers, dict_class=CaseInsensitiveDict),\n            params=merge_setting(request.params, self.params),\n            auth=merge_setting(auth, self.auth),\n            cookies=merged_cookies,\n            hooks=merge_hooks(request.hooks, self.hooks),\n        )\n        return p\n\n    def request(self, method, url,\n        params=None,\n        data=None,\n        headers=None,\n        cookies=None,\n        files=None,\n        auth=None,\n        timeout=None,\n        allow_redirects=True,\n        proxies=None,\n        hooks=None,\n        stream=None,\n        verify=None,\n        cert=None):\n        \"\"\"Constructs a :class:`Request <Request>`, prepares it and sends it.\n        Returns :class:`Response <Response>` object.\n\n        :param method: method for the new :class:`Request` object.\n        :param url: URL for the new :class:`Request` object.\n        :param params: (optional) Dictionary or bytes to be sent in the query\n            string for the :class:`Request`.\n        :param data: (optional) Dictionary or bytes to send in the body of the\n            :class:`Request`.\n        :param headers: (optional) Dictionary of HTTP Headers to send with the\n            :class:`Request`.\n        :param cookies: (optional) Dict or CookieJar object to send with the\n            :class:`Request`.\n        :param files: (optional) Dictionary of 'filename': file-like-objects\n            for multipart encoding upload.\n        :param auth: (optional) Auth tuple or callable to enable\n            Basic/Digest/Custom HTTP Auth.\n        :param timeout: (optional) Float describing the timeout of the\n",
+   "command": "cd /testbed && sed -n '280,330p' requests/sessions.py"
+  },
+  {
+   "action": "grep -n \"merge_setting\" requests/models.py | head -10",
+   "observation": "",
+   "command": "cd /testbed && grep -n \"merge_setting\" requests/models.py | head -10"
+  },
+  {
+   "action": "grep -rn \"def merge_setting\" requests/",
+   "observation": "requests/sessions.py:34:def merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n",
+   "command": "cd /testbed && grep -rn \"def merge_setting\" requests/"
+  },
+  {
+   "action": "sed -n '34,70p' requests/sessions.py",
+   "observation": "def merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n    \"\"\"\n    Determines appropriate setting for a given request, taking into account the\n    explicit setting on that request, and the setting in the session. If a\n    setting is a dictionary, they will be merged together using `dict_class`\n    \"\"\"\n\n    if session_setting is None:\n        return request_setting\n\n    if request_setting is None:\n        return session_setting\n\n    # Bypass if not a dictionary (e.g. verify)\n    if not (\n            isinstance(session_setting, Mapping) and\n            isinstance(request_setting, Mapping)\n    ):\n        return request_setting\n\n    merged_setting = dict_class(to_key_val_list(session_setting))\n    merged_setting.update(to_key_val_list(request_setting))\n\n    # Remove keys that are set to None.\n    for (k, v) in request_setting.items():\n        if v is None:\n            del merged_setting[k]\n\n    return merged_setting\n\n\ndef merge_hooks(request_hooks, session_hooks, dict_class=OrderedDict):\n    \"\"\"\n    Properly merges both requests and session hooks.\n\n    This is necessary because when request_hooks == {'response': []}, the\n    merge breaks Session hooks entirely.\n",
+   "command": "cd /testbed && sed -n '34,70p' requests/sessions.py"
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = requests.Request('GET', 'http://example.com')\nprepared = req.prepare()\nprint('Headers in prepared request:', dict(prepared.headers))\n\"",
+   "observation": "Headers in prepared request: {}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = requests.Request('GET', 'http://example.com')\nprepared = req.prepare()\nprint('Headers in prepared request:', dict(prepared.headers))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/get')\nprint('Response headers:', dict(resp.headers))\n\"",
+   "observation": "Traceback (most recent call last):\n  File \"<string>\", line 9, in <module>\n  File \"/testbed/requests/sessions.py\", line 403, in get\n    return self.request('GET', url, **kwargs)\n  File \"/testbed/requests/sessions.py\", line 391, in request\n    resp = self.send(prep, **send_kwargs)\n  File \"/testbed/requests/sessions.py\", line 494, in send\n    r = adapter.send(request, **kwargs)\n  File \"/testbed/requests/adapters.py\", line 320, in send\n    resp = conn.urlopen(\n  File \"/testbed/requests/packages/urllib3/connectionpool.py\", line 478, in urlopen\n    httplib_response = self._make_request(conn, method, url,\n  File \"/testbed/requests/packages/urllib3/connectionpool.py\", line 285, in _make_request\n    conn.request(method, url, **httplib_request_kw)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/http/client.py\", line 1285, in request\n    self._send_request(method, url, body, headers, encode_chunked)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/http/client.py\", line 1326, in _send_request\n    self.putheader(hdr, value)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/http/client.py\", line 1262, in putheader\n    if _is_illegal_header_value(values[i]):\nTypeError: expected string or bytes-like object\n\n[exit code 1]",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/get')\nprint('Response headers:', dict(resp.headers))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\nfrom requests.models import Request\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request object\nreq = Request('GET', 'http://example.com')\nprepared = req.prepare()\nprint('Headers in prepared request:', dict(prepared.headers))\n\"",
+   "observation": "Headers in prepared request: {}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\nfrom requests.models import Request\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request object\nreq = Request('GET', 'http://example.com')\nprepared = req.prepare()\nprint('Headers in prepared request:', dict(prepared.headers))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Check the session headers\nprint('Session headers:', dict(session.headers))\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\"",
+   "observation": "Session headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': None, 'Accept': '*/*'}\nPrepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': None, 'Accept': '*/*'}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Check the session headers\nprint('Session headers:', dict(session.headers))\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\nfrom requests.sessions import merge_setting\nfrom requests.structures import CaseInsensitiveDict\n\nsession_headers = CaseInsensitiveDict()\nsession_headers['Accept-Encoding'] = None\nrequest_headers = {}\n\nmerged = merge_setting(request_headers, session_headers, dict_class=CaseInsensitiveDict)\nprint('Merged headers:', dict(merged))\n\"",
+   "observation": "Merged headers: {'Accept-Encoding': None}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\nfrom requests.sessions import merge_setting\nfrom requests.structures import CaseInsensitiveDict\n\nsession_headers = CaseInsensitiveDict()\nsession_headers['Accept-Encoding'] = None\nrequest_headers = {}\n\nmerged = merge_setting(request_headers, session_headers, dict_class=CaseInsensitiveDict)\nprint('Merged headers:', dict(merged))\n\""
+  },
+  {
+   "action": "edit /testbed/requests/sessions.py",
+   "observation": "[File: /testbed/requests/sessions.py] edited at line 54:\n    51\t    ):\n    52\t        return request_setting\n    53\t\n    54\t    merged_setting = dict_class(to_key_val_list(session_setting))\n    55\t    merged_setting.update(to_key_val_list(request_setting))\n    56\t\n    57\t    # Remove keys that are set to None.\n    58\t    for (k, v) in list(request_setting.items()) + list(session_setting.items()):\n    59\t        if v is None:\n    60\t            del merged_setting[k]\n    61\t\n    62\t    return merged_setting\n    63\t\n    64\t\n    65\tdef merge_hooks(request_hooks, session_hooks, dict_class=OrderedDict):\n    66\t    \"\"\"",
+   "command": "edit /testbed/requests/sessions.py"
+  },
+  {
+   "action": "python3 -c \"\nimport requests\nfrom requests.sessions import merge_setting\nfrom requests.structures import CaseInsensitiveDict\n\nsession_headers = CaseInsensitiveDict()\nsession_headers['Accept-Encoding'] = None\nrequest_headers = {}\n\nmerged = merge_setting(request_headers, session_headers, dict_class=CaseInsensitiveDict)\nprint('Merged headers:', dict(merged))\n\"",
+   "observation": "Merged headers: {}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\nfrom requests.sessions import merge_setting\nfrom requests.structures import CaseInsensitiveDict\n\nsession_headers = CaseInsensitiveDict()\nsession_headers['Accept-Encoding'] = None\nrequest_headers = {}\n\nmerged = merge_setting(request_headers, session_headers, dict_class=CaseInsensitiveDict)\nprint('Merged headers:', dict(merged))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\"",
+   "observation": "Prepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\n# Also verify that normal headers still work\nsession2 = requests.Session()\nsession2.headers['Accept'] = 'application/json'\nprepared2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers with Accept:', dict(prepared2.headers))\n\"",
+   "observation": "Prepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPrepared headers with Accept: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': 'gzip, deflate, compress', 'Accept': 'application/json'}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request using the session's request method\nprepared = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(prepared.headers))\n\n# Also verify that normal headers still work\nsession2 = requests.Session()\nsession2.headers['Accept'] = 'application/json'\nprepared2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers with Accept:', dict(prepared2.headers))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request - this should not include Accept-Encoding\nresp = session.get('http://httpbin.org/headers')\nprint('Response headers:', dict(resp.headers))\n\"",
+   "observation": "Response headers: {'access-control-allow-credentials': 'true', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Retry-After, RateLimit, RateLimit-Policy, WWW-Authenticate', 'content-length': '183', 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'date': 'Mon, 21 Dec 2026 19:06:52 GMT'}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request - this should not include Accept-Encoding\nresp = session.get('http://httpbin.org/headers')\nprint('Response headers:', dict(resp.headers))\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/headers')\nprint('Accept-Encoding in response:', 'Accept-Encoding' in resp.text or 'accept-encoding' in resp.text.lower())\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nresp2 = session2.get('http://httpbin.org/headers')\nprint('After del, Accept-Encoding in response:', 'Accept-Encoding' in resp2.text or 'accept-encoding' in resp2.text.lower())\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nresp3 = session3.get('http://httpbin.org/headers')\nprint('Accept header set normally works')\n\"",
+   "observation": "Accept-Encoding in response: True\nAfter del, Accept-Encoding in response: True\nAccept header set normally works\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/headers')\nprint('Accept-Encoding in response:', 'Accept-Encoding' in resp.text or 'accept-encoding' in resp.text.lower())\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nresp2 = session2.get('http://httpbin.org/headers')\nprint('After del, Accept-Encoding in response:', 'Accept-Encoding' in resp2.text or 'accept-encoding' in resp2.text.lower())\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nresp3 = session3.get('http://httpbin.org/headers')\nprint('Accept header set normally works')\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/headers')\nprint('All headers:', resp.json())\n\"",
+   "observation": "All headers: {'headers': {'Accept': '*/*', 'Accept-Encoding': 'identity', 'Host': 'httpbin.org', 'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor'}}\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nresp = session.get('http://httpbin.org/headers')\nprint('All headers:', resp.json())\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Prepare a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(req.headers))\nprint('Accept-Encoding in prepared:', 'Accept-Encoding' in req.headers)\n\"",
+   "observation": "Prepared headers: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nAccept-Encoding in prepared: False\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test that setting to None works for session headers\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\n\n# Prepare a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Prepared headers:', dict(req.headers))\nprint('Accept-Encoding in prepared:', 'Accept-Encoding' in req.headers)\n\""
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\n# Test 1: Setting to None should remove the header\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 1 - set to None:', 'Accept-Encoding' in req.headers)\n\n# Test 2: del should still work\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 2 - del:', 'Accept-Encoding' in req2.headers)\n\n# Test 3: Normal header setting should still work\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 3 - normal set:', req3.headers.get('Accept'))\n\n# Test 4: Setting to None should not affect other headers\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 4 - other headers preserved:', req4.headers.get('X-Custom'))\n\"",
+   "observation": "Test 1 - set to None: False\nTest 2 - del: False\nTest 3 - normal set: application/json\nTest 4 - other headers preserved: test\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test 1: Setting to None should remove the header\nsession = requests.Session()\nsession.headers['Accept-Encoding'] = None\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 1 - set to None:', 'Accept-Encoding' in req.headers)\n\n# Test 2: del should still work\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 2 - del:', 'Accept-Encoding' in req2.headers)\n\n# Test 3: Normal header setting should still work\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 3 - normal set:', req3.headers.get('Accept'))\n\n# Test 4: Setting to None should not affect other headers\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Test 4 - other headers preserved:', req4.headers.get('X-Custom'))\n\""
+  },
+  {
+   "action": "python3 -m pytest tests/test_session.py -x -q 2>&1 | head -50",
+   "observation": "ERROR: file or directory not found: tests/test_session.py\n\n\nno tests ran in 0.00s\n",
+   "command": "cd /testbed && python3 -m pytest tests/test_session.py -x -q 2>&1 | head -50"
+  },
+  {
+   "action": "find . -name \"test_*.py\" -path \"*/tests/*\" | head -20",
+   "observation": "",
+   "command": "cd /testbed && find . -name \"test_*.py\" -path \"*/tests/*\" | head -20"
+  },
+  {
+   "action": "find . -name \"test*.py\" | head -20",
+   "observation": "./test_requests.py\n",
+   "command": "cd /testbed && find . -name \"test*.py\" | head -20"
+  },
+  {
+   "action": "ls tests/",
+   "observation": "ls: cannot access 'tests/': No such file or directory\n\n[exit code 2]",
+   "command": "cd /testbed && ls tests/"
+  },
+  {
+   "action": "python3 -m pytest test_requests.py -x -q 2>&1 | head -50",
+   "observation": "....................F\n=================================== FAILURES ===================================\n________________ RequestsTestCase.test_conflicting_post_params _________________\n\nself = <test_requests.RequestsTestCase testMethod=test_conflicting_post_params>\n\n    def test_conflicting_post_params(self):\n        url = httpbin('post')\n        with open('requirements.txt') as f:\n>           pytest.raises(ValueError, \"requests.post(url, data='[{\\\"some\\\": \\\"data\\\"}]', files={'some': f})\")\nE           TypeError: 'requests.post(url, data=\\'[{\"some\": \"data\"}]\\', files={\\'some\\': f})' object (type: <class 'str'>) must be callable\n\ntest_requests.py:387: TypeError\n=============================== warnings summary ===============================\nrequests/packages/urllib3/_collections.py:7\n  /testbed/requests/packages/urllib3/_collections.py:7: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import MutableMapping\n\nrequests/sessions.py:12\n  /testbed/requests/sessions.py:12: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import Mapping\n\ntest_requests.py::RequestsTestCase::test_BASICAUTH_TUPLE_HTTP_200_OK_GET\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_conflicting_post_params - Typ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 20 passed, 3 warnings in 1.73s\n",
+   "command": "cd /testbed && python3 -m pytest test_requests.py -x -q 2>&1 | head -50"
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\n# Test the exact scenario from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after setting to None:', dict(req.headers))\nassert 'Accept-Encoding' not in req.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Setting header to None removes it')\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after del:', dict(req2.headers))\nassert 'Accept-Encoding' not in req2.headers, 'Accept-Encoding should not be in headers after del'\nprint('PASS: del removes header')\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with normal set:', dict(req3.headers))\nassert req3.headers.get('Accept') == 'application/json', 'Accept should be application/json'\nprint('PASS: Normal header setting works')\n\n# Test that other headers are preserved when one is set to None\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with one set to None:', dict(req4.headers))\nassert req4.headers.get('X-Custom') == 'test', 'X-Custom should be preserved'\nassert 'Accept-Encoding' not in req4.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Other headers preserved when one set to None')\n\nprint()\nprint('All tests passed!')\n\"",
+   "observation": "Headers after setting to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: Setting header to None removes it\nHeaders after del: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: del removes header\nHeaders with normal set: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': 'gzip, deflate, compress', 'Accept': 'application/json'}\nPASS: Normal header setting works\nHeaders with one set to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*', 'X-Custom': 'test'}\nPASS: Other headers preserved when one set to None\n\nAll tests passed!\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test the exact scenario from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after setting to None:', dict(req.headers))\nassert 'Accept-Encoding' not in req.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Setting header to None removes it')\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after del:', dict(req2.headers))\nassert 'Accept-Encoding' not in req2.headers, 'Accept-Encoding should not be in headers after del'\nprint('PASS: del removes header')\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with normal set:', dict(req3.headers))\nassert req3.headers.get('Accept') == 'application/json', 'Accept should be application/json'\nprint('PASS: Normal header setting works')\n\n# Test that other headers are preserved when one is set to None\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with one set to None:', dict(req4.headers))\nassert req4.headers.get('X-Custom') == 'test', 'X-Custom should be preserved'\nassert 'Accept-Encoding' not in req4.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Other headers preserved when one set to None')\n\nprint()\nprint('All tests passed!')\n\""
+  },
+  {
+   "action": "python3 -m pytest test_requests.py -x -q -k \"not test_conflicting_post_params\" 2>&1 | tail -20",
+   "observation": "\nrequests/adapters.py:385: SSLError\n=============================== warnings summary ===============================\nrequests/packages/urllib3/_collections.py:7\n  /testbed/requests/packages/urllib3/_collections.py:7: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import MutableMapping\n\nrequests/sessions.py:12\n  /testbed/requests/sessions.py:12: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import Mapping\n\ntest_requests.py::RequestsTestCase::test_BASICAUTH_TUPLE_HTTP_200_OK_GET\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 48 passed, 1 deselected, 3 warnings in 2.62s\n",
+   "command": "cd /testbed && python3 -m pytest test_requests.py -x -q -k \"not test_conflicting_post_params\" 2>&1 | tail -20"
+  },
+  {
+   "action": "git stash && python3 -m pytest test_requests.py -x -q -k \"test_mixed_case_scheme_acceptable\" 2>&1 | tail -10",
+   "observation": "Saved working directory and index state WIP on main: 394bad6 start of run\n\ntest_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 117 deselected, 10 warnings in 0.34s\n",
+   "command": "cd /testbed && git stash && python3 -m pytest test_requests.py -x -q -k \"test_mixed_case_scheme_acceptable\" 2>&1 | tail -10"
+  },
+  {
+   "action": "git stash pop",
+   "observation": "On branch main\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n\tmodified:   requests/sessions.py\n\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\nDropped refs/stash@{0} (da049914b2c1c25c91fc3c0df6f6c67145eba43b)\n",
+   "command": "cd /testbed && git stash pop"
+  },
+  {
+   "action": "python3 -m pytest test_requests.py -q -k \"not test_conflicting_post_params and not test_mixed_case_scheme_acceptable\" 2>&1 | tail -20",
+   "observation": "requests/sessions.py:446\n  /testbed/requests/sessions.py:446: DeprecationWarning: invalid escape sequence \\*\n    \"\"\"Sends a PATCH request. Returns :class:`Response` object.\n\nrequests/sessions.py:456\n  /testbed/requests/sessions.py:456: DeprecationWarning: invalid escape sequence \\*\n    \"\"\"Sends a DELETE request. Returns :class:`Response` object.\n\nrequests/sessions.py:12\n  /testbed/requests/sessions.py:12: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import Mapping\n\ntest_requests.py::RequestsTestCase::test_BASICAUTH_TUPLE_HTTP_200_OK_GET\n  /testbed/requests/models.py:164: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    if isinstance(hook, collections.Callable):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_requests.py::RequestsTestCase::test_pyopenssl_redirect - requests...\n1 failed, 115 passed, 2 deselected, 10 warnings in 4.28s\n",
+   "command": "cd /testbed && python3 -m pytest test_requests.py -q -k \"not test_conflicting_post_params and not test_mixed_case_scheme_acceptable\" 2>&1 | tail -20"
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\n# Test the exact scenario from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after setting to None:', dict(req.headers))\nassert 'Accept-Encoding' not in req.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Setting header to None removes it')\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after del:', dict(req2.headers))\nassert 'Accept-Encoding' not in req2.headers, 'Accept-Encoding should not be in headers after del'\nprint('PASS: del removes header')\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with normal set:', dict(req3.headers))\nassert req3.headers.get('Accept') == 'application/json', 'Accept should be application/json'\nprint('PASS: Normal header setting works')\n\n# Test that other headers are preserved when one is set to None\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with one set to None:', dict(req4.headers))\nassert req4.headers.get('X-Custom') == 'test', 'X-Custom should be preserved'\nassert 'Accept-Encoding' not in req4.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Other headers preserved when one set to None')\n\nprint()\nprint('All tests passed!')\n\"",
+   "observation": "Headers after setting to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: Setting header to None removes it\nHeaders after del: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nPASS: del removes header\nHeaders with normal set: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept-Encoding': 'gzip, deflate, compress', 'Accept': 'application/json'}\nPASS: Normal header setting works\nHeaders with one set to None: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*', 'X-Custom': 'test'}\nPASS: Other headers preserved when one set to None\n\nAll tests passed!\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Test the exact scenario from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after setting to None:', dict(req.headers))\nassert 'Accept-Encoding' not in req.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Setting header to None removes it')\n\n# Test that del still works\nsession2 = requests.Session()\ndel session2.headers['Accept-Encoding']\nreq2 = session2.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers after del:', dict(req2.headers))\nassert 'Accept-Encoding' not in req2.headers, 'Accept-Encoding should not be in headers after del'\nprint('PASS: del removes header')\n\n# Test that normal header setting still works\nsession3 = requests.Session()\nsession3.headers['Accept'] = 'application/json'\nreq3 = session3.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with normal set:', dict(req3.headers))\nassert req3.headers.get('Accept') == 'application/json', 'Accept should be application/json'\nprint('PASS: Normal header setting works')\n\n# Test that other headers are preserved when one is set to None\nsession4 = requests.Session()\nsession4.headers['Accept-Encoding'] = None\nsession4.headers['X-Custom'] = 'test'\nreq4 = session4.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers with one set to None:', dict(req4.headers))\nassert req4.headers.get('X-Custom') == 'test', 'X-Custom should be preserved'\nassert 'Accept-Encoding' not in req4.headers, 'Accept-Encoding should not be in headers'\nprint('PASS: Other headers preserved when one set to None')\n\nprint()\nprint('All tests passed!')\n\""
+  },
+  {
+   "action": "git diff requests/sessions.py",
+   "observation": "diff --git a/requests/sessions.py b/requests/sessions.py\nindex a023e4e..fbd97d9 100644\n--- a/requests/sessions.py\n+++ b/requests/sessions.py\n@@ -55,7 +55,7 @@ def merge_setting(request_setting, session_setting, dict_class=OrderedDict):\n     merged_setting.update(to_key_val_list(request_setting))\n \n     # Remove keys that are set to None.\n-    for (k, v) in request_setting.items():\n+    for (k, v) in list(request_setting.items()) + list(session_setting.items()):\n         if v is None:\n             del merged_setting[k]\n \n",
+   "command": "cd /testbed && git diff requests/sessions.py"
+  },
+  {
+   "action": "python3 -c \"\nimport requests\n\n# Exact code from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers in prepared request:', dict(req.headers))\n\n# Verify Accept-Encoding is NOT in the headers\nassert 'Accept-Encoding' not in req.headers, 'FAIL: Accept-Encoding should not be sent'\nprint('SUCCESS: Setting session header to None works correctly - no Accept-Encoding sent')\n\"",
+   "observation": "Headers in prepared request: {'User-Agent': 'python-requests/2.3.0 CPython/3.9.20 Linux/4.19.0-gvisor', 'Accept': '*/*'}\nSUCCESS: Setting session header to None works correctly - no Accept-Encoding sent\n",
+   "command": "cd /testbed && python3 -c \"\nimport requests\n\n# Exact code from the issue\nsession = requests.Session()\n# Do not send Accept-Encoding\nsession.headers['Accept-Encoding'] = None\n\n# Make a request\nreq = session.prepare_request(requests.Request('GET', 'http://example.com'))\nprint('Headers in prepared request:', dict(req.headers))\n\n# Verify Accept-Encoding is NOT in the headers\nassert 'Accept-Encoding' not in req.headers, 'FAIL: Accept-Encoding should not be sent'\nprint('SUCCESS: Setting session header to None works correctly - no Accept-Encoding sent')\n\""
+  }
+ ],
+ "id": "nemotron:psf__requests-1921:base:s0",
+ "task": "psf__requests-1921",
+ "arm": "base",
+ "seed": 0,
+ "model": "nemotron",
+ "model_id": "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b",
+ "max_turns": 60,
+ "sandbox_startup_s": 0.6,
+ "modal_usd_est": 0.01397,
+ "modal_factor": 2.0
+}

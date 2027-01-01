@@ -1,0 +1,7 @@
+{
+ "phase": "smoke2",
+ "ledger_usd_all_phases": 2.036,
+ "cap_usd": 60.0,
+ "stopped_by_cap": false,
+ "finished_at": "2026-12-21 18:20:22"
+}

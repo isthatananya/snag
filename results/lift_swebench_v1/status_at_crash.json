@@ -1,0 +1,5 @@
+{
+ "status": "running",
+ "note": "started 2026-12-17 on Modal under a $40 cap (agent plus Modal); this file is replaced by the summary when the run ends. Estimate and setup: PROGRESS.md, item 2.",
+ "previous_note": "The SWE-bench harness needs one Docker eval image per task (about 1 to 3 GB each). On this machine Docker Desktop has 3.9 GB of memory and the machine 7.7 GB of RAM in total. A single-task smoke test of the harness (gold patch, psf__requests-2317) spent more than 30 minutes pulling one image and pushed free memory to 47 MB, stalling other work; it was stopped. Grading on Modal (the harness's --modal mode) was not used for this item, by the owner's call. No agent runs were made, so nothing was spent."
+}

@@ -1,0 +1,22 @@
+18:10:22 phase smoke2: 0 gold checks, 20 runs; ledger $0.19 of $60.0
+18:12:33 nemotron:django__django-12193:nudge:s1                         resolved=True  stop=submit      turns=35  checks=7err/1sub selfcalls=0 tok=250491/8827 fw=$0.0053 modal~$0.0594 101.9s
+18:12:47 nemotron:django__django-13821:base:s1                          resolved=True  stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=624547/13895 fw=$0.0098 modal~$0.0666 120.6s
+18:13:12 nemotron:django__django-12193:base:s1                          resolved=True  stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=767897/18086 fw=$0.0131 modal~$0.0785 151.0s
+18:13:21 nemotron:django__django-12193:snag:s1                          resolved=True  stop=submit      turns=37  checks=9err/1sub selfcalls=0 tok=284436/10697 fw=$0.0059 modal~$0.0798 153.9s
+18:13:24 nemotron:django__django-13821:snag:s1                          resolved=False stop=turn_budget turns=60  checks=7err/0sub selfcalls=0 tok=748647/14441 fw=$0.0112 modal~$0.0746 169.4s
+18:14:14 nemotron:django__django-13821:nudge:s1                         resolved=True  stop=submit      turns=34  checks=6err/1sub selfcalls=0 tok=224608/4704 fw=$0.0036 modal~$0.0500 83.6s
+18:14:44 nemotron:scikit-learn__scikit-learn-11310:base:s1              resolved=True  stop=submit      turns=28  checks=0err/0sub selfcalls=0 tok=265225/5453 fw=$0.0050 modal~$0.0460 64.2s
+18:14:57 nemotron:scikit-learn__scikit-learn-11310:snag:s1              resolved=True  stop=submit      turns=44  checks=4err/1sub selfcalls=0 tok=539730/8381 fw=$0.0087 modal~$0.0642 114.0s
+18:15:09 nemotron:sympy__sympy-19346:nudge:s1                           resolved=True  stop=submit      turns=36  checks=6err/1sub selfcalls=0 tok=352745/8663 fw=$0.0066 modal~$0.0494 92.5s
+18:15:19 nemotron:scikit-learn__scikit-learn-11310:nudge:s1             resolved=True  stop=submit      turns=28  checks=3err/1sub selfcalls=0 tok=224557/5658 fw=$0.0043 modal~$0.0601 105.8s
+18:15:29 nemotron:django__django-11206:snag:s1                          resolved=True  stop=submit      turns=50  checks=10err/1sub selfcalls=0 tok=762765/43334 fw=$0.0188 modal~$0.1359 285.1s
+18:15:49 nemotron:django__django-11206:nudge:s1                         resolved=False stop=turn_budget turns=60  checks=15err/1sub selfcalls=0 tok=1095030/44191 fw=$0.0224 modal~$0.1439 304.6s
+18:16:05 glm:django__django-12193:base:s1                               resolved=True  stop=submit      turns=11  checks=0err/0sub selfcalls=0 tok=20814/1183 fw=$0.0021 modal~$0.0292 39.9s
+18:16:47 glm:sympy__sympy-19346:base:s1                                 resolved=True  stop=submit      turns=11  checks=0err/0sub selfcalls=0 tok=20977/937 fw=$0.0014 modal~$0.0282 43.5s
+18:17:12 glm:django__django-13821:base:s1                               resolved=True  stop=submit      turns=17  checks=0err/0sub selfcalls=0 tok=51028/2068 fw=$0.0032 modal~$0.0560 92.7s
+18:17:20 glm:scikit-learn__scikit-learn-11310:base:s1                   resolved=True  stop=submit      turns=28  checks=0err/0sub selfcalls=0 tok=147214/2540 fw=$0.0068 modal~$0.0522 95.5s
+18:18:06 nemotron:sympy__sympy-19346:snag:s1                            resolved=True  stop=turn_budget turns=60  checks=15err/0sub selfcalls=0 tok=743836/20397 fw=$0.0129 modal~$0.0966 186.2s
+18:18:16 glm:django__django-11206:base:s1                               resolved=True  stop=submit      turns=25  checks=0err/0sub selfcalls=0 tok=174521/20178 fw=$0.0168 modal~$0.0924 182.5s
+18:18:22 nemotron:sympy__sympy-19346:base:s1                            resolved=True  stop=submit      turns=59  checks=0err/0sub selfcalls=0 tok=622580/19665 fw=$0.0113 modal~$0.1118 231.9s
+18:20:20 nemotron:django__django-11206:base:s1                          resolved=False stop=turn_budget turns=60  checks=0err/0sub selfcalls=0 tok=1170204/145927 fw=$0.0435 modal~$0.2559 581.3s
+18:20:23 done: {"phase": "smoke2", "ledger_usd_all_phases": 2.036, "cap_usd": 60.0, "stopped_by_cap": false, "finished_at": "2026-12-21 18:20:22"}
