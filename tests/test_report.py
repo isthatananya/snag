@@ -30,7 +30,7 @@ def test_lights_match_query_09(lights):
             continue
         seen.add(key)
         assert lights.light(key)[0] == check(pre)["light"], key
-    for toks in (["run_tests", "edit!", "run_tests"], ["create", "edit_test!", "run_repro"], ["other"] * 3):
+    for toks in (["run_repro!", "run_tests"], ["run_tests", "edit!", "run_tests"], ["create", "edit_test!", "run_repro"], ["other"] * 3):
         assert lights.light(walk_actions(toks)[-1])[0] == check(toks)["light"]
 
 
