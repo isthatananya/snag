@@ -23,10 +23,11 @@ from __future__ import annotations
 import json
 import re
 
-from ..grammar import _PYTHON
-from .base import (Adapter, Step, error_line, error_signature, fail_count, failed_tests, output_error, relative_target,
+from .base import (Adapter, Step, error_line, error_signature, fail_count, failed_tests, relative_target,
                    says_only_that_it_failed)
-from .claude_code import bare, bash_action, is_test_file
+from .claude_code import ShellCall, is_test_file
+from .commands import call_action, call_outcome
+from .shell import read_commands
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -37,8 +38,7 @@ _CALLS = (b"apply_patch", b"Script running with cell ID", b'"wait"')
 _REJECTED = re.compile(r"^(?:Script error:\s*)?(apply_patch verification failed: .*(?:\n.*)?)", re.M)
 _PATCH_FILE = re.compile(r"\*\*\* (Add|Update|Delete) File: ((?:[^\\\r\n\"]|\\\\|\\[^nr\\])+)")
 _CELL = re.compile(r"Script running with cell ID (\S+)")
-_PS_VIEW = re.compile(r"^\(?(?:Get-Content|gc|type)\b", re.I)
-_PS_SEARCH = re.compile(r"^(?:Get-ChildItem|gci|dir|Select-String|sls|Get-Location|Test-Path|git\s+grep)\b", re.I)
+_PS_CALL = re.compile(r"(^|[;|\n{(])\s*&\s+(?=\S)")          # & 'C:\x\python.exe' a.py
 _PS_SETUP = re.compile(r"^(?:Set-Location|cd|pushd|Push-Location|\$env:\w+\s*=|\$\w+\s*=\s*@@|\$ErrorActionPreference\s*=|\$ProgressPreference\s*=|\[Console\]::)", re.I)
 _HERE = re.compile(r"@(['\"])[ \t]*\r?\n.*?\n\1@", re.S)
 _PS_NOISE = re.compile(r"^\s*(?:\+ .*|At (?:line:\d+|.+:\d+) char:\d+|Line \|)\s*$\n?", re.M)
@@ -70,14 +70,12 @@ def main_command(cmd: str) -> str:
     return (rest or parts or [""])[0]
 
 
+def commands_in(cmd: str) -> list:
+    return read_commands(_PS_CALL.sub(r"\1 ", _HERE.sub("@@", cmd)))
+
+
 def command_action(cmd: str) -> str:
-    main = bare(main_command(cmd))
-    act = bash_action(main)
-    if act != "other":
-        return act
-    if _PYTHON.match(main):
-        return "run_repro"
-    return "view" if _PS_VIEW.match(main) else "search" if _PS_SEARCH.match(main) else "other"
+    return call_action(commands_in(cmd))[0] or "other"
 
 
 def request_text(text: str) -> str:
@@ -166,29 +164,34 @@ def _why(text: str, cwd: str | None) -> tuple[str | None, str | None]:
 
 
 def to_steps(records: list[dict], end_with_submit: bool = True) -> list[Step]:
-    steps, cwd, created = [], None, set()
+    steps, cwd, created, known = [], None, set(), set()
     for r in records:
         t = r["type"]
         if t == "start":
             cwd = r["cwd"]
         elif t == "command":
             cmd = r["command"]
-            act = command_action(cmd)
-            looked = act in ("view", "search")
-            if r.get("declined"):
-                err = False
-            elif looked:      # a file or a match that holds an error message is not an error; finding nothing isn't either
-                err = not r["ok"] and not (r["exit"] == 1 and not r["output"].strip())
-            else:           # "pytest | tail" exits 0 whatever pytest did, so the text counts too
-                err = not r["ok"] or output_error(r["output"])
-            sig, line = _why(r["output"], cwd) if err else (None, None)
-            steps.append(Step(action=act, target=main_command(cmd)[:80], error=err, raw=cmd[:300], error_sig=sig,
-                              error_line=line, command=cmd, fails=fail_count(r["output"]) if err else None,
-                              failed_tests=failed_tests(r["output"]) if err else ()))
+            commands = commands_in(cmd)
+            call = ShellCall(cmd, cwd, known, created, commands)
+            if call.writes:
+                call.finish(r["output"], not r["ok"], bool(r.get("declined")))
+                for s in call.steps:
+                    s.raw = cmd[:300]
+                steps += call.steps
+                continue
+            # finding nothing is not an error
+            failed = not r["ok"] and not (call.steps[0].action in ("view", "search") and r["exit"] == 1 and not r["output"].strip())
+            done = [(call.steps[0].action, False)] if r.get("declined") else call_outcome(commands, failed, r["output"])
+            for act, err in done:
+                sig, line = _why(r["output"], cwd) if err else (None, None)
+                steps.append(Step(action=act, target=main_command(cmd)[:80], error=err, raw=cmd[:300], error_sig=sig,
+                                  error_line=line, command=cmd, fails=fail_count(r["output"]) if err else None,
+                                  failed_tests=failed_tests(r["output"]) if err else ()))
         elif t == "patch":
             acts = {}
             for f, kind in r["files"].items():
                 rel = relative_target(f, cwd)
+                known.add(f)
                 if kind == "add" and rel not in created:
                     acts.setdefault("create", rel)
                     if r["ok"]:

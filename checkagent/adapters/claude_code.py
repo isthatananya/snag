@@ -13,7 +13,10 @@ Tool -> action:
   Write (to a known file)        edit, or edit_test for test files and files
                                  the agent created itself (scratch scripts)
   Bash                           run_tests (pytest, npm test, go test, ...), run_repro (runs a
-                                 script), view/search (cat, grep, ...), else other
+                                 script), view/search (cat, grep, ...), else other: see commands.py.
+                                 A command that edits files (sed -i, a heredoc, a short
+                                 Python script) is an edit or create step, and a second
+                                 step for the tests it runs after that: see shell.py
   end of session                 submit
 Other tools (TodoWrite, Task, WebFetch, ...) are not environment actions and
 are skipped, as are subagent (sidechain) events and the agent's own
@@ -30,8 +33,10 @@ import json
 import os
 import re
 
-from ..grammar import _PYTHON, _SEARCH, _TEST_RUNNER, _VIEW, is_test_path
-from .base import Adapter, Step, error_line, error_signature, fail_count, failed_tests, output_error, relative_target
+from ..grammar import is_test_path
+from .base import Adapter, Step, error_line, error_signature, fail_count, failed_tests, relative_target
+from .commands import call_action, call_outcome
+from .shell import is_temp, read_commands, shell_writes, write_failed
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -40,22 +45,7 @@ if TYPE_CHECKING:
 SEARCH_TOOLS = {"Grep", "Glob", "LS"}
 VIEW_TOOLS = {"Read", "NotebookRead"}
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
-_VIEW_SH = re.compile(r"^(sed\s+-n|type|Get-Content)\b")
 
-
-# Below: what live agents run and SWE-agent didn't. The graphs were built without it, so it isn't in the grammar.
-_ENV = re.compile(r"^(?:env\s+)?(?:[A-Za-z_]\w*=(?:\"[^\"]*\"|'[^']*'|[^\s\"'])*\s+)+")
-_UV = re.compile(r"^uv\s+run(?:\s+(?:(?:--with|--python|-p|--extra|--group|--project|--directory|--package|--env-file)\s+[^\s-]\S*|-\S+))*\s+")
-_PY_FILE = re.compile(r"^[^\s-]\S*\.py(?=\s|$)")
-_PY_EXE = re.compile(r"^(?:&\s*)?['\"]?(?:[^\s'\"]*[\\/])?(python3?(?:\.\d+)?|py)(?:\.exe)?['\"]?(?=\s|$)", re.I)
-_FLAGS = r"(?:\s+(?:(?:--prefix|--filter|--cwd|--dir|--workspace|-C|-F|-w|workspace)\s+[^\s-]\S*|-\S+))*"
-_NPM = r"(?:npm|pnpm|yarn|bun)(?:\.cmd|\.exe)?" + _FLAGS
-_TESTS = re.compile(
-    _NPM + r"\s+(?:run\s+)?test(?::\S+)?(?=\s|$)"
-    r"|(?:(?:(?:npx|bunx)(?:\.cmd)?|node)" + _FLAGS + r"\s+|" + _NPM + r"\s+(?:(?:exec|run|dlx|x)" + _FLAGS + r"\s+)?)?(?:\S*[\\/])?(?:vitest|jest)(?:\.cmd|\.m?js)?(?=\s|$)"
-    r"|cargo(?:\s+[+-]\S+)*\s+test(?=\s|$)"
-    r"|go\s+test(?=\s|$)"
-    r"|(?:\S*[\\/])?mvnw?(?:\.cmd)?(?:\s+[^\s|;&]+)*?\s+test(?=\s|$)")
 _TEST_FILE = re.compile(r"\.(?:test|spec)\.[^/]+$|(?:^|/)__tests__/|_test\.go$")
 
 
@@ -63,29 +53,76 @@ def is_test_file(path: str) -> bool:
     return is_test_path(path) or bool(_TEST_FILE.search(path.lower().replace("\\", "/")))
 
 
-def bare(cmd: str) -> str:
-    """One command without what comes before it: "FOO=1 uv run .venv/bin/python x.py" -> "python x.py"."""
-    cmd = _ENV.sub("", cmd.strip())
-    m = _UV.match(cmd)
-    if m:
-        cmd = cmd[m.end():]
-        cmd = "python " + cmd if _PY_FILE.match(cmd) else cmd
-    return _PY_EXE.sub("python", cmd)
-
-
 def bash_action(cmd: str) -> str:
-    first = cmd.strip().split("\n", 1)[0].strip()
-    parts = [bare(p) for p in re.split(r"&&|;", first)]
-    last = parts[-1]                                 # "cd repo && pytest": look at the last command
-    if _TEST_RUNNER.search(first) or any(_TESTS.match(p) for p in parts):
-        return "run_tests"
-    if _PYTHON.match(last):
-        return "run_repro"
-    if _VIEW.match(last) or _VIEW_SH.match(last):
-        return "view"
-    if _SEARCH.match(last):
-        return "search"
-    return "other"
+    return call_action(read_commands(cmd))[0] or "other"
+
+
+class ShellCall:
+    """One shell call as steps. Mostly that is one step. A call that edits files gives an edit step, and a second one
+    if it then runs tests or a script: "sed -i ... && pytest" -> edit, run_tests. Something else that fails after the
+    edit (a build) gives a second step too, so that its error is not taken for a rejected edit."""
+
+    def __init__(self, cmd: str, cwd: str | None, known: set, created: set, commands: list):
+        self.cmd, self.cwd = cmd, cwd
+        self.label = cmd.strip().split("\n", 1)[0][:80]
+        self.writes, self.rest, self.chained, self.tool = shell_writes(cmd, cwd)
+        self.runs = self.rest if self.writes else commands
+        then = call_action(self.runs)[0]
+        if not self.writes:
+            self.steps = [self._step(then or "other")]
+            return
+        acts = {}
+        for path, new in self.writes:
+            rel = path.rsplit("/", 1)[-1]
+            seen = any(f and (path == f or path.endswith("/" + f)) for f in known)
+            if new and not seen and rel not in created:
+                act = "create"
+                created.add(rel)
+            else:
+                act = "edit_test" if is_test_file(path) or rel in created or is_temp(path, cwd) else "edit"
+            acts.setdefault(act, relative_target(path, cwd))
+            if path:
+                known.add(path)
+        act = next(a for a in ("edit", "edit_test", "create") if a in acts)         # one call, one edit step
+        self.steps = [Step(action=act, target=acts[act], command=cmd)]
+        if then in ("run_tests", "run_repro"):
+            self.steps.append(self._step(then))
+
+    def _step(self, action: str) -> Step:
+        return Step(action=action, target=self.label, command=self.cmd)
+
+    def finish(self, text: str, failed: bool, declined: bool = False) -> None:
+        """`failed`: the call as a whole did, by its exit code."""
+        first = self.steps[0]
+        if declined:
+            del self.steps[1:]
+            return
+        broke, after = False, text
+        if self.writes:
+            broke, after = write_failed(text, self.tool, [p for p, _ in self.writes], self.rest)
+            mark(first, broke or failed and not self.rest, text, self.cwd)
+            if broke and self.chained:          # what came after it never ran
+                del self.steps[1:]
+                return
+        done = call_outcome(self.runs, None if broke else failed, after)
+        if self.writes:         # after an edit, only tests, a script or a failure is a step of its own
+            done = [(act, err) for act, err in done if act in ("run_tests", "run_repro") or act == "other" and err]
+        edit = self.steps[:1] if self.writes else []
+        ran = self.steps[len(edit):]
+        for i, (act, err) in enumerate(done):
+            if i == len(ran):
+                ran.append(self._step(act))
+            ran[i].action = act
+            mark(ran[i], err, after, self.cwd)
+        self.steps = edit + ran[:len(done)]
+
+
+def mark(s: Step, error: bool, text: str, cwd: str | None) -> None:
+    s.error = error
+    s.error_sig = error_signature(text, cwd) if error else None
+    s.error_line = error_line(text, cwd) if error else None
+    s.fails = fail_count(text) if error else None
+    s.failed_tests = failed_tests(text) if error else ()
 
 
 # what Claude Code writes as the result when the user says no to a call, or stops it
@@ -104,7 +141,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
     """JSON lines -> (Steps, stats). `initial_files`: repo files known at the start, if any."""
     known = {str(f).replace("\\", "/") for f in initial_files}
     created: set[str] = set()
-    pending: dict[str, Step] = {}
+    pending: dict[str, Step | ShellCall] = {}
     order: list[str] = []
     seen_msg_tokens: set[str] = set()
     checks, cwd, result = 0, None, {}
@@ -133,7 +170,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                 if name.startswith("mcp__checkagent"):
                     checks += 1
                     continue
-                act, target, cmd = "", "", ""
+                act, target = "", ""
                 if name in SEARCH_TOOLS:
                     act, target = "search", str(inp.get("pattern") or inp.get("path") or "")[:80]
                 elif name in VIEW_TOOLS:
@@ -154,8 +191,7 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                     target = relative_target(path, cwd)
                     known.add(path)
                 elif name == "Bash":
-                    cmd = str(inp.get("command", ""))
-                    act, target = bash_action(cmd), cmd.strip().split("\n", 1)[0][:80]
+                    act = "shell"
                 if not act or b["id"] in pending:
                     continue
                 tok = None
@@ -165,20 +201,31 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                     seen_msg_tokens.add(mid)
                     tok = int(usage["output_tokens"])
                 raw = f"{name} {json.dumps(inp, ensure_ascii=False)}"[:300]
-                pending[b["id"]] = Step(action=act, target=target, raw=raw, tokens=tok, command=cmd)
+                if act == "shell":
+                    cmd = str(inp.get("command", ""))
+                    s = ShellCall(cmd, cwd, known, created, read_commands(cmd))
+                    s.steps[0].tokens, s.raw = tok, raw
+                else:
+                    s = Step(action=act, target=target, raw=raw, tokens=tok)
+                pending[b["id"]] = s
                 order.append(b["id"])
             elif b.get("type") == "tool_result" and b.get("tool_use_id") in pending:
                 s = pending[b["tool_use_id"]]
                 txt = result_text(b.get("content"))
-                if b.get("is_error"):
-                    s.error = not _DECLINED.match(txt)
-                else:       # a read, a search or an edit that worked can show an error message; only a command can hide one
-                    s.error = s.action not in ("view", "search", "create", "edit", "edit_test") and output_error(txt)
-                s.error_sig = error_signature(txt, cwd) if s.error else None
-                s.error_line = error_line(txt, cwd) if s.error else None
-                s.fails = fail_count(txt) if s.error else None
-                s.failed_tests = failed_tests(txt) if s.error else ()
-    steps = [pending[i] for i in order]
+                failed = bool(b.get("is_error"))
+                declined = failed and bool(_DECLINED.match(txt))
+                if isinstance(s, ShellCall):
+                    s.finish(txt, failed, declined)
+                else:       # a read, a search or an edit that worked can show any text
+                    mark(s, failed and not declined, txt, cwd)
+    steps = []
+    for call in map(pending.get, order):
+        if isinstance(call, ShellCall):
+            for s in call.steps:
+                s.raw = call.raw
+            steps += call.steps
+        else:
+            steps.append(call)
     if end_with_submit:
         steps.append(Step(action="submit", raw="(end of session)"))
     usage = result.get("usage") or {}
