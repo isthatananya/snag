@@ -83,6 +83,7 @@ def fire(steps) -> list[dict]:
             active, now = False, None
         out.append({"id": r.ID, "name": r.NAME, "summary": r.SUMMARY, "fix_hint": r.FIX_HINT,
                     "at_steps": [i + 1 for i in idx], "active": active,
+                    "warns_at": [i + 1 for i in (r.warns(steps) if hasattr(r, "warns") else idx)],
                     "status": st.get(r.ID, "unproven"), "now": now})
     return out
 

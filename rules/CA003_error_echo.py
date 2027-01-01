@@ -46,6 +46,11 @@ def detect(steps):
     return [i for i, found in repeats(steps) if any(len(at) >= 3 for at in found.values())]
 
 
+def warns(steps):
+    """The steps of detect() at which the repeats are also close together, so that the live hook would speak."""
+    return [i for i, found in repeats(steps) if any(len(streak(steps, at)) >= 3 for at in found.values())]
+
+
 _SETUP = ("no module named", "command not found", "no such file or directory", "improperlyconfigured",
           "importerror", "permission denied", "could not connect", "connection refused")
 

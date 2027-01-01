@@ -3,14 +3,16 @@
 Rules and lights as eval metrics for a batch of agent logs (any adapter:
 Claude Code or Codex .jsonl, SWE-agent .traj). Per run: the light after every step,
 where it first went red, which doom-loop rules fired and where, and how many
-steps came after the first red light or the first proven-rule hit. Plus a
-batch summary.
+steps came after the first red light or the first warning. Plus a batch summary.
+
+Rule hits are counted as published: for CA003, any three repeats in a run. A
+warning is what the live hook would say, so its repeats must be close together.
 
 --fail-on makes it a CI gate. Exit code 1 when any threshold is crossed:
   CA001>5     more than 5 runs hit rule CA001
   CA003>10%   more than 10% of runs hit rule CA003
   red>0       any run went red (passed a point of no return)
-  wasted>15%  more than 15% of all steps came after a red light or a proven-rule hit
+  wasted>15%  more than 15% of all steps came after a red light or a warning
 
 Lights use the same rules as queries/09_check_me.cypher, computed in memory from
 one read of data/atlas.rl (tests/test_report.py checks them against the query).
@@ -29,6 +31,8 @@ from .adapters import detect
 from .check import ATLAS
 from .grammar import walk_actions
 from .rules import fire, statuses
+
+END = "(end of session)"     # `raw` of the submit step an adapter adds to a log that doesn't record one
 
 LOAD = """
 MATCH (p:Pattern {kind: 'state'})
@@ -84,7 +88,9 @@ def collect(paths) -> list[Path]:
 
 def run_report(path: Path, lights: AtlasLights, passed: set) -> dict:
     ad = detect(path)
-    steps = ad.parse(path)
+    logged = ad.parse(path)
+    # the rules see the submit step an adapter adds to a log without one. It is no step the agent took, so it gets no light
+    steps = logged[:-1] if logged and logged[-1].raw == END else logged
     keys = walk_actions([s.token for s in steps]) if steps else []
     seq, red_at, dead = [], None, False
     for i, k in enumerate(keys):
@@ -93,8 +99,8 @@ def run_report(path: Path, lights: AtlasLights, passed: set) -> dict:
             dead = True
             red_at = i if red_at is None else red_at
         seq.append("red" if dead else light)        # once past a point of no return, it stays red
-    hits = fire(steps)
-    proven_first = min((h["at_steps"][0] - 1 for h in hits if h["id"] in passed), default=None)
+    hits = fire(logged)
+    proven_first = min((h["warns_at"][0] - 1 for h in hits if h["id"] in passed and h["warns_at"]), default=None)
     first_bad = min(x for x in (red_at, proven_first) if x is not None) if (red_at is not None or proven_first is not None) else None
     n = len(steps)
     return {"file": str(path), "adapter": ad.name, "steps": n, "final_light": seq[-1] if seq else "unknown",
@@ -149,7 +155,7 @@ def to_md(runs: list[dict], s: dict, crossed: list[str]) -> str:
          f"{s['runs']} runs, {s['steps']} steps. Final lights: " +
          ", ".join(f"{v} {k}" for k, v in s["final_lights"].items() if v) + ".",
          f"{s['runs_went_red']} runs passed a point of no return. "
-         f"{s['pct_steps_wasted']}% of steps came after the first red light or proven-rule hit.", ""]
+         f"{s['pct_steps_wasted']}% of steps came after the first red light or warning.", ""]
     if s["rules"]:
         L += ["| rule | runs | % runs |", "|---|---|---|"]
         L += [f"| {i} | {v['runs']} | {v['pct_runs']}% |" for i, v in s["rules"].items()]

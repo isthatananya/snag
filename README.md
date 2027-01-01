@@ -63,7 +63,7 @@ python -m checkagent check --log tests/fixtures/claude_code_session.jsonl --all-
 python -m checkagent report tests/fixtures/claude_code_session.jsonl --format md
 ```
 
-The sample has eight steps and a light sequence of `GGAAAGGG`. For a CI job, the following command exits nonzero if more than 10% of runs repeat the same error at least three times, or if any run goes red.
+The sample has seven steps and a light sequence of `GGAAAGG`. `check` also shows the end of the session, as a submit step. For a CI job, the following command exits nonzero if more than 10% of runs repeat the same error at least three times, or if any run goes red.
 
 ```bash
 python -m checkagent report runs/ --format md --fail-on "CA003>10%" --fail-on "red>0"
@@ -221,7 +221,7 @@ The hook runs in that overhead experiment had the limitation described under [In
 ### Limits
 
 - **Loops look rare in newer agents.** In 46 real Claude Code and Codex sessions from one developer, 2 had a loop. On the same sessions, an earlier version of the live warning would have spoken 16 times, not counting deliberate tests, and 2 of those were loops. It now needs three repeats [close together](results/ca003_window.json). Codex subagents count as part of the session that started them. This was a hand count: Claude Code read the logs and labelled each repeat, and no person has checked the labels. 7 of the 46 logs are no longer available.
-- `report` still counts every repeat in a run, however far apart, to match the published rule. It also ends each finished log with a submit step, so a session with no edits or tests can turn red on its last step. In long sessions, read both with care.
+- `report` counts a CA003 hit for every third repeat in a run, however far apart, to match the published rule. Its first warning, and the steps after it, count only repeats close enough for the live hook to speak. `check --log` ends a finished log with a submit step, so a session with no edits or tests can turn red on its last step there.
 - Prior outcomes show associations. An agent that already misunderstood an issue might both repeat errors and fail.
 - The source runs used Llama 3.1 8B, 70B, and 405B with SWE-agent. Other agents, tools, and languages can behave differently.
 - The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental [goal check](docs/goal-check.md) compares edited files with your request. **It is off by default and not ready:** in the same 46 real sessions, it was right on 0 of 14 warnings. That was a hand check by Claude Code, with no saved data. In an earlier test, it fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file. [Results](results/drift.json) · [Rules](checkagent/drift.py)
