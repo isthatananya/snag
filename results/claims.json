@@ -1,0 +1,22 @@
+{
+ "lights_on_held_out_runs": {
+  "runs": 5338,
+  "pct_solved_runs_that_saw_amber": 70.6,
+  "pct_failed_runs_that_saw_amber": 82.5,
+  "green_minus_amber_at_step_10_pts": 12.1,
+  "ci95_by_task": [
+   7.8,
+   16.8
+  ]
+ },
+ "wrong_turns": {
+  "tasks": 620,
+  "with_a_wrong_turn": 135,
+  "shuffles": 20,
+  "by_chance_mean": 10.6,
+  "by_chance_range": [
+   4,
+   18
+  ]
+ }
+}

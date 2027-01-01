@@ -20,29 +20,22 @@ WITH CASE WHEN size(steps) = 0 THEN 'start'
           ELSE 'R' + toString(s.R) + 'E' + toString(s.E) + 'T' + toString(s.T) + 'P' + toString(s.P)
                + '|' + s.a + '|X' + toString(s.x) END AS key
 OPTIONAL MATCH (p:Pattern {key: key})
-// Fallback for rare states: same R, E, P and X flags, any T and last action, run-weighted.
-// (SWE-agent rarely ran a test runner, so T=1 states are sparse in the atlas.)
-OPTIONAL MATCH (m:Pattern {kind: 'state'})
-WHERE key <> 'start' AND NOT m.low_support AND m.key <> 'start'
-  AND left(m.key, 4) = left(key, 4) AND substring(m.key, 6, 2) = substring(key, 6, 2)
-  AND right(m.key, 2) = right(key, 2)
-WITH key, p, sum(m.n_runs * m.mean_adv) / CASE WHEN sum(m.n_runs) > 0 THEN sum(m.n_runs) END AS milestone_adv
 OPTIONAL MATCH (p)-[l:LEADS_TO]->(nxt:Pattern)
 WHERE l.n >= 10 AND l.n_tasks >= 3
-WITH key, p, milestone_adv, l, nxt ORDER BY l.mean_adv DESC
-WITH key, p, milestone_adv, collect(CASE WHEN l IS NULL THEN NULL ELSE {
+WITH key, p, l, nxt ORDER BY l.mean_adv DESC
+WITH key, p, collect(CASE WHEN l IS NULL THEN NULL ELSE {
        action: l.action, next_state: nxt.key, runs: l.n, tasks: l.n_tasks,
        adv: round(l.mean_adv, 3), ci: [round(l.ci_lo, 3), round(l.ci_hi, 3)],
        resolved_runs: l.n_resolved} END) AS moves
 RETURN key AS state,
        p.label AS meaning,
-       CASE WHEN p IS NOT NULL AND p.dead THEN 'red'
-            WHEN p IS NOT NULL AND NOT p.low_support THEN CASE WHEN p.mean_adv < 0 THEN 'amber' ELSE 'green' END
-            WHEN milestone_adv IS NULL THEN 'unknown'
-            WHEN milestone_adv < 0 THEN 'amber'
-            ELSE 'green' END AS light,
-       CASE WHEN p IS NOT NULL AND NOT p.low_support THEN 'state' ELSE 'milestones' END AS light_from,
-       round(milestone_adv, 3) AS milestone_adv,
+       // A colour needs 10 runs, 3 tasks and, for amber and green, a 95% CI that leaves out zero.
+       CASE WHEN p IS NULL OR p.low_support THEN 'unknown'
+            WHEN p.dead THEN 'red'
+            WHEN p.ci_hi < 0 THEN 'amber'
+            WHEN p.ci_lo > 0 THEN 'green'
+            ELSE 'unknown' END AS light,
+       p IS NOT NULL AND NOT p.low_support AS enough_runs,
        p.n_runs AS runs_seen, p.n_tasks AS tasks_seen,
        round(p.mean_adv, 3) AS adv_vs_task_base_rate,
        [round(p.ci_lo, 3), round(p.ci_hi, 3)] AS adv_ci95,

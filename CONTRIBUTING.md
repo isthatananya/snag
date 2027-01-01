@@ -41,6 +41,10 @@ A rule **passes** only if, on the held-out tasks, it has 50 or more hitting runs
 
 Design the rule on the train numbers (printed in `RESULTS.md`). Do not tune thresholds against the held-out column; a PR that changes a threshold after seeing held-out results should say so. Rules that fail the gate are welcome too: a clear null is useful, and `RESULTS.md` keeps them visible.
 
+### Frozen rules
+
+CA001 and CA003 are frozen. Their held-out results have been seen more than once, so a better number on the same 124 tasks proves nothing. To change what one detects, add a new rule with a new ID and test it on runs nobody has looked at yet. Changing its wording is fine.
+
 CI runs the gate on every PR that touches `rules/`, and checks that the committed `RESULTS.md` matches.
 
 ## Add an adapter (a new agent)
@@ -53,6 +57,7 @@ See [checkagent/adapters/TEMPLATE.md](checkagent/adapters/TEMPLATE.md). In short
 |---|---|---|
 | `make eval` | `results/metrics.json`, `early_stop.json`, `headlines.json` | `work/` from `make data` (raw dataset download) |
 | `make rules` | `rules/RESULTS.md`, `results/rules.json` | `data/paths.parquet` (committed) |
+| `python scripts/check_claims.py` | `results/claims.json` | `data/paths.parquet`, `data/atlas.rl` |
 | `python -m checkagent.rl.evaluate_reward` | `results/rl_reward.json` | `data/paths.parquet`, the `.rl` stores |
 | `python bench/v2/run_lift_v2.py --validate` | nothing; checks every bench task | Python |
 | `python bench/v2/run_lift_v2.py --seeds 3` | `results/lift_v2*.json*` | the `claude` CLI, about an hour |
@@ -62,6 +67,9 @@ Published numbers (the README's results section) must not move. If a change woul
 ## Style
 
 - Terse copy, short sentences, no em dashes.
+- Every line earns its place. Comments say why, not what.
+- One fix per commit, with a test that fails without it. Write expected values by hand, not by running the code.
+- Only send what you have run and can explain, whatever tool wrote it.
 - Every user-facing number gets its support (runs, tasks) and a CI, or `low_support`.
 - Every tool answer includes the Cypher it ran.
 - Note judgment calls in the pull request: one line each, what, why, the alternative.

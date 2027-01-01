@@ -63,10 +63,10 @@ python -m checkagent check --log tests/fixtures/claude_code_session.jsonl --all-
 python -m checkagent report tests/fixtures/claude_code_session.jsonl --format md
 ```
 
-The sample has eight steps and a light sequence of `GGAAAGGG`. For a CI job, the following command exits nonzero if more than 10% of runs repeat the same error at least three times, or if any run goes red.
+The sample has eight steps and a light sequence of `GGAAAG??`, where `?` means no clear signal. For a CI job, the following command exits nonzero if more than 10% of runs repeat the same error at least three times.
 
 ```bash
-python -m checkagent report runs/ --format md --fail-on "CA003>10%" --fail-on "red>0"
+python -m checkagent report runs/ --format md --fail-on "CA003>10%"
 ```
 
 ## Install (Claude Code)
@@ -78,7 +78,7 @@ python -m checkagent install claude-code --dry-run
 python -m checkagent install claude-code
 ```
 
-The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook speaks only when one of the two [proven rules](#which-patterns-held-up) fires: the same error three times within five steps, not counting reads and searches (CA003), or two edits in a row that were rejected or failed (CA001). It never gives odds. For those, use `check` or ask `check_me`. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it.
+The default installer adds a hook to `~/.claude/settings.json` or the directory set by `CLAUDE_CONFIG_DIR`. It needs Claude Code 2.1.139 or newer. The hook speaks only when one of the two [proven rules](#which-patterns-held-up) fires: the same error three times within five steps, not counting reads and searches (CA003), or two edits in a row that were rejected or failed (CA001). It never gives odds. For those, use `check` or ask `check_me`. It requires no extra tool call from the agent. Running the installer again upgrades an older install, and `--uninstall` removes it. The installer keeps the previous version of a settings file it changes next to it, as `settings.json.snag-backup`.
 
 The hook listens to three events: `PostToolUse` for calls that succeeded, `PostToolUseFailure` for calls that failed, and `PostToolBatch` for calls rejected before they ran, such as an edit whose text isn't in the file.
 
@@ -91,11 +91,13 @@ python -m checkagent doctor
 python -m checkagent log
 ```
 
-`doctor` runs the installed hook, for Claude Code and Codex, on a fake session that repeats one error, and shows what the agent would see. `log` lists the warnings so far. They are kept in `~/.snag/warnings.jsonl` on your machine and can include error messages, file names, and parts of your request. In Claude Code, each warning also shows you one line as it happens.
+`doctor` runs the installed hook, for Claude Code and Codex, on a fake session that repeats one error, and shows what the agent would see. If the hook has failed, `doctor` also shows the latest failure, which is kept in `~/.snag/last-error.txt` and never interrupts the agent. `log` lists the warnings so far. They are kept in `~/.snag/warnings.jsonl` on your machine and can include error messages, file names, and parts of your request. In Claude Code, each warning also shows you one line as it happens.
+
+**Nobody knows yet whether the warnings help.** To help find out, set `SNAG_TRIAL` to `1` under `env` in `~/.claude/settings.json`, or in the shell you start Codex from. Snag then stays silent in half of your sessions, picked by session ID, and only logs what it would have said. Comparing the two halves shows what the warnings change. It is off by default, and nothing leaves your machine.
 
 ### The three MCP tools
 
-The MCP server needs one more package, `python -m pip install mcp`. For Claude Code, use `python -m checkagent install claude-code --mcp` to register the server and copy the [skill](skill/check-agent/SKILL.md). For another MCP client, run `python -m checkagent mcp` over stdio from the repository root. The server opens the graph stores read-only.
+The MCP server needs one more package, `python -m pip install mcp`. For Claude Code, use `python -m checkagent install claude-code --mcp` to register the server and copy the [skill](skill/check-agent/SKILL.md), and add `--uninstall` to undo that. For another MCP client, run `python -m checkagent mcp` over stdio from the repository root. The server opens the graph stores read-only.
 
 | Tool | What to ask |
 | --- | --- |
@@ -130,15 +132,17 @@ python -m checkagent check --log ~/.codex/sessions/2026/01/31/rollout-....jsonl
 ## How it works
 
 1. **Parse the run.** [Adapters](checkagent/adapters/) convert tool calls and outputs into actions. The [state grammar](checkagent/grammar.py) tracks reproduction, edits, tests, verification, and the last error. No model judges the trace.
-2. **Compare paths.** Runs on the same task share a node when their states match. Edges count what happened next and how many runs eventually solved the task. A [wrong turn](queries/01_wrong_turn.cypher) is the widest split between two branches with at least five runs each and non-overlapping 95% Wilson intervals. [Explore the 133 tasks](https://snagcheck.vercel.app/explore.html) where Snag found one.
-3. **Check a new run.** For an unfamiliar task, the [atlas](queries/09_check_me.cypher) combines evidence from 496 training tasks. It compares runs to their own task's average before combining those differences. For sparse states, it falls back to similar milestones.
+2. **Compare paths.** Runs on the same task share a node when their states match. Edges count what happened next and how many runs eventually solved the task. A [wrong turn](queries/01_wrong_turn.cypher) is the widest split between two branches with at least five runs each and non-overlapping 95% Wilson intervals. [Explore the 133 tasks](https://snagcheck.vercel.app/explore.html) where Snag found one. Expect about 11 of them to be noise: shuffling the outcomes within each task still gives [4 to 18 wrong turns](results/claims.json).
+3. **Check a new run.** For an unfamiliar task, the [atlas](queries/09_check_me.cypher) combines evidence from 496 training tasks. It compares runs to their own task's average before combining those differences. A state with too few runs gets no light.
 
 | Light | Interpretation |
 | --- | --- |
-| Green | Comparable runs did at least as well as their task average. |
-| Amber | Comparable runs did worse, or an evaluated rule is active. |
-| Red | Fewer than 5% of at least 10 historical runs reaching the state solved the task. Recovery is still possible. |
-| Unknown | There is too little evidence to assign a light. |
+| Green | Comparable runs did better than their task average, and the 95% CI leaves out zero. |
+| Amber | Comparable runs did worse, and the 95% CI leaves out zero. Or a proven rule is active. |
+| Red | The run finished without editing source. Fewer than 5% of runs that did this solved the task. |
+| Unknown | No clear signal: fewer than 10 runs or 3 tasks reached the state, or the 95% CI includes zero. |
+
+**Amber is a weak signal on its own.** On [held-out runs](results/claims.json), 82.5% of failed runs saw amber at least once, and so did 70.6% of runs that solved the task. At step 10, runs on green solved their task 12.1 points more often than runs of the same task on amber (95% CI 7.8 to 16.8). This is why the live hook ignores the light and speaks only for the proven rules.
 
 <details>
 <summary>Read a state key and query the graph</summary>
@@ -173,7 +177,7 @@ What if we had stopped every run at that threshold? The [offline simulation](res
 
 The same-task estimate needs previous attempts at that task. The 9.74% figure doesn’t transfer to new tasks. Snag surfaces the warning and leaves the decision to the user.
 
-On the 33 held-out tasks with a [branch split](results/headlines.json), 430 of 837 failed runs (51.4%) took the lower-performing branch. This describes the recorded paths. A different choice might still have failed.
+On the 33 held-out tasks with a [branch split](results/headlines.json), 430 of 837 failed runs (51.4%) took the lower-performing branch. The branches were picked using these same runs, so the figure is partly circular: it describes the recorded paths and doesn't predict new ones.
 
 <details>
 <summary>Early prediction, baselines, and uncertainty</summary>
@@ -202,19 +206,21 @@ Two of five [rules](rules/RESULTS.md) passed on held-out tasks. The table shows 
 | CA003 · Same error at least three times | −25.0 (−30.2 to −19.3) | −21.1 (−26.8 to −15.0) |
 | CA001 · Two consecutive rejected or failed edits | −13.3 (−19.6 to −6.8) | −11.2 (−17.5 to −4.7) |
 
-The second comparison requires other runs to have lasted past the step where the rule first fired. Both intervals must fall below zero, with at least 50 hits across 10 tasks. Repeated reads, long searches, and unverified submissions did not pass. [Add a rule](CONTRIBUTING.md)
+The second comparison requires other runs to have lasted past the step where the rule first fired. Both intervals must fall below zero, with at least 50 hits across 10 tasks. Repeated reads, long searches, and unverified submissions did not pass.
+
+The 124 held-out tasks are no longer fresh for CA003. Changes to how errors are matched moved its difference from −21.9 to −22.5 to −25.0 on the same tasks. It passed each time, but read −25.0 as a description, not a clean test. Both rules are now [frozen](CONTRIBUTING.md#frozen-rules). [Add a rule](CONTRIBUTING.md)
 
 ### Does a live agent solve more tasks?
 
 | Experiment | Without Snag | With Snag | Interpretation |
 | --- | ---: | ---: | --- |
 | [First Claude Code benchmark](results/lift.json) | 12/12 | 10/11 | Small sample with unequal run counts |
-| [Second Claude Code benchmark](results/lift_v2.json) | 45/45 | 45/45 | All 15 tasks were solved on all three seeds in both groups |
+| [Second Claude Code benchmark](results/lift_v2.json) | 45/45 | 45/45 | Every task was solved in both groups, so it could not show a benefit |
 | [First SWE-bench Verified attempt](results/lift_swebench.json) | — | — | Stopped before grading |
 
-A [separate overhead experiment](results/token_overhead.json) measured **+1.3% input tokens** for the hook (95% CI −6.8% to +10.7%) and **+57.3%** for compact MCP responses (+41.2% to +74.7%). The hook is the default because it can give feedback without asking the agent to call a tool.
+A [separate overhead experiment](results/token_overhead.json) measured **+1.3% input tokens** for the hook (95% CI −6.8% to +10.7%) and **+57.3%** for compact MCP responses (+41.2% to +74.7%). The hook is the default because it can give feedback without asking the agent to call a tool, not because of this figure.
 
-The hook runs in that overhead experiment had the limitation described under [Install](#install-claude-code): the hook never saw a failed tool call, so its overhead figure leaves out warnings sent on failures. It also gave odds then, which it no longer does. The two solve-rate benchmarks above used the MCP tools instead of the hook. No benchmark has measured the fixed hook yet.
+The hook runs in that overhead experiment had the limitation described under [Install](#install-claude-code): the hook never saw a failed tool call, so its overhead figure leaves out warnings sent on failures. It also gave odds then, which it no longer does. The two solve-rate benchmarks above used the MCP tools instead of the hook. No benchmark has measured the fixed hook yet, and these could not have: replaying all 248 recorded benchmark sessions through today's rules gives no warning at all.
 
 [Follow the second SWE-bench Verified experiment](https://github.com/isthatananya/snag/pull/2). Its calibration runs are separate from the scored comparison.
 
@@ -224,7 +230,7 @@ The hook runs in that overhead experiment had the limitation described under [In
 - `report` still counts every repeat in a run, however far apart, to match the published rule. It also ends each finished log with a submit step, so a session with no edits or tests can turn red on its last step. In long sessions, read both with care.
 - Prior outcomes show associations. An agent that already misunderstood an issue might both repeat errors and fail.
 - The source runs used Llama 3.1 8B, 70B, and 405B with SWE-agent. Other agents, tools, and languages can behave differently.
-- The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental [goal check](docs/goal-check.md) compares edited files with your request. **It is off by default and not ready:** in the same 46 real sessions, it was right on 0 of 14 warnings. That was a hand check by Claude Code, with no saved data. In an earlier test, it fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file. [Results](results/drift.json) · [Rules](checkagent/drift.py)
+- The graphs don't know what you asked for, so an agent that calmly solves the wrong problem can stay green. An experimental [goal check](docs/goal-check.md) compares edited files with your request. **It is off by default and not ready**, and its results can't be reproduced from this branch, because the runs they used aren't in it. In the same 46 real sessions, it was right on 0 of 14 warnings. That was a hand check by Claude Code, with no saved data. In an earlier test, it fired on 0 of 18 solved SWE-bench Verified runs and on 54% of the same runs paired with a different issue from the same repo. It can't see a misunderstanding inside the right file. [Results](results/drift.json) · [Rules](checkagent/drift.py)
 - The parser approximates errors and clean tests from tool output. Two runs with the same state key can contain different code changes. A suggested action can have a wide confidence interval.
 
 ## Reproduce the analysis

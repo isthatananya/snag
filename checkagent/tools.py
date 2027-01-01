@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .adapters import Step, detect
 from .adapters.claude_code import ClaudeCodeAdapter, latest_session
-from .check import ATLAS, check
+from .check import ATLAS, RED, check
 from .grammar import ACTIONS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -92,7 +92,6 @@ def check_steps(st, source: str = "steps", atlas: Path = ATLAS, look=None) -> di
         light = "amber"
     best = [_move(m) for m in v["best_next"]]
     worst = _move(v["worst_next"][0]) if v["worst_next"] else None
-    from_state = v["light_from"] == "state"
     return {
         "light": light,
         "state_light": state_light,
@@ -100,9 +99,8 @@ def check_steps(st, source: str = "steps", atlas: Path = ATLAS, look=None) -> di
         "meaning": v["meaning"] or "state not in the atlas",
         "steps": len(toks),
         "source": source,
-        "adv_vs_base": {"value": v["adv_vs_task_base_rate"] if from_state else v["milestone_adv"],
-                        "ci95": v["adv_ci95"] if from_state else None,
-                        "from": "state" if from_state else "milestones (rare state)"},
+        "adv_vs_base": {"value": v["adv_vs_task_base_rate"] if v["enough_runs"] else None,
+                        "ci95": v["adv_ci95"] if v["enough_runs"] else None},
         "support": {"runs": v["runs_seen"], "tasks": v["tasks_seen"]},
         "point_of_no_return": state_light == "red",
         "best_next": best,
@@ -204,28 +202,27 @@ def compact_check(v: dict) -> str:
     """At most 4 lines: the light, then either the run's own loop or the odds and a supported next move."""
     light, adv, sup = v["light"], v["adv_vs_base"], v["support"]
     rule = due_rule(v)
-    dead = ", point of no return: under 5% of runs from here won" if light == "red" else ""
+    dead = f", {RED}" if light == "red" else ""
     if rule and rule.get("now") and rule["now"]["say"]:
         say = rule["now"]["say"]
         return "\n".join([f"light: {light} ({v['state']}){dead}", *say[:-1], f"{say[-1]} ({rule['id']})"])
-    if v["meaning"] == "state not in the atlas" or adv["value"] is None:
+    if adv["value"] is None:
         return f"light: {light} ({v['state']}, not enough runs here to tell)" + (
-            f"\nnext: {rule['fix_hint']} ({rule['id']})" if rule else "" if light == "amber" else "\nnext: keep going")
+            f"\nnext: {rule['fix_hint']} ({rule['id']})" if rule else "")
     odds = (f"odds: {_pts(adv['value'])} pts vs task base rate {_ci_pts(adv['ci95'])}, "
-            f"{sup['runs']:,} runs on {sup['tasks']:,} tasks" if adv["from"] == "state" else
-            f"odds: {_pts(adv['value'])} pts vs task base rate (rare state: estimate from runs at the same milestones)")
+            f"{sup['runs']:,} runs on {sup['tasks']:,} tasks")
     lines = [f"light: {light} ({v['state']})", odds]
     move = next_move(v)
     if light == "red":
-        nxt = "point of no return: under 5% of runs from here won. Step back, re-read the issue, reproduce first"
+        nxt = f"{RED}. Re-read the issue and make the fix"
         if move:
             nxt += f"; {move}"
     elif rule:
         nxt = f"{rule['id']} {rule['name']}: {rule['fix_hint']}"
-    elif light == "amber":
-        nxt = move     # nothing supported to suggest: leave the line out
-    else:
+    elif light == "green":
         nxt = "keep going"
+    else:
+        nxt = move     # nothing supported to suggest: leave the line out
     if nxt:
         lines.append(f"next: {nxt}")
     return "\n".join(lines)

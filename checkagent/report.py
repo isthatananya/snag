@@ -9,7 +9,7 @@ batch summary.
 --fail-on makes it a CI gate. Exit code 1 when any threshold is crossed:
   CA001>5     more than 5 runs hit rule CA001
   CA003>10%   more than 10% of runs hit rule CA003
-  red>0       any run went red (passed a point of no return)
+  red>0       any run went red (finished without editing source)
   wasted>15%  more than 15% of all steps came after a red light or a proven-rule hit
 
 Lights use the same rules as queries/09_check_me.cypher, computed in memory from
@@ -32,42 +32,24 @@ from .rules import fire, statuses
 
 LOAD = """
 MATCH (p:Pattern {kind: 'state'})
-RETURN p.key AS key, p.dead AS dead, p.low_support AS low, p.mean_adv AS adv, p.n_runs AS n
+RETURN p.key AS key, p.dead AS dead, p.low_support AS low, p.ci_lo AS lo, p.ci_hi AS hi
 """
 
 
 class AtlasLights:
-    """Query 09's light, for many keys at once: state light if well supported, else milestone fallback."""
+    """Query 09's light, for many keys at once."""
 
     def __init__(self, atlas: Path = ATLAS):
         with relate.connect(str(atlas), read_only=True) as c:
             self.p = {r["key"]: r for r in (x.data() for x in c.execute(LOAD).fetchall())}
-        self._ms: dict[str, float | None] = {}
 
-    def milestone_adv(self, key: str) -> float | None:
-        if key == "start":
-            return None
-        sig = (key[:4], key[6:8], key[-2:])
-        if sig not in self._ms:
-            num = den = 0.0
-            for k, r in self.p.items():
-                if k == "start" or r["low"] or (k[:4], k[6:8], k[-2:]) != sig:
-                    continue
-                num += r["n"] * r["adv"]
-                den += r["n"]
-            self._ms[sig] = num / den if den > 0 else None
-        return self._ms[sig]
-
-    def light(self, key: str) -> tuple[str, float | None]:
+    def light(self, key: str) -> str:
         p = self.p.get(key)
-        if p is not None and p["dead"]:
-            return "red", p["adv"]
-        if p is not None and not p["low"]:
-            return ("amber" if p["adv"] < 0 else "green"), p["adv"]
-        m = self.milestone_adv(key)
-        if m is None:
-            return "unknown", None
-        return ("amber" if m < 0 else "green"), m
+        if p is None or p["low"]:
+            return "unknown"
+        if p["dead"]:
+            return "red"
+        return "amber" if p["hi"] < 0 else "green" if p["lo"] > 0 else "unknown"
 
 
 def collect(paths) -> list[Path]:
@@ -88,11 +70,11 @@ def run_report(path: Path, lights: AtlasLights, passed: set) -> dict:
     keys = walk_actions([s.token for s in steps]) if steps else []
     seq, red_at, dead = [], None, False
     for i, k in enumerate(keys):
-        light, _ = lights.light(k)
+        light = lights.light(k)
         if light == "red":
             dead = True
             red_at = i if red_at is None else red_at
-        seq.append("red" if dead else light)        # once past a point of no return, it stays red
+        seq.append("red" if dead else light)        # a finished run stays red
     hits = fire(steps)
     proven_first = min((h["at_steps"][0] - 1 for h in hits if h["id"] in passed), default=None)
     first_bad = min(x for x in (red_at, proven_first) if x is not None) if (red_at is not None or proven_first is not None) else None
@@ -148,13 +130,13 @@ def to_md(runs: list[dict], s: dict, crossed: list[str]) -> str:
     L = ["# Snag report", "",
          f"{s['runs']} runs, {s['steps']} steps. Final lights: " +
          ", ".join(f"{v} {k}" for k, v in s["final_lights"].items() if v) + ".",
-         f"{s['runs_went_red']} runs passed a point of no return. "
+         f"{s['runs_went_red']} runs finished without editing source (red). "
          f"{s['pct_steps_wasted']}% of steps came after the first red light or proven-rule hit.", ""]
     if s["rules"]:
         L += ["| rule | runs | % runs |", "|---|---|---|"]
         L += [f"| {i} | {v['runs']} | {v['pct_runs']}% |" for i, v in s["rules"].items()]
         L.append("")
-    L += ["| run | steps | lights (G green, A amber, R red) | first red | rules (first step) | steps after first warning |",
+    L += ["| run | steps | lights (G green, A amber, R red, ? no clear signal) | first red | rules (first step) | steps after first warning |",
           "|---|---|---|---|---|---|"]
     for r in runs:
         rules = ", ".join(f"{k}@{v[0]}" for k, v in r["rules_hit"].items()) or "-"

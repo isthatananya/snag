@@ -1,6 +1,7 @@
 """doctor, log, and what a first-time user sees when something is missing."""
 import json
 import os
+from pathlib import Path
 
 import pytest
 
@@ -53,16 +54,34 @@ def test_doctor_reports_a_moved_folder(home, capsys):
     assert doctor.doctor() == 1 and "doesn't work" in capsys.readouterr().out
 
 
+def test_doctor_shows_why_the_hook_failed(home, capsys):
+    add_hook(home / "claude" / "settings.json")
+    (home / ".snag").write_text("a file where the folder should go")        # the light table can't be saved
+    assert doctor.doctor() == 1
+    assert "no warning on the third identical error: FileExistsError" in capsys.readouterr().out
+
+
+def test_doctor_shows_the_last_real_failure(home, capsys):
+    add_hook(home / "claude" / "settings.json")
+    Path(hook.error_file()).write_text("2027-01-02 10:00\nTraceback (most recent call last):\nKeyError: 'state'\n")
+    assert doctor.doctor() == 0
+    out = capsys.readouterr().out
+    assert "last hook failure, 2027-01-02 10:00: KeyError: 'state'" in out and hook.error_file() in out
+
+
 def test_warnings_reach_the_person_and_the_log(capsys):
     assert doctor.show_log() == 0 and "No warnings yet" in capsys.readouterr().out
     ev = {"hook_event_name": "PostToolUseFailure", "cwd": "C:\\work\\shop"}
     hook._say(ev, "light: amber (x)\nsame error 3 times: boom\nnext: stop")
+    hook._log(ev, "light: amber (x)\nsame error 3 times: boom\nnext: stop", "claude-code")
     assert json.loads(capsys.readouterr().out)["systemMessage"] == "Snag: same error 3 times: boom"
     hook._say(ev, "light: red (x)", "codex")
+    hook._log(ev, "light: red (x)", "codex", shown=False)
     assert "systemMessage" not in json.loads(capsys.readouterr().out)
     doctor.show_log()
     out = capsys.readouterr().out
     assert "claude-code  shop" in out and "same error 3 times: boom" in out and "2 warnings in" in out
+    assert out.count("not shown to the agent") == 1
 
 
 def test_a_missing_log_is_not_a_traceback(capsys, monkeypatch):
