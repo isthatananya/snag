@@ -206,16 +206,9 @@
   }
   function check(atlas, tokens) {
     const key = walk(tokens), p = atlas.states[key];
-    let num = 0, den = 0;
-    if (key !== "start") for (const k in atlas.states) {
-      const m = atlas.states[k];
-      if (k === "start" || m.low || k.slice(0, 4) !== key.slice(0, 4) || k.slice(6, 8) !== key.slice(6, 8) || k.slice(-2) !== key.slice(-2)) continue;
-      num += m.n * m.adv; den += m.n;
-    }
-    const madv = den ? num / den : null;
     const moves = [...(atlas.leads[key] || [])].sort((a, b) => b.adv - a.adv);
-    const light = p && p.dead && !p.low ? "red" : p && !p.low ? (p.adv < 0 ? "amber" : "green") : madv == null ? "unknown" : madv < 0 ? "amber" : "green";
-    return { state: key, p, light, fromState: !!(p && !p.low), milestoneAdv: madv, best: moves.slice(0, 3), worst: moves.length ? moves[moves.length - 1] : null };
+    const light = !p || p.low ? "unknown" : p.dead ? "red" : p.hi < 0 ? "amber" : p.lo > 0 ? "green" : "unknown";
+    return { state: key, p, light, fromState: !!(p && !p.low), best: moves.slice(0, 3), worst: moves.length ? moves[moves.length - 1] : null };
   }
   function checkSelfTest(atlas) {
     let bad = 0;

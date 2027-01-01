@@ -105,11 +105,9 @@ def test_batch_ignores_calls_that_sent_their_own_event(session):
 def test_an_amber_light_alone_is_silent(session):
     """check_me has odds and a next move for these states; the hook keeps them to itself."""
     from checkagent.tools import check_steps, compact_check
-    read = ("Read", {"file_path": CWD + "\\app.py"})
-    assert session.fail(BASH, TB) == {} and session.succeed(read, "x = 1") == {}
-    t = compact_check(check_steps(parse_events(session.lines, end_with_submit=False)[0]))
-    assert "light: amber" in t and "odds:" in t and "next: runs that edited source next did better" in t
     assert session.succeed(EDIT, "ok") == {} and session.succeed(("Grep", {"pattern": "x"}), "app.py") == {}
+    t = compact_check(check_steps(parse_events(session.lines, end_with_submit=False)[0]))
+    assert "light: amber" in t and "odds:" in t and "next: runs that ran the tests next did better" in t
 
 
 def test_parallel_calls_are_judged_one_at_a_time(session):

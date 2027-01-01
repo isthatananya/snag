@@ -74,7 +74,7 @@ def test_rejected_edits_name_the_file():
 
 def _verdict(ci, action="view", light="amber"):
     move = {"action": action, "next_state": "s", "adv": 0.03, "ci95": ci, "runs": 900, "tasks": 90, "won": None}
-    return {"light": light, "state": "k", "meaning": "m", "adv_vs_base": {"value": -0.05, "ci95": [-0.07, -0.03], "from": "state"},
+    return {"light": light, "state": "k", "meaning": "m", "adv_vs_base": {"value": -0.05, "ci95": [-0.07, -0.03]},
             "support": {"runs": 900, "tasks": 90}, "best_next": [move], "rules_hit": []}
 
 
@@ -177,11 +177,11 @@ def test_identical_rejections_give_one_warning_at_a_time_then_go_quiet():
     assert ["(CA001)" in t for t in said] == [True, True, False, True, False] and not any("CA003" in t for t in said)
 
 
-def test_red_keeps_the_point_of_no_return_when_a_rule_speaks():
+def test_red_keeps_its_reason_when_a_rule_speaks():
     v = check_steps([S("run_repro!", line=TYPE)] * 3)
     v["light"] = "red"
     t = compact_check(v)
-    assert t.splitlines()[0].endswith("point of no return: under 5% of runs from here won") and "same error 3 times" in t
+    assert t.splitlines()[0].endswith("finished without editing source: under 5% of runs that did this solved the task") and "same error 3 times" in t
 
 
 def test_every_message_is_under_5_lines_with_the_hook_prefix():
@@ -235,7 +235,7 @@ def test_the_hook_speaks_only_for_a_proven_rule_that_is_due(light, agent, tmp_pa
     assert said("a", now=due) == ""                                 # each loop once per count
     hint = said("b", now={**due, "say": None}) + said("c", now=None)
     assert hint.count("next: n: h (CA003)") >= 2                    # the general hint, on red too
-    assert not any(w in out + hint for w in ("odds", "pts", "did better", "point of no return"))
+    assert not any(w in out + hint for w in ("odds", "pts", "did better", "under 5%"))
 
 
 def test_rejected_edits_on_an_unknown_file_give_the_hint_without_odds():

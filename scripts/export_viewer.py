@@ -161,7 +161,7 @@ def pick_replay(task_data: dict[str, dict], split: dict) -> dict:
         a = check(toks[:j]) if j else None
         steps.append({"state": k, "label": d["nodes"][run["path"][j]]["label"], **lights[j],
                       "atlas_light": a["light"] if a else "green",
-                      "atlas_adv": (a["adv_vs_task_base_rate"] if a["light_from"] == "state" else a["milestone_adv"])
+                      "atlas_adv": (a["adv_vs_task_base_rate"] if a["enough_runs"] else None)
                       if a else 0.0})
     w = d["wrong_turn"]
     ghosts = [r for r in d["runs"] if r["resolved"] and any(

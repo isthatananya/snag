@@ -54,7 +54,7 @@
       const x0 = X(o.red) - step / 2;
       s += `<rect class="t-dead" x="${x0}" y="0" width="${W - x0}" height="${Hh}"/><line class="t-redline" x1="${X(o.red)}" x2="${X(o.red)}" y1="0" y2="${Hh}"/>`;
       const rightRoom = W - X(o.red) > 240;
-      s += `<text class="t-deadtxt" x="${rightRoom ? X(o.red) + 8 : X(o.red) - 8}" y="17" text-anchor="${rightRoom ? "start" : "end"}">point of no return, step ${o.red + off}</text>`;
+      s += `<text class="t-deadtxt" x="${rightRoom ? X(o.red) + 8 : X(o.red) - 8}" y="17" text-anchor="${rightRoom ? "start" : "end"}">${o.redText}, step ${o.red + off}</text>`;
     }
     s += `<line class="t-base" x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}"/><text class="t-txt" x="${mL}" y="${Y(0) - 6}">task base rate${o.base != null ? " " + CA.pct(o.base) : ""}</text>`;
     let band = [];
@@ -156,10 +156,10 @@
     const rows = [];
     let dead = false;
     toks.forEach((_, i) => {
-      const v = tc ? { ...tc[i], fromState: false, milestoneAdv: null } : CA.check(ATL, toks.slice(0, i + 1));
+      const v = tc ? { ...tc[i], fromState: false } : CA.check(ATL, toks.slice(0, i + 1));
       if (v.light === "red") dead = true;   // once past a dead state, the light stays red
-      const light = dead ? "red" : r.steps[i].error && v.light === "green" ? "amber" : v.light;
-      rows.push({ ...v, light, ownLight: light, adv: tc ? v.adv : v.fromState ? v.p.adv : v.milestoneAdv, step: r.steps[i] });
+      const light = dead ? "red" : v.light;
+      rows.push({ ...v, light, ownLight: light, adv: tc ? v.adv : v.fromState ? v.p.adv : null, step: r.steps[i] });
     });
     const source = tc ? `this task's own graph, ${G.runs.length} runs${tc[0].leftOut ? ", this run left out" : ""}` : "cross-task atlas, 22,827 runs on 496 tasks";
     const firstRed = rows.findIndex((x) => x.light === "red");
@@ -170,11 +170,13 @@
     const below = rows.filter((x) => x.light === "amber" || x.light === "red").length;
     const lbl = (i) => `step ${i + 1} (${esc(r.steps[i].label)}${r.steps[i].error ? ", " + errWordFor(r.steps[i].action) : ""})`;
 
+    // Red means less here than in a task's own graph: both red states in the atlas are finishing without a source edit.
+    const redText = tc ? "point of no return" : "finished without editing source";
     let line, light;
-    if (firstRed >= 0) { light = "red"; line = `point of no return at ${lbl(firstRed)}. The agent continued for ${rows.length - 1 - firstRed} more steps.`; }
-    else if (firstAmber >= 0 && !recovered) { light = "amber"; line = `amber at ${lbl(firstAmber)}. This run finished in an amber state.`; }
+    if (firstRed >= 0) { light = "red"; line = `${redText} at ${lbl(firstRed)}. The agent continued for ${rows.length - 1 - firstRed} more steps.`; }
+    else if (firstAmber >= 0 && !recovered) { light = final.light; line = `amber at ${lbl(firstAmber)}. This run finished ${light === "amber" ? "in an amber state" : "with no clear signal"}.`; }
     else if (recovered) { light = "green"; line = `amber at ${lbl(firstAmber)}, then back on track.`; }
-    else { light = "green"; line = "Every step stayed at or above the odds for comparable runs."; }
+    else { light = final.light; line = "No step fell clearly below the odds for comparable runs."; }
     const outcome = r.meta && r.meta.resolved != null ? (r.meta.resolved ? ["did resolve", "out-green"] : ["did not resolve", "out-red"]) : [null];
     $("verdict").innerHTML = `<span class="lamp" style="background:${LIGHT[light]}" role="img" aria-label="${light} light"></span><p>${line}</p><span class="outcome-badge ${outcome[1] || ""}">Outcome · ${outcome[0] || "not in log"}</span>`;
     $("res-head").innerHTML = head([
@@ -187,23 +189,23 @@
       else if (!x.task && x.fromState && x.p) { l = x.p.lo; h = x.p.hi; }
       return { adv: x.adv, lo: l, hi: h, light: x.light, low: x.task ? x.n < 5 : !x.fromState };
     });
-    lastOpts = { red: firstRed, firstStep: 1, base: tc ? tc[0].base : null, label: `Odds per step for ${name}` };
+    lastOpts = { red: firstRed, redText, firstStep: 1, base: tc ? tc[0].base : null, label: `Odds per step for ${name}` };
     $("result").hidden = false;
     drawStrip($("res-trace"), lastPts, { ...lastOpts, animate: true });
 
     const keep = new Set();
-    rows.forEach((x, i) => { if (i < 3 || i >= rows.length - 3 || x.light !== "green" || Math.abs(i - turn) <= 2 || r.steps[i].error) keep.add(i); });
+    rows.forEach((x, i) => { if (i < 3 || i >= rows.length - 3 || x.light === "amber" || x.light === "red" || Math.abs(i - turn) <= 2 || r.steps[i].error) keep.add(i); });
     let html = `<li class="row hd" aria-hidden="true"><span class="i">Step</span><span></span><span>Action</span><span class="won">Win rate</span><span class="vs">vs base</span></li>`, skipped = 0;
     const inlineChecks = (at) => (r.checkRows || []).filter((c) => c.at === at).map((c) => `<li class="row check"><span class="i"></span><span></span><div class="what">${esc(c.label)}</div><span></span><span></span></li>`).join("");
     html += inlineChecks(-1);
     rows.forEach((x, i) => {
       if (rows.length > 40 && !keep.has(i)) { skipped++; return; }
-      if (skipped) { html += `<li class="fold">${skipped} more steps on track</li>`; skipped = 0; }
+      if (skipped) { html += `<li class="fold">${skipped} more steps, none below the odds</li>`; skipped = 0; }
       const s = x.step, isTurn = i === turn;
       const errTxt = s.error ? ` <span class="e">${errWordFor(s.action)}</span>` : "";
-      const sub = [s.result, x.light === "red" && i > firstRed ? "past the point of no return" : null].filter(Boolean).join(". ");
-      const wonTxt = x.task ? (x.n ? `${CA.pct(x.rate)} of ${x.n}` : "not seen") : x.fromState ? `${CA.pct(x.p.rate)} of ${CA.num(x.p.n)}` : x.milestoneAdv != null ? "rare state" : "not seen";
-      const det = x.task ? `<span class="det">${x.state}   ${x.k} of ${x.n} other runs here won${x.rate == null ? "" : ` (${CA.pct(x.rate)})`}, task base rate ${CA.pct(x.base)}${x.n < 5 ? "; under 5 runs, light carried over" : ""}</span>` : `<span class="det">${x.state}${x.fromState ? `   ${CA.num(x.p.n)} runs, ${x.p.tasks} tasks, 95% CI ${CA.pts(x.p.lo)} to ${CA.pts(x.p.hi)}` : x.milestoneAdv != null ? "   rare state: estimate from runs at the same milestones" : "   not in the atlas"}</span>`;
+      const sub = [s.result, x.light === "red" && i > firstRed ? (tc ? "past the point of no return" : "after finishing") : null].filter(Boolean).join(". ");
+      const wonTxt = x.task ? (x.n ? `${CA.pct(x.rate)} of ${x.n}` : "not seen") : x.fromState ? `${CA.pct(x.p.rate)} of ${CA.num(x.p.n)}` : x.p ? "too few runs" : "not seen";
+      const det = x.task ? `<span class="det">${x.state}   ${x.k} of ${x.n} other runs here won${x.rate == null ? "" : ` (${CA.pct(x.rate)})`}, task base rate ${CA.pct(x.base)}${x.n < 5 ? "; under 5 runs, light carried over" : ""}</span>` : `<span class="det">${x.state}${x.fromState ? `   ${CA.num(x.p.n)} runs, ${x.p.tasks} tasks, 95% CI ${CA.pts(x.p.lo)} to ${CA.pts(x.p.hi)}` : x.p ? `   only ${CA.num(x.p.n)} runs on ${x.p.tasks} tasks` : "   not in the atlas"}</span>`;
       html += `<li class="row ${x.light}${isTurn ? " turn" + (x.light === "red" ? "" : " amberturn") : ""}${x.light === "red" && i > firstRed ? " past" : ""}">
         <span class="i">${i + 1}</span><span class="mk ${x.light}" title="${x.light}"></span>
         <div class="what">${esc(s.label)}${errTxt}${sub ? `<div class="s">${esc(sub)}</div>` : ""}<span class="mobile-won">${wonTxt}</span>${det}<button type="button" class="qbtn" data-q="${i}" aria-expanded="false">show the query</button><pre class="cq" hidden></pre></div>
@@ -220,7 +222,7 @@
       }
       html += inlineChecks(i);
     });
-    if (skipped) html += `<li class="fold">${skipped} more steps on track</li>`;
+    if (skipped) html += `<li class="fold">${skipped} more steps, none below the odds</li>`;
     $("timeline").innerHTML = html;
     qCtx = { toks, task: G ? r.meta.instance_id : null, run: tc && tc[0].leftOut ? r.meta.run_id : null, rows };
     $("tl-title").textContent = `Run timeline · ${rows.length} ${rows.length === 1 ? "step" : "steps"}`;
