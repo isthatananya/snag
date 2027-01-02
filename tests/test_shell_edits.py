@@ -7,6 +7,7 @@ import pytest
 from checkagent.adapters.claude_code import ClaudeCodeAdapter, parse_events, shell_edit
 from checkagent.adapters.codex import to_steps
 from checkagent.check import check
+from checkagent.rules import fire
 from test_site_parser import NODE, run_js
 
 PY = "python - <<'EOF'\nfrom pathlib import Path\np = Path('pkg/a.py')\np.write_text(p.read_text().replace('1', '2'))\nEOF"
@@ -75,6 +76,11 @@ def test_a_run_that_edits_with_commands_is_not_red(read):
 def test_an_edit_that_prints_an_error_message_worked_and_one_that_exits_with_an_error_did_not(read):
     steps = read([(PY, "raise ValueError: bad\n2 failed", False), (PATCH, "/bin/bash: apply_patch: command not found", True)])
     assert [s.token for s in steps] == ["edit", "edit!", "submit"]
+
+
+def test_a_missing_patch_command_is_not_answered_with_read_the_lines_again():
+    said = fire(codex(*[(PATCH, "/bin/bash: line 1: apply_patch: command not found", True)] * 2)[:2])[0]["now"]["say"]
+    assert "isn't installed here" in said[1] and "re-read" not in said[1]
 
 
 @pytest.mark.skipif(not NODE, reason="needs node")
