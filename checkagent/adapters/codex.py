@@ -26,7 +26,7 @@ import re
 from ..grammar import _PYTHON
 from .base import (Adapter, Step, error_line, error_signature, fail_count, failed_tests, output_error, relative_target,
                    says_only_that_it_failed)
-from .claude_code import bare, bash_action, is_test_file, shell_edit
+from .claude_code import bare, bash_action, is_test_file, runs_tests, shell_edit
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -63,11 +63,13 @@ def command_text(command) -> str:
 
 
 def main_command(cmd: str) -> str:
-    """The first part that does something: "Set-Location x; $env:A='1'; python r.py" -> "python r.py"."""
+    """The part that runs tests, else the first that does something: "Set-Location x; $env:A='1'; python r.py" -> "python r.py"."""
     cmd = _HERE.sub("@@", cmd.strip())          # @'...script...'@ | python -   ->   @@ | python -
     parts = [re.sub(r"^@@\s*\|\s*", "", p.strip()) for p in re.split(r";|&&|\n", cmd) if p.strip()]
     rest = [p for p in parts if not _PS_SETUP.match(p)]
-    return (rest or parts or [""])[0]
+    shell = cmd.split("<<", 1)[0]               # a script passed in with << can name a runner too
+    tests = [p for p in rest if p in shell and runs_tests(p)]
+    return (tests or rest or parts or [""])[0]
 
 
 def command_action(cmd: str) -> str:

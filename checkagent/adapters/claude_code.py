@@ -73,11 +73,22 @@ def bare(cmd: str) -> str:
     return _PY_EXE.sub("python", cmd)
 
 
+# Commands that can name a test runner without running it: "git diff src/tox/a.py", "pip install pytest"
+_MENTIONS = re.compile(r"(?:xargs (?:-\S+ )*)?(?:git|e?grep|rg|cat|sed|awk|ls|find|head|tail|wc|nl|diff|which|type|command|echo|printf|cp|mv|rm|mkdir|touch|chmod"
+                       r"|(?:python3? -m )?pip3?|uv (?:pip|add|sync)|apt(?:-get)?|conda|brew)(?=\s|$)")
+_IN_QUOTES = re.compile(r"(?<!c )(?:'[^'\n]*'|\"[^\"\n]*\")")       # not after "bash -c ", which runs what it quotes
+
+
+def runs_tests(line: str) -> bool:
+    line = _IN_QUOTES.sub(lambda q: re.sub(r"[|;&]", " ", q[0]), line)
+    parts = [bare(p) for p in re.split(r"&&|[|;]", line)]
+    return any((_TEST_RUNNER.search(p) or _TESTS.match(p)) and not _MENTIONS.match(p) for p in parts)
+
+
 def bash_action(cmd: str) -> str:
     first = cmd.strip().split("\n", 1)[0].strip()
-    parts = [bare(p) for p in re.split(r"&&|;", first)]
-    last = parts[-1]                                 # "cd repo && pytest": look at the last command
-    if _TEST_RUNNER.search(first) or any(_TESTS.match(p) for p in parts):
+    last = bare(re.split(r"&&|;", first)[-1])        # "cd repo && python a.py": look at the last command
+    if runs_tests(first):
         return "run_tests"
     if _PYTHON.match(last):
         return "run_repro"
@@ -112,7 +123,7 @@ def shell_edit(cmd: str, root: str | None = None) -> tuple[str, str] | None:
     scripts = [m.group(3) for m in _HEREDOC.finditer(cmd)]
     shell = _HEREDOC.sub(r"\1", cmd)
     bare_shell = _QUOTED.sub("''", shell)
-    if _TEST_RUNNER.search(bare_shell) or any(_TESTS.match(bare(p)) for p in re.split(r"&&|[;\n]", bare_shell)):
+    if any(map(runs_tests, bare_shell.split("\n"))):
         return None
     found: list[tuple[str, str]] = []
     for m in _SED_I.finditer(bare_shell):
@@ -147,6 +158,7 @@ def shell_edit(cmd: str, root: str | None = None) -> tuple[str, str] | None:
 
 
 # what Claude Code writes as the result when the user says no to a call, or stops it
+_BACKGROUND = re.compile(r"Command running in background with ID: ")
 _DECLINED = re.compile(r"\s*(?:The user doesn't want to (?:proceed with this tool use|take this action)|\[Request interrupted by user)")
 
 
@@ -234,6 +246,8 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
             elif b.get("type") == "tool_result" and b.get("tool_use_id") in pending:
                 s = pending[b["tool_use_id"]]
                 txt = result_text(b.get("content"))
+                if s.action in ("run_tests", "run_repro") and _BACKGROUND.match(txt):
+                    s.action = "other"          # it has only started: not a pass
                 if b.get("is_error"):
                     s.error = not _DECLINED.match(txt)
                 else:       # a read, a search or an edit that worked can show an error message; only a command can hide one

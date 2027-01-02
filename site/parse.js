@@ -102,10 +102,15 @@
     if (UV.test(c)) { c = c.replace(UV, ""); if (PY_FILE.test(c)) c = "python " + c; }
     return c.replace(PY_EXE, "python");
   }
+  const MENTIONS = /^(?:xargs (?:-\S+ )*)?(?:git|e?grep|rg|cat|sed|awk|ls|find|head|tail|wc|nl|diff|which|type|command|echo|printf|cp|mv|rm|mkdir|touch|chmod|(?:python3? -m )?pip3?|uv (?:pip|add|sync)|apt(?:-get)?|conda|brew)(?=\s|$)/;
+  const IN_QUOTES = /(?<!c )(?:'[^'\n]*'|"[^"\n]*")/g;
+  const BACKGROUND = /^Command running in background with ID: /;
+  const runsTests = (line) => line.replace(IN_QUOTES, (q) => q.replace(/[|;&]/g, " ")).split(/&&|[|;]/).map(bare)
+    .some((p) => (TEST_RUNNER.test(p) || TESTS.test(p)) && !MENTIONS.test(p));
   function bashAction(cmd) {
     const first = String(cmd).trim().split("\n", 1)[0].trim();
-    const parts = first.split(/&&|;/).map(bare), last = parts[parts.length - 1];
-    if (TEST_RUNNER.test(first) || parts.some((p) => TESTS.test(p))) return "run_tests";
+    const last = bare(first.split(/&&|;/).pop());
+    if (runsTests(first)) return "run_tests";
     if (PYTHON.test(last)) return "run_repro";
     if (VIEW.test(last) || VIEW_SH.test(last)) return "view";
     if (SEARCH.test(last)) return "search";
@@ -128,7 +133,7 @@
     if (!["-i", ">", "tee", "apply", "patch", "write_", "open("].some((w) => cmd.includes(w))) return null;
     const scripts = [...cmd.matchAll(HEREDOC)].map((m) => m[3]);
     const shell = cmd.replace(HEREDOC, "$1"), bareShell = shell.replace(QUOTED, "''");
-    if (TEST_RUNNER.test(bareShell) || bareShell.split(/&&|[;\n]/).some((p) => TESTS.test(bare(p)))) return null;
+    if (bareShell.split("\n").some(runsTests)) return null;
     let found = [];
     for (const m of bareShell.matchAll(SED_I)) {
       const names = m[1].split(/\s+/).filter((w) => w && w !== "''" && !w.startsWith("-"));
@@ -199,6 +204,7 @@
           if (action && !pending.has(b.id)) { pending.set(b.id, { action, label, error: false, detail: short(JSON.stringify(inp), 200) }); order.push(b.id); }
         } else if (b.type === "tool_result" && pending.has(b.tool_use_id)) {
           const s = pending.get(b.tool_use_id), txt = resultText(b.content);
+          if (["run_tests", "run_repro"].includes(s.action) && BACKGROUND.test(txt)) s.action = "other";
           // a read, a search or an edit that worked is never an error, whatever the text says; neither is a call the user declined
           s.error = b.is_error ? !DECLINED.test(txt) : !["view", "search", "create", "edit", "edit_test"].includes(s.action) && outputError(txt);
           const m = txt.match(/\b(\d+) passed\b/), f = txt.match(/\b(\d+) failed\b/);

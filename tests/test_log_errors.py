@@ -327,3 +327,23 @@ def test_a_crashed_pytest_is_not_a_pass():
              "INTERNALERROR> pytest.PytestConfigWarning: Unknown config option: timeout\n\nno tests ran in 0.03s")
     step = claude(bash("python -m pytest tests/a.py 2>&1 | tail -20", crash))[0]
     assert (step.token, step.error_line) == ("run_tests!", "pytest.PytestConfigWarning: Unknown config option: timeout")
+
+
+@pytest.mark.parametrize("cmd,runs", [
+    ("git status --short; git diff src/tox/session/cmd/schema.py", False), ('grep -n "import pytest" tests/a.py | head', False),
+    ('grep -rn "a|pytest" docs', False), ("pip install pytest -q", False), ("python -m pip install tox", False), ("git commit -m 'fix; pytest passes'", False),
+    ("find tests | xargs grep pytest.mark", False), ("pip install pytest -q && pytest -q", True), ("git stash && python -m pytest a.py | tail -3", True), ("bash -lc 'cd x && pytest'", True),
+    ('"/opt/my env/bin/python" -m pytest a.py', True), ("/venv/bin/pytest -q", True), ("yes | make test", True)])
+def test_naming_a_test_runner_is_not_running_it(cmd, runs):
+    assert (claude(bash(cmd, "ok"))[0].action == "run_tests") == runs
+
+
+def test_tests_still_running_in_the_background_have_not_passed():
+    started = "Command running in background with ID: b1. Output is being written to: /tmp/b1.output."
+    assert [s.token for s in claude(bash("pytest -q", started), bash("python a.py", started), bash("pytest -q", "3 passed"))] == ["other", "other", "run_tests"]
+
+
+def test_codex_installs_then_tests_in_one_command():
+    assert command_action("python -m pip install -q pytest && python -m pytest tests/a.py -q") == "run_tests"
+    assert command_action("python -m pip install -q pytest") != "run_tests"
+    assert command_action("python - <<'EOF'\nx = 1\npytest\nEOF") == "run_repro"
