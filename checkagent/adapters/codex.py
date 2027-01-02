@@ -26,7 +26,7 @@ import re
 from ..grammar import _PYTHON
 from .base import (Adapter, Step, error_line, error_signature, fail_count, failed_tests, output_error, relative_target,
                    says_only_that_it_failed)
-from .claude_code import bare, bash_action, is_test_file
+from .claude_code import bare, bash_action, is_test_file, shell_edit
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -173,16 +173,26 @@ def to_steps(records: list[dict], end_with_submit: bool = True) -> list[Step]:
             cwd = r["cwd"]
         elif t == "command":
             cmd = r["command"]
-            act = command_action(cmd)
+            act, target = command_action(cmd), main_command(cmd)[:80]
+            wrote = shell_edit(cmd, cwd) if act != "run_tests" else None
+            if wrote:
+                target = relative_target(wrote[1], cwd)
+                if wrote[0] == "create" and target not in created:
+                    act = "create"
+                    created.add(target)
+                else:
+                    act = "edit_test" if target and (is_test_file(target) or target in created) else "edit"
             looked = act in ("view", "search")
             if r.get("declined"):
                 err = False
             elif looked:      # a file or a match that holds an error message is not an error; finding nothing isn't either
                 err = not r["ok"] and not (r["exit"] == 1 and not r["output"].strip())
+            elif wrote:     # the script may print the code it changed, error messages included
+                err = not r["ok"]
             else:           # "pytest | tail" exits 0 whatever pytest did, so the text counts too
                 err = not r["ok"] or output_error(r["output"])
             sig, line = _why(r["output"], cwd) if err else (None, None)
-            steps.append(Step(action=act, target=main_command(cmd)[:80], error=err, raw=cmd[:300], error_sig=sig,
+            steps.append(Step(action=act, target=target, error=err, raw=cmd[:300], error_sig=sig,
                               error_line=line, command=cmd, fails=fail_count(r["output"]) if err else None,
                               failed_tests=failed_tests(r["output"]) if err else ()))
         elif t == "patch":

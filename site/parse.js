@@ -111,6 +111,51 @@
     if (SEARCH.test(last)) return "search";
     return "other";
   }
+  // Edits made by a command: shell_edit in checkagent/adapters/claude_code.py
+  const HEREDOC = /(<<-?[ \t]*['"]?(\w+)['"]?[^\n]*)\n([\s\S]*?)(?:\n[ \t]*\2(?=\s|$)|$)/g;
+  const QUOTED = /'[^']*'|"(?:\\[^\n]|[^"\\])*"/g;
+  const SED_I = /(?:^|[\n;&|(])[ \t]*(?:sed|perl)(?:[ \t]+-\S+)*?[ \t]+-[A-Za-z]*i\S*([^\n;&|]*)/g;
+  const TO_FILE = /(?:^|[\n;&|(])[ \t]*(?:(?:cat|echo|printf)\b[^\n;&|>]*?(?<![\d&])(>>?)|tee((?:[ \t]+-a)?))[ \t]*([^\s;&|<>]+)/g;
+  const PATCHED = /(?:^|[\n;&|(])[ \t]*(?:apply_patch\b|git[ \t]+apply\b(?![^\n]*--(?:check|stat))|patch[ \t]+-)/;
+  const PATCH_PATH = /^\*\*\* (Add|Update|Delete) File: (.+?)\s*$|^\+\+\+ b\/(\S+)/gm;
+  const PY_RUN = /(?:^|[\s/])python3?(?:\.\d+)?(?:[ \t]+-)?[ \t]*(?:<<|-c\b)/;
+  const PY_OPEN = /\bopen\(\s*[rf]?['"]([^'"\n]+)['"]\s*,\s*(?:mode=)?['"][wa]/g;
+  const PY_WRITE = /\.write_(?:text|bytes)\(|\bopen\([^)\n]*,\s*(?:mode=)?['"][wa]/;
+  const PY_PATH = /\bPath\(\s*[rf]?['"]([^'"\n]+)['"]/g;
+  const CD = /^\s*cd[ \t]+([^\s;&|]+)/;
+  const SCRATCH = /^\/(?:tmp|dev|usr|etc|var|private|root|proc)\//;
+  function shellEdit(cmd, root) {
+    if (!["-i", ">", "tee", "apply", "patch", "write_", "open("].some((w) => cmd.includes(w))) return null;
+    const scripts = [...cmd.matchAll(HEREDOC)].map((m) => m[3]);
+    const shell = cmd.replace(HEREDOC, "$1"), bareShell = shell.replace(QUOTED, "''");
+    if (TEST_RUNNER.test(bareShell) || bareShell.split(/&&|[;\n]/).some((p) => TESTS.test(bare(p)))) return null;
+    let found = [];
+    for (const m of bareShell.matchAll(SED_I)) {
+      const names = m[1].split(/\s+/).filter((w) => w && w !== "''" && !w.startsWith("-"));
+      found.push(...(names.length ? names : [""]).map((w) => ["edit", w]));
+    }
+    for (const m of shell.replace(QUOTED, (q) => /^[\w./+@$-]+$/.test(q.slice(1, -1)) ? q.slice(1, -1) : "''").matchAll(TO_FILE))
+      if (!m[3].startsWith("$")) found.push([m[1] === ">>" || (m[2] || "").trim() ? "edit" : "create", m[3]]);
+    if (PATCHED.test(bareShell)) {
+      const files = [...cmd.matchAll(PATCH_PATH)].map((m) => [m[1] === "Add" ? "create" : "edit", m[2] || m[3]]);
+      found.push(...(files.length ? files : [["edit", ""]]));
+    }
+    if (PY_RUN.test(shell)) for (const code of scripts.length ? scripts : [shell]) {
+      if (!PY_WRITE.test(code) || code.includes("tempfile")) continue;
+      const files = [...code.matchAll(PY_OPEN), ...code.matchAll(PY_PATH)].map((m) => m[1]);
+      found.push(...(files.length ? files : [""]).map((f) => ["edit", f]));
+    }
+    const here = root ? root.replace(/\\/g, "/").replace(/\/+$/, "") + "/" : null, moved = shell.match(CD);
+    const outside = (f) => {
+      if (moved && f && !f.startsWith("/")) f = moved[1].replace(/\/+$/, "") + "/" + f;
+      if (f.startsWith("/") && here !== null) return !f.startsWith(here);
+      return SCRATCH.test(f) || f.toLowerCase().split("/")[0].includes("tmp");
+    };
+    found = found.filter(([, f]) => !outside(f));
+    if (!found.length) return null;
+    const paths = new Set(found.map(([, f]) => f)), path = paths.size === 1 ? [...paths][0] : "";
+    return [path && found.every(([k]) => k === "create") ? "create" : "edit", /[$`*'"]/.test(path) ? "" : path];
+  }
   function resultText(content) {
     if (typeof content === "string") return content;
     if (Array.isArray(content)) return content.map((c) => (c && c.text) || "").join("\n");
@@ -119,10 +164,20 @@
   function claudeSteps(events, initialFiles) {
     const known = new Set(initialFiles || []);
     const created = new Set(), pending = new Map(), order = [], checkRows = [];
-    let checks = 0;
+    let checks = 0, cwd = null;
+    const edited = (name, path) => {
+      const rel = path.split("/").pop();
+      const isKnown = [...known].some((f) => f && (path === f || path.endsWith("/" + f)));
+      let action;
+      if (name === "Write" && !isKnown && !created.has(rel)) { created.add(rel); action = "create"; }
+      else action = path && (isTestFile(path) || created.has(rel)) ? "edit_test" : "edit";
+      known.add(path);
+      return { action, label: `${action === "create" ? "Create" : "Edit"} ${rel || "a file"}` };
+    };
     for (const ev of events) {
       if (ev.isSidechain || ev.parent_tool_use_id) continue;                      // a subagent's calls
       if (!["user", "assistant"].includes(ev.type || "user")) continue;           // api-request-blob repeats earlier calls
+      cwd = cwd || ev.cwd;
       const msg = ev.message || {};
       const content = Array.isArray(msg.content) ? msg.content : [];
       for (const b of content) {
@@ -135,14 +190,12 @@
           else if (["Read", "NotebookRead"].includes(name)) { action = "view"; label = `Read ${basename(inp.file_path || inp.notebook_path)}`; known.add(String(inp.file_path || "").replace(/\\/g, "/")); }
           else if (["Edit", "MultiEdit", "Write", "NotebookEdit"].includes(name)) {
             const path = String(inp.file_path || inp.notebook_path || "").replace(/\\/g, "/");
-            const rel = path.split("/").pop();
-            const isKnown = [...known].some((f) => f && (path === f || path.endsWith("/" + f)));
-            if (name === "Write" && !isKnown && !created.has(rel)) { created.add(rel); action = "create"; label = `Create ${rel}`; }
-            else if (isTestFile(path) || created.has(rel)) { action = "edit_test"; label = `Edit ${rel}`; }
-            else { action = "edit"; label = `Edit ${rel}`; }
-            known.add(path);
+            ({ action, label } = edited(name, path));
           }
-          else if (name === "Bash") { const cmd = String(inp.command || ""); action = bashAction(cmd); label = `Run ${short(labelCommand(cmd), 44)}`; }
+          else if (name === "Bash") { const cmd = String(inp.command || ""); action = bashAction(cmd); label = `Run ${short(labelCommand(cmd), 44)}`;
+            const wrote = action === "run_tests" ? null : shellEdit(cmd, cwd);
+            if (wrote) ({ action, label } = edited(wrote[0] === "create" ? "Write" : "Edit", wrote[1]));
+          }
           if (action && !pending.has(b.id)) { pending.set(b.id, { action, label, error: false, detail: short(JSON.stringify(inp), 200) }); order.push(b.id); }
         } else if (b.type === "tool_result" && pending.has(b.tool_use_id)) {
           const s = pending.get(b.tool_use_id), txt = resultText(b.content);

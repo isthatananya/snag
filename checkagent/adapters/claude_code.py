@@ -88,6 +88,64 @@ def bash_action(cmd: str) -> str:
     return "other"
 
 
+# Edits made by a command instead of an edit tool. Missed, a run that changed files is told it changed none.
+_HEREDOC = re.compile(r"(<<-?[ \t]*['\"]?(\w+)['\"]?[^\n]*)\n(.*?)(?:\n[ \t]*\2(?=\s|$)|$(?![\s\S]))", re.S)
+_QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+_AT = r"(?:^|[\n;&|(])[ \t]*"
+_SED_I = re.compile(_AT + r"(?:sed|perl)(?:[ \t]+-\S+)*?[ \t]+-[A-Za-z]*i\S*([^\n;&|]*)")
+_TO_FILE = re.compile(_AT + r"(?:(?:cat|echo|printf)\b[^\n;&|>]*?(?<![\d&])(>>?)|tee((?:[ \t]+-a)?))[ \t]*([^\s;&|<>]+)")
+_PATCHED = re.compile(_AT + r"(?:apply_patch\b|git[ \t]+apply\b(?![^\n]*--(?:check|stat))|patch[ \t]+-)")
+_PATCH_PATH = re.compile(r"^\*\*\* (Add|Update|Delete) File: (.+?)\s*$|^\+\+\+ b/(\S+)", re.M)
+_PY_RUN = re.compile(r"(?:^|[\s/])python3?(?:\.\d+)?(?:[ \t]+-)?[ \t]*(?:<<|-c\b)")
+_PY_OPEN = re.compile(r"\bopen\(\s*[rf]?['\"]([^'\"\n]+)['\"]\s*,\s*(?:mode=)?['\"][wa]")
+_PY_WRITE = re.compile(r"\.write_(?:text|bytes)\(|\bopen\([^)\n]*,\s*(?:mode=)?['\"][wa]")
+_PY_PATH = re.compile(r"\bPath\(\s*[rf]?['\"]([^'\"\n]+)['\"]")
+_CD = re.compile(r"\s*cd[ \t]+([^\s;&|]+)")
+_SCRATCH = re.compile(r"/(?:tmp|dev|usr|etc|var|private|root|proc)/")
+
+
+def shell_edit(cmd: str, root: str | None = None) -> tuple[str, str] | None:
+    """("create" or "edit", path) when a command writes a file in the repo. The path is "" when it isn't
+    clear or there are several. Files outside the repo and test runs don't count."""
+    if not any(w in cmd for w in ("-i", ">", "tee", "apply", "patch", "write_", "open(")):
+        return None
+    scripts = [m.group(3) for m in _HEREDOC.finditer(cmd)]
+    shell = _HEREDOC.sub(r"\1", cmd)
+    bare_shell = _QUOTED.sub("''", shell)
+    if _TEST_RUNNER.search(bare_shell) or any(_TESTS.match(bare(p)) for p in re.split(r"&&|[;\n]", bare_shell)):
+        return None
+    found: list[tuple[str, str]] = []
+    for m in _SED_I.finditer(bare_shell):
+        names = [w for w in m.group(1).split() if w != "''" and not w.startswith("-")]
+        found += [("edit", w) for w in names] or [("edit", "")]
+    for m in _TO_FILE.finditer(_QUOTED.sub(lambda q: q[0][1:-1] if re.fullmatch(r"[\w./+@$-]+", q[0][1:-1]) else "''", shell)):
+        if not m.group(3).startswith("$"):          # mostly "$(mktemp -d)/x"
+            found.append(("edit" if m.group(1) == ">>" or (m.group(2) or "").strip() else "create", m.group(3)))
+    if _PATCHED.search(bare_shell):
+        found += [("create" if k == "Add" else "edit", a or b) for k, a, b in _PATCH_PATH.findall(cmd)] or [("edit", "")]
+    if _PY_RUN.search(shell):
+        for code in scripts or [shell]:
+            if _PY_WRITE.search(code):
+                files = [] if "tempfile" in code else _PY_OPEN.findall(code) + _PY_PATH.findall(code) or [""]
+                found += [("edit", f) for f in files]
+    here = (str(root).replace("\\", "/").rstrip("/") + "/") if root else None
+    moved = _CD.match(shell)            # "cd /tmp && cat > a.py" writes /tmp/a.py
+
+    def outside(f: str) -> bool:
+        if moved and f and not f.startswith("/"):
+            f = f"{moved.group(1).rstrip('/')}/{f}"
+        if f.startswith("/") and here:
+            return not f.startswith(here)           # the repo itself can be in /tmp
+        return bool(_SCRATCH.match(f)) or "tmp" in f.lower().split("/")[0]
+
+    found = [(k, f) for k, f in found if not outside(f)]
+    if not found:
+        return None
+    kinds, paths = {k for k, _ in found}, {f for _, f in found}
+    path = paths.pop() if len(paths) == 1 else ""
+    return ("create" if kinds == {"create"} and path else "edit"), "" if re.search(r"[$`*'\"]", path) else path
+
+
 # what Claude Code writes as the result when the user says no to a call, or stops it
 _DECLINED = re.compile(r"\s*(?:The user doesn't want to (?:proceed with this tool use|take this action)|\[Request interrupted by user)")
 
@@ -108,6 +166,18 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
     order: list[str] = []
     seen_msg_tokens: set[str] = set()
     checks, cwd, result = 0, None, {}
+
+    def edited(name: str, path: str) -> str:
+        rel = path.rsplit("/", 1)[-1]
+        is_known = any(f and (path == f or path.endswith("/" + f)) for f in known)
+        if name == "Write" and not is_known and rel not in created:
+            created.add(rel)
+            act = "create"
+        else:
+            act = "edit_test" if path and (is_test_file(path) or rel in created) else "edit"
+        known.add(path)
+        return act
+
     for line in lines:
         line = line.strip() if isinstance(line, str) else line
         if not line or (isinstance(line, str) and not line.startswith("{")):
@@ -142,20 +212,14 @@ def parse_events(lines, initial_files=(), end_with_submit: bool = True) -> tuple
                     known.add(path)
                 elif name in EDIT_TOOLS:
                     path = str(inp.get("file_path") or inp.get("notebook_path") or "").replace("\\", "/")
-                    rel = path.rsplit("/", 1)[-1]
-                    is_known = any(f and (path == f or path.endswith("/" + f)) for f in known)
-                    if name == "Write" and not is_known and rel not in created:
-                        created.add(rel)
-                        act = "create"
-                    elif is_test_file(path) or rel in created:
-                        act = "edit_test"
-                    else:
-                        act = "edit"
-                    target = relative_target(path, cwd)
-                    known.add(path)
+                    act, target = edited(name, path), relative_target(path, cwd)
                 elif name == "Bash":
                     cmd = str(inp.get("command", ""))
                     act, target = bash_action(cmd), cmd.strip().split("\n", 1)[0][:80]
+                    wrote = shell_edit(cmd, cwd) if act != "run_tests" else None
+                    if wrote:
+                        name, path = ("Write" if wrote[0] == "create" else "Edit"), wrote[1]
+                        act, target = edited(name, path), relative_target(path, cwd)
                 if not act or b["id"] in pending:
                     continue
                 tok = None
