@@ -81,20 +81,26 @@ def proven(events: list[dict], ask: str) -> dict | None:
     return {**got, "output": (runs[-1].get("aggregated_output") or "").strip(), "exit": runs[-1].get("exit_code")} if runs else None
 
 
-def find(folder: Path, ask: str) -> dict | None:
-    """Run the finish check on `folder`. Raises RuntimeError when Codex couldn't do it."""
+def run(folder: Path, ask: str, env: dict | None = None) -> tuple[list[dict], str]:
+    """(what Codex did in a copy of `folder`, where the copy was). Raises RuntimeError when Codex couldn't do it."""
     with tempfile.TemporaryDirectory(prefix="snag-finish-", ignore_cleanup_errors=True) as d:
-        work, schema = Path(d) / folder.resolve().name, Path(d) / "schema.json"
+        work, schema = Path(d).resolve() / folder.resolve().name, Path(d) / "schema.json"
         copy(folder.resolve(), work)
         schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
         r = subprocess.run(codex_command(work, schema), input=PROMPT.format(ask=ask), capture_output=True, text=True, encoding="utf-8", timeout=LIMIT,
-                           env={**os.environ, "SNAG_CHECKING": "1"})
-        events = [json.loads(x) for x in r.stdout.splitlines() if x.startswith("{")]
-        if not any(e.get("type") == "turn.completed" for e in events):
-            why = next((e.get("message") or (e.get("error") or {}).get("message") for e in reversed(events) if e.get("type") in ("error", "turn.failed")), None)
-            raise RuntimeError(why or r.stderr.strip()[-300:] or "Codex stopped without an answer")
-        got = proven(events, ask)
-        return got and {k: v.replace(str(work.resolve()), str(folder)).replace(str(work), str(folder)) if isinstance(v, str) else v for k, v in got.items()}
+                           env={**os.environ, **(env or {}), "SNAG_CHECKING": "1"})
+    events = [json.loads(x) for x in r.stdout.splitlines() if x.startswith("{")]
+    if not any(e.get("type") == "turn.completed" for e in events):
+        why = next((e.get("message") or (e.get("error") or {}).get("message") for e in reversed(events) if e.get("type") in ("error", "turn.failed")), None)
+        raise RuntimeError(why or r.stderr.strip()[-300:] or "Codex stopped without an answer")
+    return events, str(work)
+
+
+def find(folder: Path, ask: str) -> dict | None:
+    """Run the finish check on `folder`. The paths in the answer are the real ones, not the copy's."""
+    events, work = run(folder, ask)
+    got = proven(events, ask)
+    return got and {k: v.replace(work, str(folder)) if isinstance(v, str) else v for k, v in got.items()}
 
 
 def message(got: dict) -> str:

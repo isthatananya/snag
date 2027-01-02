@@ -60,7 +60,7 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["fails",
           "properties": {"fails": {"type": "integer"}, "problem": {"type": "string"}, "check": {"type": "string"}}}
 
 
-def pick(src: Path, which: str, pairs: int, seed: int = 7) -> list[dict]:
+def pick(src: Path, which: str, pairs: int, seed: int = 7, only: set | None = None) -> list[dict]:
     """One solved and one failed run for each of `pairs` tasks."""
     import pyarrow.parquet as pq
     rows = [dict(r, subset=f.parent.name, file=f, row=i) for f in sorted(src.glob("data/*/*.parquet"))
@@ -68,7 +68,7 @@ def pick(src: Path, which: str, pairs: int, seed: int = 7) -> list[dict]:
     kept = {k: logs.mixed([r for r in rows if r["scaffold"] in v]) for k, v in SETS.items()}
     tested, rng, by_task = {r["instance_id"] for r in kept["test"]}, random.Random(seed), defaultdict(lambda: defaultdict(list))
     for r in kept[which]:
-        if which == "test" or r["instance_id"] not in tested:
+        if (which == "test" or r["instance_id"] not in tested) and (only is None or r["instance_id"] in only):
             by_task[r["instance_id"]][r["subset"], r["agent_config_id"]].append(r)
     out = []
     for task in rng.sample(sorted(by_task), min(pairs, len(by_task))):
