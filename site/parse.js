@@ -459,7 +459,7 @@
     return found.has("look") ? [kindOf(found.get("look")), found.get("look")] : ["", null];
   }
   function testsResult(text, runs) {
-    const t = text.replace(ZERO, "");
+    const t = text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(ZERO, "");
     if (outputError(t) || FAIL.test(t) || TESTS_FAILED.test(t) || NOT_FOUND.test(t)) return false;
     return Math.max(...[PASS, TESTS_PASSED].map((re) => (t.match(re) || []).length)) >= runs ? true : null;
   }

@@ -4,15 +4,15 @@
 
 | rule | score (99% range) | failed runs warned | solved runs warned | result |
 |---|---|---|---|---|
-| CA001 edit-reject spiral (live) | +0.1 (-1.9 to +1.6) | 5 of 362 | 1 of 376 | fail |
-| CA002 read loop | -4.0 (-9.1 to +1.2) | 52 of 362 | 71 of 376 | fail |
-| CA003 error echo (live) | +0.1 (-4.8 to +5.4) | 19 of 362 | 18 of 376 | fail |
-| CA004 search spiral | -4.9 (-10.8 to +1.2) | 287 of 362 | 311 of 376 | fail |
-| CA005 unverified submit | +4.2 (-3.4 to +13.3) | 49 of 362 | 34 of 376 | fail |
-| a check failed after the last edit, and 10 steps later nothing has changed | -1.0 (-4.4 to +2.1) | 11 of 362 | 8 of 376 | fail |
-| a test command that worked but ran no tests | +1.6 (-0.4 to +4.6) | 8 of 362 | 5 of 376 | fail |
+| CA001 edit-reject spiral (live) | +0.0 (-2.0 to +1.5) | 4 of 362 | 1 of 376 | fail |
+| CA002 read loop | -3.4 (-8.7 to +1.7) | 49 of 362 | 66 of 376 | fail |
+| CA003 error echo (live) | -0.4 (-6.4 to +5.5) | 19 of 362 | 19 of 376 | fail |
+| CA004 search spiral | -5.8 (-11.4 to -0.4) | 296 of 362 | 319 of 376 | fail |
+| CA005 unverified submit | +3.9 (-4.9 to +13.2) | 47 of 362 | 39 of 376 | fail |
+| a check failed after the last edit, and 10 steps later nothing has changed | -2.2 (-6.0 to +1.1) | 12 of 362 | 16 of 376 | fail |
+| a test command that worked but ran no tests | +0.0 (-0.5 to +0.6) | 1 of 362 | 1 of 376 | fail |
 
-The score is the share of failed runs warned minus the share of solved runs warned, in points. Passing takes 10. The pass marks are in `score.py` and were committed before any rule was scored. CA002, CA004 and CA005 were added afterwards, for completeness; the two new candidates are at the bottom. The scores were run again after each mistake found by reading the runs: the last rule fired on `cargo test | tail`, which hides the tests that ran, and Snag misread crashed, unfinished and merely mentioned test runs. No rule came near 10 in any version.
+The score is the share of failed runs warned minus the share of solved runs warned, in points. Passing takes 10. The pass marks are in `score.py` and were committed before any rule was scored. CA002, CA004 and CA005 were added afterwards, for completeness; the two new candidates are at the bottom. The scores were run again after each mistake found by reading the runs, and once more on the shell reader from #19: Snag had misread crashed, unfinished and merely mentioned test runs. No rule came near 10 in any version.
 
 This measures whether a light predicts failure. It does not measure whether the warning helps the agent once it is stuck.
 
@@ -22,21 +22,22 @@ Probably not one built from the same facts. `detector.py` learns from 7,441 runs
 
 | the model sees | failed run ranked first (99% range) |
 |---|---|
-| the run up to step 10 | 0.501 (0.476 to 0.526) |
-| up to step 20 | 0.489 (0.464 to 0.516) |
-| up to step 30 | 0.490 (0.466 to 0.515) |
-| up to step 50 | 0.513 (0.482 to 0.542) |
-| up to step 80 | 0.538 (0.494 to 0.580) |
-| the whole run | 0.545 (0.517 to 0.575) |
+| the run up to step 10 | 0.508 (0.486 to 0.530) |
+| up to step 20 | 0.494 (0.472 to 0.518) |
+| up to step 30 | 0.490 (0.466 to 0.513) |
+| up to step 50 | 0.490 (0.459 to 0.522) |
+| up to step 80 | 0.504 (0.462 to 0.547) |
+| the whole run | 0.544 (0.515 to 0.573) |
 | size and files of the final patch | 0.591 (0.550 to 0.631) |
 
-With a weak clue planted at step 30 it reaches 0.620, so a real signal of that size would have shown. It can't see what the code says: whether the change does what was asked.
+With a weak clue planted at step 30 it reaches 0.638, so a real signal of that size would have shown. It can't see what the code says: whether the change does what was asked.
 
 ## Can a model tell by reading the change?
 
 Not well enough. In a pilot on 20 pairs from other setups, Codex read the request and the final change without running anything (`reader.py`). It ranked the failed run first 72% of the time. At its best threshold it warned in 12 of 20 failed runs and 5 of 20 solved ones; the limit is 15% of solved runs. Its reasons were often confident and wrong. The `test` pairs were not read.
 
-So `checkagent finish` runs the work and speaks only when a command it ran backs the problem. 
+So `checkagent finish` runs the work and speaks only when a command it ran backs the problem.
+
 ## Does running the work tell?
 
 **Not yet: it holds nearly everything.** On real projects (`real.py`), the finish check held 5 of 7 failed runs and 4 of 5 solved ones. The rule written down beforehand allowed 2 solved runs out of 11, so it has failed. It was stopped after 12 of the 22 runs. These pairs are now for developing the check, not for scoring it.

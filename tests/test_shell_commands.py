@@ -24,3 +24,7 @@ def test_long_output_is_read_quickly(out):
     t = time.perf_counter()
     claude(bash("pytest; " * 300, out))
     assert time.perf_counter() - t < 2
+
+
+def test_a_coloured_pass_is_a_pass():
+    assert [s.token for s in claude(bash("pytest -q | tail -3", "\x1b[32m\x1b[1m243 passed\x1b[0m in 2s"))] == ["run_tests"]

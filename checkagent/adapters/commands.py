@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 
 from ..grammar import _FAIL, _PASS
-from .base import _ZERO, output_error
+from .base import _ANSI, _ZERO, output_error
 from .shell import Command, read_commands
 
 _RUNNERS = {"pytest", "py.test", "tox", "nox", "nosetests", "trial", "runtests", "vitest", "jest", "mocha", "rspec", "phpunit", "ctest"}
@@ -189,7 +189,7 @@ def call_action(commands: list[Command]) -> tuple[str, Command | None]:
 
 def tests_result(text: str, runs: int) -> bool | None:
     """Did the tests pass? None: the text doesn't say so for each of the `runs`, and one of them may have failed unseen."""
-    text = _ZERO.sub("", text)
+    text = _ZERO.sub("", _ANSI.sub("", text))           # a colour code runs into the number: "\x1b[1m243 passed"
     if output_error(text) or _FAIL.search(text) or _TESTS_FAILED.search(text) or _NOT_FOUND.search(text):
         return False
     return True if max(len(x.findall(text)) for x in (_PASS, _TESTS_PASSED)) >= runs else None
