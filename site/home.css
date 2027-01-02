@@ -535,13 +535,10 @@ details p {
   font-weight: 475;
 }
 .samples button:before {
-  background: var(--amber);
+  background: var(--green);
 }
 .samples button:first-child:before {
   background: var(--red);
-}
-.samples button:nth-child(2):before {
-  background: var(--green);
 }
 .samples button:after {
   content: "→";

@@ -14,9 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from checkagent.check import check
+from checkagent.check import check, check_all
 from checkagent.grammar import walk_actions, walk_messages
 from checkagent.adapters.claude_code import ClaudeCodeAdapter
+from checkagent.lights import every_state
 from checkagent.live import tokens_from_stream
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,12 +37,16 @@ process.stdout.write(JSON.stringify(out));
 """
 
 
-def run_js(files):
+def cluster_js():
     # cluster.js expects a browser; give it a stub document so only the pure functions load.
     stub = ROOT / "tests" / "fixtures" / "_cluster_node.js"
     src = (ROOT / "site" / "cluster.js").read_text(encoding="utf-8")
     stub.write_text("global.document = {createElementNS(){return {setAttribute(){}, appendChild(){}}}};\n" + src, encoding="utf-8")
-    r = subprocess.run([NODE, "-e", JS, str(ROOT / "site" / "parse.js"), str(stub)], input=json.dumps([str(f) for f in files]),
+    return stub
+
+
+def run_js(files):
+    r = subprocess.run([NODE, "-e", JS, str(ROOT / "site" / "parse.js"), str(cluster_js())], input=json.dumps([str(f) for f in files]),
                        capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(r.stdout)
 
@@ -67,6 +72,16 @@ def test_claude_code_transcripts_match_python():
         assert [s.token for s in ClaudeCodeAdapter().parse(f)] == got["tokens"], f.name
 
 
+def test_the_browser_gives_every_state_the_same_light():
+    runs = list(every_state().values())
+    js = r"""global.window = {}; require(process.argv[1]); const fs = require('fs');
+    const atlas = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+    process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map((t) => window.CA.check(atlas, t).light)));"""
+    r = subprocess.run([NODE, "-e", js, str(cluster_js()), str(ROOT / "site" / "data" / "atlas.json")], input=json.dumps(runs),
+                       capture_output=True, text=True, encoding="utf-8", check=True)
+    assert json.loads(r.stdout) == [v["light"] for v in check_all(runs)]
+
+
 def test_swe_agent_trajectories_match_python(tmp_path):
     files = []
     with gzip.open(ROOT / "tests" / "fixtures" / "swe_runs.jsonl.gz", "rt", encoding="utf-8") as fh:
@@ -81,3 +96,13 @@ def test_swe_agent_trajectories_match_python(tmp_path):
         assert js[str(p)]["tokens"] == py, r["id"]
         if py:
             assert js[str(p)]["key"] == walk_actions(py)[-1]
+
+
+def test_a_session_without_tool_calls_is_not_read_as_pasted_commands(tmp_path):
+    f = tmp_path / "s.jsonl"
+    rows = [{"type": r, "sessionId": "s", "message": {"role": r, "content": "hello"}} for r in ("user", "assistant")]
+    f.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    one = tmp_path / "one.jsonl"
+    one.write_text(json.dumps(rows[0]), encoding="utf-8")
+    for got in run_js([f, one]).values():
+        assert (got["format"], got["tokens"]) == ("Claude Code session", ["submit"])

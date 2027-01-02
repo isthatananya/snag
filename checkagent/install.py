@@ -1,4 +1,5 @@
-"""python -m checkagent install claude-code [--mcp] [--scope user|project|local] [--dry-run]
+"""python -m checkagent install claude-code [--finish-check] [--goal-check] [--dry-run] [--uninstall]
+python -m checkagent install claude-code --mcp [--scope user|project|local] [--dry-run] [--uninstall]
 python -m checkagent install codex [--goal-check] [--dry-run] [--uninstall]
 
 Default: a hook in <config>/settings.json (checkagent/hook_start.py) on three events: PostToolUse,
@@ -6,6 +7,9 @@ PostToolUseFailure (failed calls) and PostToolBatch (calls rejected before they 
 unless a proven rule fires (CA001 or CA003), and then adds at most 4 lines to the agent's context. No tool
 calls and no extra turns: on bench v2 an earlier, more talkative version added about 1% input tokens, against
 about 60% for the MCP route (results/token_overhead.json).
+
+--finish-check (opt-in): one more event, Stop. When Claude Code is about to finish work that changed files, Codex runs
+that work in a copy and Snag passes on a check that fails (checkagent/finish.py). One Codex session per request.
 
 --mcp (opt-in): the three tools instead, so the agent can ask on demand.
   1. claude mcp add checkagent --scope user -e PYTHONPATH=<repo> -- <python> -m checkagent mcp
@@ -80,45 +84,70 @@ def _drop_ours(hooks: dict) -> bool:
     return found
 
 
+def _load(settings: Path) -> dict:
+    """The settings as they are, or SystemExit with a reason: we must not guess at a file we can't read."""
+    if not settings.exists():
+        return {}
+    try:
+        cfg = json.loads(settings.read_text(encoding="utf-8"))
+    except ValueError as e:         # comments and trailing commas are the usual cause
+        raise SystemExit(f"{settings} isn't plain JSON ({e}). Nothing was changed. Fix that line, then run this again.")
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("hooks", {}), dict):
+        raise SystemExit(f"{settings} doesn't look like a settings file. Nothing was changed.")
+    return cfg
+
+
 def _save(settings: Path, cfg: dict) -> None:
-    """Keep the file's line endings, so the diff shows only what changed."""
-    crlf = settings.exists() and b"\r\n" in settings.read_bytes()
-    text = json.dumps(cfg, indent=2, ensure_ascii=False) + "\n"
-    settings.write_text(text, encoding="utf-8", newline="\r\n" if crlf else "\n")
+    """Keep the file's line endings, so the diff shows only what changed, and a copy of what was there."""
+    settings = settings.resolve()       # dotfiles are often symlinks: replace the file, not the link
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    tmp = settings.with_name(settings.name + ".snag-tmp")
+    crlf = False
+    try:
+        if settings.exists():
+            crlf = b"\r\n" in settings.read_bytes()
+            shutil.copy2(settings, tmp)     # so the new file keeps the old one's permissions
+            shutil.copy2(settings, settings.with_name(settings.name + ".snag-backup"))
+        tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\r\n" if crlf else "\n")
+        os.replace(tmp, settings)           # a crash leaves the old file or the new one, never half of one
+    except OSError as e:
+        tmp.unlink(missing_ok=True)
+        raise SystemExit(f"Could not save {settings} ({e.strerror or e}). Nothing was changed.")
 
 
-def add_hook(settings: Path, dry_run: bool = False, goal_check: bool = False) -> dict:
+OPTIONS = {"goal_check": "SNAG_GOAL_CHECK", "finish_check": "SNAG_FINISH_CHECK"}
+
+
+def add_hook(settings: Path, dry_run: bool = False, **options: bool) -> dict:
     """Merge the hook into a Claude Code settings.json, replacing any earlier install and keeping everything else.
 
-    The goal check is on only if this install asks for it, so a plain install turns off an earlier one."""
-    cfg = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
+    An option is on only if this install asks for it, so a plain install turns off an earlier one."""
+    cfg = _load(settings)
     hooks = cfg.setdefault("hooks", {})
     _drop_ours(hooks)
     for event in EVENTS:
         entry = {"hooks": [hook_entry()]}
         hooks.setdefault(event, []).append(entry if event == "PostToolBatch" else {"matcher": "*", **entry})
-    if goal_check:
-        cfg.setdefault("env", {})["SNAG_GOAL_CHECK"] = "1"
-    elif "SNAG_GOAL_CHECK" in cfg.get("env", {}):
-        del cfg["env"]["SNAG_GOAL_CHECK"]
-        if not cfg["env"]:
-            del cfg["env"]
+    if options.get("finish_check"):
+        hooks.setdefault("Stop", []).append({"hooks": [{**hook_entry(), "timeout": 440}]})
+    env = {k: v for k, v in cfg.pop("env", {}).items() if k not in OPTIONS.values()}
+    env |= {name: "1" for option, name in OPTIONS.items() if options.get(option)}
+    if env:
+        cfg["env"] = env
     if not dry_run:
-        settings.parent.mkdir(parents=True, exist_ok=True)
         _save(settings, cfg)
     return cfg
 
 
 def remove_hook(settings: Path) -> bool:
     """Take out only what add_hook put in. True if there was anything to remove."""
-    if not settings.exists():
-        return False
-    before = settings.read_text(encoding="utf-8")
-    cfg = json.loads(before)
+    cfg = _load(settings)
     found = _drop_ours(cfg.get("hooks", {}))
-    if not found and "SNAG_GOAL_CHECK" not in cfg.get("env", {}):
+    ours = [k for k in cfg.get("env", {}) if k in OPTIONS.values()]
+    if not found and not ours:
         return False
-    cfg.get("env", {}).pop("SNAG_GOAL_CHECK", None)
+    for k in ours:
+        del cfg["env"][k]
     for k in ("hooks", "env"):
         if k in cfg and not cfg[k]:
             del cfg[k]
@@ -144,14 +173,13 @@ def codex_command(goal_check: bool = False) -> str:
 
 def add_codex_hook(path: Path, dry_run: bool = False, goal_check: bool = False) -> dict:
     """Merge into Codex's hooks.json, replacing an earlier install and keeping everything else."""
-    cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    cfg = _load(path)
     hooks = cfg.setdefault("hooks", {})
     _drop_ours(hooks)
     entry = {"type": "command", "command": codex_command(goal_check), "timeout": 30}
     for event, matcher in (("PreToolUse", "^apply_patch$"), ("PostToolUse", "^(Bash|apply_patch)$")):
         hooks.setdefault(event, []).append({"matcher": matcher, "hooks": [dict(entry)]})
     if not dry_run:
-        path.parent.mkdir(parents=True, exist_ok=True)
         _save(path, cfg)
     return cfg
 
@@ -177,20 +205,48 @@ def codex(a) -> int:
     return 0
 
 
+def remove_mcp(scope: str) -> bool:
+    """Undo --mcp: the server, and the skill files we copied. True if there was anything to remove."""
+    claude = shutil.which("claude")
+    found = bool(claude) and subprocess.run([claude, "mcp", "remove", "checkagent", "--scope", scope],
+                                            capture_output=True, text=True).returncode == 0
+    dest = config_dir() / "skills" / "check-agent"
+    for f in SKILL.iterdir():
+        if (dest / f.name).is_file():
+            (dest / f.name).unlink()
+            found = True
+    if dest.is_dir() and not any(dest.iterdir()):       # the user may keep files of their own there
+        dest.rmdir()
+    return found
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="checkagent install")
     ap.add_argument("target", choices=["claude-code", "codex"])
-    ap.add_argument("--scope", default="user", choices=["user", "project", "local"])
+    ap.add_argument("--scope", default="user", choices=["user", "project", "local"], help="for --mcp only; the hook is always for your user")
     ap.add_argument("--mcp", action="store_true", help="opt in to the MCP server and skill instead of the hook")
     ap.add_argument("--hook", action="store_true", help=argparse.SUPPRESS)  # the default; kept for old docs
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--goal-check", action="store_true", help="experimental and not ready: also compare edits with your request (off unless you pass this)")
-    ap.add_argument("--uninstall", action="store_true", help="remove the hook and the goal check setting")
+    ap.add_argument("--finish-check", action="store_true", help="experimental: when Claude Code is about to finish, have Codex run the work and pass on a check "
+                    "that fails. One Codex session each time, from your allowance, and Codex sends the code it reads to OpenAI")
+    ap.add_argument("--uninstall", action="store_true", help="remove the hook and the goal check setting, or with --mcp the server and skill")
     a = ap.parse_args(argv)
+    if a.uninstall and a.dry_run:
+        ap.error("--dry-run only works for installing")
+    if a.finish_check and (a.target != "claude-code" or a.mcp):
+        ap.error("--finish-check is for the claude-code hook")
+    if a.finish_check and not a.uninstall and not shutil.which("codex"):
+        ap.error("--finish-check needs the codex command, signed in")
     if a.target == "codex":
         if a.mcp or a.scope != "user":
             ap.error("--mcp and --scope are for claude-code")
         return codex(a)
+    if a.scope != "user" and not a.mcp:
+        ap.error("--scope works only with --mcp. The hook holds paths on this machine, so it goes in your user settings")
+    if a.uninstall and a.mcp:
+        print("removed Snag's MCP server and skill" if remove_mcp(a.scope) else "no MCP server or skill to remove")
+        return 0
     if a.uninstall:
         settings = config_dir() / "settings.json"
         print(f"removed Snag from {settings}" if remove_hook(settings) else f"nothing to remove in {settings}")
@@ -205,11 +261,15 @@ def main(argv=None) -> int:
         e = hook_entry()
         print(f"add hook to {settings} for {', '.join(EVENTS)}: {' '.join([e['command'], *e['args']])}")
         print(f"goal check: {'on (experimental, not ready)' if a.goal_check else 'off'}")
-        add_hook(settings, a.dry_run, a.goal_check)
+        if a.finish_check:
+            print("finish check: on (experimental). Each finished request runs one Codex session from your allowance, and Codex sends the code it reads to OpenAI")
+        add_hook(settings, a.dry_run, goal_check=a.goal_check, finish_check=a.finish_check)
         if not a.dry_run:
             from .lights import build
             build()
-            print("done. Claude Code will add at most 4 lines to the agent's context, and only when it repeats an error or its edits keep failing.")
+            if a.finish_check:
+                print("When a request is finished, Claude Code waits for the check: about 15 seconds on a small project, never more than 7 minutes.")
+            print("done. While it works, Claude Code will add at most 4 lines to the agent's context, and only when it repeats an error or its edits keep failing.")
             print("Check that it works: python -m checkagent doctor")
         return 0
     from importlib.util import find_spec

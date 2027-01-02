@@ -57,12 +57,22 @@ def words(entry: dict) -> list[str]:
     return shlex.split(entry["command"].removeprefix("& ").replace("''", "'\\''"))
 
 
+def last_error(path: str) -> tuple[str, str] | None:
+    """(when, what) from the file the hook keeps its latest failure in."""
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return None
+    return (lines[0], lines[-1]) if lines else None
+
+
 def try_hook(entry: dict, make) -> tuple[bool, str]:
     """Send three failing calls. (quiet twice, then warned; what it said or why it didn't)"""
     cmd = words(entry)
     said = []
     with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "SNAG_LOG": os.path.join(tmp, "log.jsonl"), "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp}
+        env = {**os.environ, "SNAG_LOG": os.path.join(tmp, "log.jsonl"), "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp,
+               "SNAG_TRIAL": "0"}
         log = Path(tmp) / "session.jsonl"
         for i in (1, 2, 3):
             lines, ev = make(i)
@@ -76,9 +86,10 @@ def try_hook(entry: dict, make) -> tuple[bool, str]:
             if r.returncode:
                 return False, f"the hook command failed: {(r.stderr.strip().splitlines() or ['no message'])[-1]}"
             said.append(json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else "")
+        error = last_error(os.path.join(tmp, "last-error.txt"))
     if WANT in said[2] and not any("same error" in s for s in said[:2]):
         return True, said[2]
-    return False, "it ran, but gave no warning on the third identical error"
+    return False, "it ran, but gave no warning on the third identical error" + (f": {error[1]}" if error else "")
 
 
 def doctor() -> int:
@@ -100,6 +111,8 @@ def doctor() -> int:
         print("\n".join("             " + x for x in text.splitlines()))
         if works and name == "codex":
             print("           Codex also needs your trust: start codex, type /hooks and trust Snag's two hooks.")
+    if failure := last_error(hook.error_file()):
+        print(f"\nlast hook failure, {failure[0]}: {failure[1]}\n           details in {hook.error_file()}")
     if not found:
         print("\nInstall it with: python -m checkagent install claude-code   (or codex)")
         return 1
@@ -120,7 +133,7 @@ def show_log(argv=None) -> int:
         print("No warnings yet. Snag stays quiet while a run looks fine. To check that it works: python -m checkagent doctor")
         return 0
     for r in rows[-20:]:
-        print(f"{r['time']}  {r['agent']}  {r['folder']}")
+        print(f"{r['time']}  {r['agent']}  {r['folder']}" + ("" if r.get("shown", True) else "  (trial: not shown to the agent)"))
         print("\n".join("  " + x for x in r["text"].splitlines()) + "\n")
     print(f"{len(rows)} warning{'s' * (len(rows) != 1)} in {path}" + (", last 20 shown" if len(rows) > 20 else ""))
     return 0

@@ -1,12 +1,11 @@
 """checkagent report: in-memory lights match query 09; summary and --fail-on gate."""
 import json
-import random
 from pathlib import Path
 
 import pytest
 
-from checkagent.check import check
-from checkagent.grammar import walk_actions
+from checkagent.check import check_all
+from checkagent.lights import every_state
 from checkagent.report import AtlasLights, check_thresholds, main
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,19 +18,8 @@ def lights():
 
 
 def test_lights_match_query_09(lights):
-    import pyarrow.parquet as pq
-    rows = pq.read_table(ROOT / "data" / "paths.parquet", columns=["steps"]).column("steps").to_pylist()
-    rng = random.Random(11)
-    seen = set()
-    for steps in rng.sample(rows, 150):
-        pre = steps[: rng.randint(1, len(steps))]
-        key = walk_actions(pre)[-1]
-        if key in seen:
-            continue
-        seen.add(key)
-        assert lights.light(key)[0] == check(pre)["light"], key
-    for toks in (["run_tests", "edit!", "run_tests"], ["create", "edit_test!", "run_repro"], ["other"] * 3):
-        assert lights.light(walk_actions(toks)[-1])[0] == check(toks)["light"]
+    for v in check_all(list(every_state().values())):
+        assert lights.light(v["state"]) == v["light"], v["state"]
 
 
 def test_report_json_and_gate(tmp_path, capsys):

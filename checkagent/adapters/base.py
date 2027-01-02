@@ -79,13 +79,14 @@ def state_keys(steps: list[Step]) -> list[str]:
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 _ZERO = re.compile(r"(?<![\d.,])0 (?:failed|errors?)\b", re.I)
-_GO_FAIL = re.compile(r"^\s*--- FAIL: ", re.M)
+_FAIL_LINE = re.compile(r"^\s*--- FAIL: |^INTERNALERROR> ", re.M)
 
 
 def output_error(text: str) -> bool:
-    """The grammar's has_error, minus counts of zero ("12 passed, 0 failed"), plus Go's "--- FAIL: TestAdd". For live agents' logs only:
-    the graphs were built with has_error, so the SWE-agent adapter keeps it."""
-    return has_error(_ZERO.sub("", text or "")) or bool(_GO_FAIL.search(text or ""))
+    """The grammar's has_error, minus counts of zero ("12 passed, 0 failed"), plus Go's "--- FAIL: TestAdd" and a crashed pytest,
+    which "| tail" turns into exit 0. For live agents' logs only: the graphs were built with has_error, so the SWE-agent
+    adapter keeps it."""
+    return has_error(_ZERO.sub("", text or "")) or bool(_FAIL_LINE.search(text or ""))
 
 
 _FAILS = re.compile(r"\b(\d+) (?:failed|failing|fail|errors?)\b|\b(?:failures|errors)[=:] ?(\d+)", re.I)
@@ -189,7 +190,8 @@ def error_line(text: str, root: str | None = None, limit: int | None = 110) -> s
 
     Paths under `root` become repo-relative; any other absolute path is cut to the file name.
     """
-    line = _pick_error_line(_ANSI.sub("", text or "").replace("\r", ""))
+    text = re.sub(r"^INTERNALERROR> ?", "", _ANSI.sub("", text or "").replace("\r", ""), flags=re.M)
+    line = _pick_error_line(text)
     if not line:
         return None
     if root:

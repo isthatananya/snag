@@ -2,6 +2,7 @@
 
   check     the light for a run so far           (checkagent/check.py)
   report    lights and rule hits for a batch     (checkagent/report.py)
+  finish    run finished work against its request (checkagent/finish.py)
   rules     eval | list                          (checkagent/rules.py)
   install   claude-code | codex                  (checkagent/install.py)
   doctor    is it installed, and does it warn?   (checkagent/doctor.py)
@@ -18,6 +19,8 @@ def main() -> int:
         from .check import main as m
     elif cmd == "report":
         from .report import main as m
+    elif cmd == "finish":
+        from .finish import main as m
     elif cmd == "rules":
         from .rules import main as m
     elif cmd == "install":

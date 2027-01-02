@@ -1,7 +1,7 @@
 """checkagent check: the check-engine light for a partial agent run.
 
 Give it the run so far, get back the atlas verdict: the state the run is in,
-its within-task advantage with a 95% CI, the light (green / amber / red), and
+its within-task advantage with a 95% CI, the light (green / amber / red / unknown), and
 what runs that reached the same state did next, ranked by advantage. It prints
 the Cypher it ran. The verdict is computed by queries/09_check_me.cypher inside
 Relate; no model is involved.
@@ -33,6 +33,8 @@ QUERY = ROOT / "queries" / "09_check_me.cypher"
 
 LIGHT = {"green": "\033[32m", "amber": "\033[33m", "red": "\033[31m", "unknown": "\033[90m"}
 RESET = "\033[0m"
+# What both red states in the atlas have in common (tests/test_check.py checks it).
+RED = "finished without editing source: under 5% of runs that did this solved the task"
 
 
 def tokens_from(obj) -> list[str]:
@@ -91,14 +93,14 @@ def render(v: dict, color: bool = True) -> str:
     c, r = (LIGHT[v["light"]], RESET) if color else ("", "")
     lines = [f"{c}[{v['light'].upper()}]{r}  after {v['steps']} steps: {v['state']}",
              f"  {v.get('meaning') or 'state not in atlas'}"]
-    if v["light_from"] == "state":
+    if v["enough_runs"]:
         lo, hi = v["adv_ci95"]
         lines.append(f"  odds vs this task's base rate: {pct(v['adv_vs_task_base_rate'])}"
                      f"  (95% CI {pct(lo)} .. {pct(hi)}; {v['runs_seen']} runs, {v['tasks_seen']} tasks)")
     else:
-        lines.append(f"  rare state; milestone-level estimate: {pct(v['milestone_adv'])}")
+        lines.append("  not enough runs here to tell")
     if v["light"] == "red":
-        lines.append("  point of no return: under 5% of runs that got here ever resolved")
+        lines.append(f"  {RED}")
     if v["best_next"]:
         lines.append("  what runs that got here did next (best first):")
         for m in v["best_next"]:
