@@ -25,8 +25,15 @@ NOTHING = re.compile(r"no tests ran|collected 0 items|\bran 0 tests|no tests to 
 SOMETHING = re.compile(r"\b[1-9]\d* (?:passed|failed|passing|failing)\b|\bran [1-9]\d* tests?|running [1-9]\d* tests?|^ok\s+\S+\s+\(?[\w.]+\)?[ \t]*$|^--- (?:PASS|FAIL)|tests run: [1-9]", re.I | re.M)
 
 
-def ran_nothing(output: str) -> bool:
-    return bool(NOTHING.search(output)) and not SOMETHING.search(output)
+FILTERED = re.compile(r"\|\s*(?:tail|head|grep|rg|sed|awk)\b")
+PYTEST_NONE = re.compile(r"no tests ran|collected 0 items", re.I)
+
+
+def ran_nothing(output: str, command: str = "") -> bool:
+    """With "cargo test | tail -5" all that shows is the empty doc tests, so a filtered output only counts
+    when it is pytest's own last line."""
+    nothing = PYTEST_NONE if FILTERED.search(command) else NOTHING
+    return bool(nothing.search(output)) and not SOMETHING.search(output)
 
 
 class EmptyTests:
@@ -35,7 +42,7 @@ class EmptyTests:
 
     @staticmethod
     def detect(steps):
-        return [i for i, s in enumerate(steps) if s.action == "run_tests" and not s.error and ran_nothing(s.output)]
+        return [i for i, s in enumerate(steps) if s.action == "run_tests" and not s.error and ran_nothing(s.output, s.command)]
 
 
 CANDIDATES = [NoSecondFix, EmptyTests]

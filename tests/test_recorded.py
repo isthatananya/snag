@@ -87,3 +87,28 @@ def test_ran_nothing(out, empty):
     s = Step("run_tests")
     s.output = out
     assert bool(EmptyTests.detect([s])) == empty
+
+
+def test_a_filtered_output_hides_the_tests_that_ran():
+    doc = "   Doc-tests shop\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed"
+    assert ran_nothing(doc, "cargo test") and not ran_nothing(doc, "cargo test 2>&1 | tail -5")
+    assert ran_nothing("no tests ran in 0.04s", "pytest tests/a.py | tail -30")
+
+
+def test_a_shell_only_agent_reads_back_as_its_steps():
+    import detector
+    from checkagent.adapters.claude_code import parse_events
+    did = [("open a.py 10", "x"), ("# fix it\nedit 3:4 << 'EOF'\nx = 1\nEOF", ""), ("cd /shop && edit --file b.py 1:1 << 'EOF'\ny\nEOF", ""), ("pytest -q", "1 failed"), ("submit", "")]
+    events = [e for i, (c, out) in enumerate(did) for e in (call(str(i), "bash_terminal", command=c), result(str(i), out, "error" if "failed" in out else "success"))]
+    steps = parse_events(detector.as_claude({"repo": "me/shop"}, events), end_with_submit=False)[0]
+    assert [(s.token, s.target) for s in steps] == [("view", "a.py"), ("edit", "a.py"), ("edit", "b.py"), ("run_tests!", "pytest -q")]
+    assert len(detector.shape(steps)) == len(detector.shape([]))
+
+
+def test_the_published_table_is_the_saved_result():
+    here = Path(score.__file__).parent
+    text = (here / "README.md").read_text(encoding="utf-8")
+    for s in (r["all"] for r in json.loads((here / "scores.json").read_text()).values()):
+        assert f"| {s['points']:+} ({s['ci99'][0]:+} to {s['ci99'][1]:+}) | {s['warned_failed']} of {s['failed']} | {s['warned_solved']} of {s['solved']} | fail |" in text and not s["passed"]
+    for r in json.loads((here / "detector.json").read_text())["results"]:
+        assert f"| {r['right']:.3f} ({r['ci99'][0]:.3f} to {r['ci99'][1]:.3f}) |" in text

@@ -1,0 +1,266 @@
+{
+ "CA001": {
+  "name": "edit-reject spiral",
+  "all": {
+   "points": 0.1,
+   "ci99": [
+    -1.9,
+    1.6
+   ],
+   "warned_failed": 5,
+   "failed": 362,
+   "warned_solved": 1,
+   "solved": 376,
+   "median_left": 0.44,
+   "timer_step": 125,
+   "timer_points": -0.1,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "claude-code": {
+   "points": 0.0,
+   "ci99": [
+    -3.0,
+    2.2
+   ],
+   "warned_failed": 4,
+   "failed": 216,
+   "warned_solved": 1,
+   "solved": 217,
+   "median_left": 0.5,
+   "timer_step": 126,
+   "timer_points": 0.0,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  },
+  "codex": {
+   "points": 0.4,
+   "ci99": [
+    0.0,
+    1.6
+   ],
+   "warned_failed": 1,
+   "failed": 146,
+   "warned_solved": 0,
+   "solved": 159,
+   "median_left": 0.44,
+   "timer_step": 75,
+   "timer_points": -0.4,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  }
+ },
+ "CA003": {
+  "name": "error echo",
+  "all": {
+   "points": 0.1,
+   "ci99": [
+    -4.8,
+    5.4
+   ],
+   "warned_failed": 19,
+   "failed": 362,
+   "warned_solved": 18,
+   "solved": 376,
+   "median_left": 0.51,
+   "timer_step": 97,
+   "timer_points": -0.2,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "claude-code": {
+   "points": 0.6,
+   "ci99": [
+    -6.1,
+    8.4
+   ],
+   "warned_failed": 16,
+   "failed": 216,
+   "warned_solved": 12,
+   "solved": 217,
+   "median_left": 0.53,
+   "timer_step": 105,
+   "timer_points": -2.0,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "codex": {
+   "points": -0.8,
+   "ci99": [
+    -7.0,
+    5.6
+   ],
+   "warned_failed": 3,
+   "failed": 146,
+   "warned_solved": 6,
+   "solved": 159,
+   "median_left": 0.33,
+   "timer_step": 55,
+   "timer_points": 1.0,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  }
+ },
+ "no-second-fix": {
+  "name": "a check failed after the last edit, and 10 steps later nothing has changed",
+  "all": {
+   "points": -1.2,
+   "ci99": [
+    -4.5,
+    1.6
+   ],
+   "warned_failed": 7,
+   "failed": 362,
+   "warned_solved": 6,
+   "solved": 376,
+   "median_left": 0.4,
+   "timer_step": 121,
+   "timer_points": -1.8,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "claude-code": {
+   "points": -1.8,
+   "ci99": [
+    -6.8,
+    2.4
+   ],
+   "warned_failed": 7,
+   "failed": 216,
+   "warned_solved": 6,
+   "solved": 217,
+   "median_left": 0.4,
+   "timer_step": 121,
+   "timer_points": -2.7,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "codex": {
+   "points": 0.0,
+   "ci99": [
+    0.0,
+    0.0
+   ],
+   "warned_failed": 0,
+   "failed": 146,
+   "warned_solved": 0,
+   "solved": 159,
+   "median_left": null,
+   "timer_step": 106,
+   "timer_points": 0.0,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": false,
+    "beats_timer": false
+   },
+   "passed": false
+  }
+ },
+ "empty-tests": {
+  "name": "a test command that worked but ran no tests",
+  "all": {
+   "points": 0.8,
+   "ci99": [
+    -1.6,
+    3.7
+   ],
+   "warned_failed": 14,
+   "failed": 362,
+   "warned_solved": 13,
+   "solved": 376,
+   "median_left": 0.38,
+   "timer_step": 106,
+   "timer_points": -1.2,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "claude-code": {
+   "points": 1.0,
+   "ci99": [
+    -2.6,
+    5.0
+   ],
+   "warned_failed": 13,
+   "failed": 216,
+   "warned_solved": 13,
+   "solved": 217,
+   "median_left": 0.37,
+   "timer_step": 106,
+   "timer_points": -1.8,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "codex": {
+   "points": 0.4,
+   "ci99": [
+    0.0,
+    1.6
+   ],
+   "warned_failed": 1,
+   "failed": 146,
+   "warned_solved": 0,
+   "solved": 159,
+   "median_left": 0.52,
+   "timer_step": 75,
+   "timer_points": -0.4,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": true,
+    "beats_timer": true
+   },
+   "passed": false
+  }
+ }
+}

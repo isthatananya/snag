@@ -1,0 +1,77 @@
+{
+ "runs": 7441,
+ "planted": {
+  "what": "shape of the run at step 30",
+  "right": 0.622,
+  "ci99": [
+   0.598,
+   0.648
+  ],
+  "pairs": 1196
+ },
+ "results": [
+  {
+   "what": "shape of the run at step 10",
+   "right": 0.5,
+   "ci99": [
+    0.474,
+    0.526
+   ],
+   "pairs": 1478
+  },
+  {
+   "what": "shape of the run at step 20",
+   "right": 0.486,
+   "ci99": [
+    0.461,
+    0.512
+   ],
+   "pairs": 1367
+  },
+  {
+   "what": "shape of the run at step 30",
+   "right": 0.497,
+   "ci99": [
+    0.474,
+    0.521
+   ],
+   "pairs": 1196
+  },
+  {
+   "what": "shape of the run at step 50",
+   "right": 0.516,
+   "ci99": [
+    0.485,
+    0.546
+   ],
+   "pairs": 862
+  },
+  {
+   "what": "shape of the run at step 80",
+   "right": 0.535,
+   "ci99": [
+    0.493,
+    0.577
+   ],
+   "pairs": 438
+  },
+  {
+   "what": "shape of the whole run",
+   "right": 0.545,
+   "ci99": [
+    0.516,
+    0.574
+   ],
+   "pairs": 1489
+  },
+  {
+   "what": "the final patch",
+   "right": 0.591,
+   "ci99": [
+    0.55,
+    0.631
+   ],
+   "pairs": 1489
+  }
+ ]
+}
