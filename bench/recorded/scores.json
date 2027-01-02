@@ -65,6 +65,72 @@
    "passed": false
   }
  },
+ "CA002": {
+  "name": "read loop",
+  "all": {
+   "points": -4.0,
+   "ci99": [
+    -9.1,
+    1.2
+   ],
+   "warned_failed": 52,
+   "failed": 362,
+   "warned_solved": 71,
+   "solved": 376,
+   "median_left": 0.69,
+   "timer_step": 64,
+   "timer_points": 0.1,
+   "marks": {
+    "gap": false,
+    "quiet": false,
+    "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  },
+  "claude-code": {
+   "points": -5.9,
+   "ci99": [
+    -13.6,
+    2.1
+   ],
+   "warned_failed": 52,
+   "failed": 216,
+   "warned_solved": 71,
+   "solved": 217,
+   "median_left": 0.69,
+   "timer_step": 64,
+   "timer_points": -0.8,
+   "marks": {
+    "gap": false,
+    "quiet": false,
+    "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  },
+  "codex": {
+   "points": 0.0,
+   "ci99": [
+    0.0,
+    0.0
+   ],
+   "warned_failed": 0,
+   "failed": 146,
+   "warned_solved": 0,
+   "solved": 159,
+   "median_left": null,
+   "timer_step": 106,
+   "timer_points": 0.0,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": false,
+    "beats_timer": false
+   },
+   "passed": false
+  }
+ },
  "CA003": {
   "name": "error echo",
   "all": {
@@ -126,6 +192,138 @@
     "gap": false,
     "quiet": true,
     "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  }
+ },
+ "CA004": {
+  "name": "search spiral",
+  "all": {
+   "points": -4.0,
+   "ci99": [
+    -9.8,
+    1.8
+   ],
+   "warned_failed": 279,
+   "failed": 362,
+   "warned_solved": 299,
+   "solved": 376,
+   "median_left": 0.83,
+   "timer_step": 22,
+   "timer_points": -0.9,
+   "marks": {
+    "gap": false,
+    "quiet": false,
+    "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  },
+  "claude-code": {
+   "points": -4.8,
+   "ci99": [
+    -11.3,
+    1.8
+   ],
+   "warned_failed": 172,
+   "failed": 216,
+   "warned_solved": 176,
+   "solved": 217,
+   "median_left": 0.87,
+   "timer_step": 25,
+   "timer_points": -4.1,
+   "marks": {
+    "gap": false,
+    "quiet": false,
+    "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  },
+  "codex": {
+   "points": -2.5,
+   "ci99": [
+    -13.7,
+    9.0
+   ],
+   "warned_failed": 107,
+   "failed": 146,
+   "warned_solved": 123,
+   "solved": 159,
+   "median_left": 0.78,
+   "timer_step": 20,
+   "timer_points": -0.5,
+   "marks": {
+    "gap": false,
+    "quiet": false,
+    "early": true,
+    "beats_timer": false
+   },
+   "passed": false
+  }
+ },
+ "CA005": {
+  "name": "unverified submit",
+  "all": {
+   "points": 2.6,
+   "ci99": [
+    -5.4,
+    12.0
+   ],
+   "warned_failed": 57,
+   "failed": 362,
+   "warned_solved": 52,
+   "solved": 376,
+   "median_left": -0.03,
+   "timer_step": 68,
+   "timer_points": -1.9,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": false,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "claude-code": {
+   "points": 4.8,
+   "ci99": [
+    -4.7,
+    16.6
+   ],
+   "warned_failed": 23,
+   "failed": 216,
+   "warned_solved": 19,
+   "solved": 217,
+   "median_left": -0.02,
+   "timer_step": 95,
+   "timer_points": -0.8,
+   "marks": {
+    "gap": false,
+    "quiet": true,
+    "early": false,
+    "beats_timer": true
+   },
+   "passed": false
+  },
+  "codex": {
+   "points": -2.0,
+   "ci99": [
+    -13.7,
+    10.1
+   ],
+   "warned_failed": 34,
+   "failed": 146,
+   "warned_solved": 33,
+   "solved": 159,
+   "median_left": -0.04,
+   "timer_step": 36,
+   "timer_points": 1.6,
+   "marks": {
+    "gap": false,
+    "quiet": false,
+    "early": false,
     "beats_timer": false
    },
    "passed": false

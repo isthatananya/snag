@@ -29,10 +29,12 @@ import numpy as np  # noqa: E402
 
 from candidates import CANDIDATES  # noqa: E402
 from checkagent.adapters import parse  # noqa: E402
+from checkagent.adapters.base import Step  # noqa: E402
 from checkagent.adapters.codex import read_file  # noqa: E402
 from checkagent.hook import STEPS  # noqa: E402
 from checkagent.rules import load_rules  # noqa: E402
 
+END = {"CA005": [Step("submit")]}       # it can only fire as the run ends, so no hook runs in time. Scored anyway, and fails "early"
 POINTS, SOLVED_MAX, LEFT, BOOT, SEED = 10, 0.15, 0.25, 10000, 7
 
 
@@ -120,14 +122,13 @@ def main(argv: list[str]) -> int:
         raise SystemExit(__doc__)
     runs = load(Path(argv[0]))
     checks(runs)
-    live = [r for r in load_rules() if r.ID in ("CA001", "CA003")]
     out = {}
     print(f"{len(runs)} runs, {len({r['pair'] for r in runs})} pairs, {len({r['task'] for r in runs})} tasks\n")
     print("| rule | score (99% range) | failed runs warned | solved runs warned | run left (median) | timer | result |\n|---|---|---|---|---|---|---|")
-    for rule in [*live, *CANDIDATES]:
+    for rule in [*load_rules(), *CANDIDATES]:
         for group in ("all", "claude-code", "codex"):
             rs = [r for r in runs if group in ("all", r["agent"])]
-            s = out.setdefault(rule.ID, {"name": rule.NAME})[group] = score(rs, [first_warning(rule, r["steps"]) for r in rs])
+            s = out.setdefault(rule.ID, {"name": rule.NAME})[group] = score(rs, [first_warning(rule, r["steps"] + END.get(rule.ID, [])) for r in rs])
             if group == "all":
                 missed = ", ".join(k for k, ok in s["marks"].items() if not ok)
                 print(f"| {rule.ID} {rule.NAME} | {s['points']:+} ({s['ci99'][0]:+} to {s['ci99'][1]:+}) | {s['warned_failed']} of {s['failed']} "
