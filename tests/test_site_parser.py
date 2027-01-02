@@ -96,3 +96,11 @@ def test_swe_agent_trajectories_match_python(tmp_path):
         assert js[str(p)]["tokens"] == py, r["id"]
         if py:
             assert js[str(p)]["key"] == walk_actions(py)[-1]
+
+
+def test_a_session_without_tool_calls_is_not_read_as_pasted_commands(tmp_path):
+    f = tmp_path / "s.jsonl"
+    rows = [{"type": r, "sessionId": "s", "message": {"role": r, "content": "hello"}} for r in ("user", "assistant")]
+    f.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    got = run_js([f])[str(f)]
+    assert (got["format"], got["tokens"]) == ("Claude Code session", ["submit"])

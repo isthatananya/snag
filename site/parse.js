@@ -219,7 +219,7 @@
     // JSONL: Claude Code
     if (lines.length > 1 && lines[0].trim().startsWith("{") && lines.slice(0, 5).every((l) => { try { JSON.parse(l); return true; } catch { return false; } })) {
       const events = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
-      if (events.some((e) => e.message && Array.isArray(e.message.content))) {
+      if (events.some((e) => e.sessionId || (e.message && Array.isArray(e.message.content)))) {
         const { steps, checks, checkRows } = claudeSteps(events);
         return { format: "Claude Code session", steps, checks, checkRows };
       }
