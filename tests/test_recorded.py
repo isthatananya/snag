@@ -112,3 +112,11 @@ def test_the_published_table_is_the_saved_result():
         assert f"| {s['points']:+} ({s['ci99'][0]:+} to {s['ci99'][1]:+}) | {s['warned_failed']} of {s['failed']} | {s['warned_solved']} of {s['solved']} | fail |" in text and not s["passed"]
     for r in json.loads((here / "detector.json").read_text())["results"]:
         assert f"| {r['right']:.3f} ({r['ci99'][0]:.3f} to {r['ci99'][1]:.3f}) |" in text
+
+
+def test_the_reader_card():
+    import reader
+    rows = [{"task": str(t), "solved": ok, "fails": 90 if not ok and t < 6 else 10, "size": 5} for t in range(10) for ok in (True, False)]
+    c = reader.card(rows, 50)
+    assert (c["points"], c["warned_failed"], c["warned_solved"], c["passed"]) == (60, 6, 0, True)
+    assert not reader.card([{**r, "fails": 90} for r in rows], 50)["passed"]
