@@ -1,0 +1,17 @@
+{"type":"session","version":3,"id":"01events","timestamp":"2027-01-01T11:07:22.249Z","cwd":"/tmp/pi-fresh"}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"system","content":"","sections":{}}}
+{"type":"message_end","message":{"role":"system","content":"","sections":{}}}
+{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"Run the tests"}]}}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"run them"},{"type":"toolCall","id":"c1","name":"bash","arguments":{"command":"pytest -q"}}],"api":"openai-completions","provider":"aibox","model":"qwen3.8-27b","usage":{"input":10,"output":42,"cacheRead":0,"cacheWrite":0,"totalTokens":52},"stopReason":"toolUse","timestamp":1}}
+{"type":"tool_execution_start","toolCallId":"c1","toolName":"bash","args":{"command":"pytest -q"}}
+{"type":"tool_execution_end","toolCallId":"c1","toolName":"bash","result":{"content":[{"type":"text","text":"FAILED tests/test_text.py::test_x - KeyError: 'x'\n1 failed"}]},"isError":false,"durationMs":12}
+{"type":"message_end","message":{"role":"toolResult","toolCallId":"c1","toolName":"bash","content":[{"type":"text","text":"FAILED tests/test_text.py::test_x - KeyError: 'x'"}],"isError":false,"timestamp":2}}
+{"type":"turn_end","message":{"role":"assistant","content":[]},"toolResults":[]}
+{"type":"turn_start"}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"toolCall","id":"c2","name":"read","arguments":{"path":"src/text.py"}}],"api":"openai-completions","provider":"aibox","model":"qwen3.8-27b","usage":{"input":5,"output":9,"cacheRead":0,"cacheWrite":0,"totalTokens":14},"stopReason":"toolUse","timestamp":3}}
+{"type":"tool_execution_start","toolCallId":"c2","toolName":"read","args":{"path":"src/text.py"}}
+{"type":"tool_execution_end","toolCallId":"c2","toolName":"read","result":{"content":[{"type":"text","text":"def x():\n    pass"}]},"isError":false,"durationMs":3}
+{"type":"agent_end","messages":[]}
+{"type":"agent_settled"}

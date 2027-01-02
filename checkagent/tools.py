@@ -58,6 +58,8 @@ def steps_from_input(steps=None, session_path=None, cwd=None) -> tuple[list[Step
     if ad.name == "codex":      # not ended either
         from .adapters.codex import read_file, to_steps
         return to_steps(read_file(p), end_with_submit=False), f"session:{p.name}"
+    if ad.name == "pi":
+        return ad.parse(p, end_with_submit=False), f"session:{p.name}"
     if isinstance(ad, ClaudeCodeAdapter):
         # a live session has not ended: no trailing submit
         with p.open(encoding="utf-8") as f:

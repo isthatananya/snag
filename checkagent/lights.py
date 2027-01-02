@@ -14,7 +14,7 @@ from .grammar import ACTIONS, walk_actions
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = [os.path.join(ROOT, *p) for p in (("data", "atlas.rl"), ("queries", "09_check_me.cypher"), ("results", "rules.json"), ("rules",))]
-TABLE = os.path.join(os.path.expanduser("~"), ".snag", "lights.json")      # paths as strings: pathlib is slow to load
+TABLE = os.environ.get("SNAG_LIGHTS") or os.path.join(os.path.expanduser("~"), ".snag", "lights.json")      # paths as strings: pathlib is slow to load
 
 
 def _stamp() -> list:

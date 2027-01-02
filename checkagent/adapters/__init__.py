@@ -10,8 +10,9 @@ def __getattr__(name):
         raise AttributeError(name)
     from .claude_code import ClaudeCodeAdapter
     from .codex import CodexAdapter
+    from .pi import PiAdapter
     from .swe_agent import SWEAgentAdapter
-    globals()["ADAPTERS"] = [CodexAdapter(), ClaudeCodeAdapter(), SWEAgentAdapter()]     # Codex first: its logs have a session_id too
+    globals()["ADAPTERS"] = [PiAdapter(), CodexAdapter(), ClaudeCodeAdapter(), SWEAgentAdapter()]     # Pi first: its header is the most specific
     return globals()["ADAPTERS"]
 
 

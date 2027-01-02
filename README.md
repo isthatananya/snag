@@ -51,6 +51,7 @@ Across 355 tasks, runs that reached this state solved their task 7.7 percentage 
 | Codex 0.177+ | Yes | Yes. A rejected patch is reported when the next patch is tried | Yes, for edits made with `apply_patch` |
 | Cursor | Not yet | Not yet | Not yet |
 | SWE-agent | Yes | No | No |
+| Pi 1.12+ | Yes, sessions and `--mode json` output | Yes, after each turn | No |
 
 **The evidence comes from SWE-agent runs, not from these tools.** The odds, lights, and tested rules were computed from 28,165 recorded SWE-agent runs. In the other tools, Snag translates each step into the same actions and looks up what happened in those runs. Nobody has measured yet whether the same odds hold there.
 
@@ -126,6 +127,16 @@ The installer adds them to `~/.codex/hooks.json`, or to the directory set by `CO
 ```bash
 python -m checkagent check --log ~/.codex/sessions/2026/01/31/rollout-....jsonl
 ```
+
+## Install (Pi)
+
+```bash
+pi install git:github.com/isthatananya/snag
+```
+
+Start `pi` as usual. The first session makes a Python environment in `~/.snag/venv` in the background and starts checking when it is ready. It needs `uv`, or Python 3.11 or newer with `venv`. If that fails, Pi shows why. `pi remove git:github.com/isthatananya/snag` uninstalls it.
+
+[The extension](examples/pi/snag.ts) checks after each turn, before the next model request. A warning goes into the agent's context and is shown to you. `python -m checkagent log` lists it with the others. Sessions run with `--no-session` have no log to read, so they are not checked.
 
 ## How it works
 

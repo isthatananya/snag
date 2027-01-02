@@ -181,7 +181,28 @@ def main(argv=None, watchdog: bool = False) -> int:
         ev = json.load(sys.stdin)
     except ValueError:
         return 0
+    if argv and argv[0] == "pi":
+        return pi(ev)
     return codex(ev, "--goal-check" in argv) if argv and argv[0] == "codex" else claude_code(ev)
+
+
+def pi(ev: dict) -> int:
+    """examples/pi/snag.ts sends this after each turn. A turn can hold several calls (`new_steps`), and the warning
+    may belong to one that isn't the last, so look at each of them, newest first."""
+    try:
+        from .adapters.pi import parse_events
+        with open(ev["transcript_path"], encoding="utf-8") as f:
+            steps = parse_events(f, end_with_submit=False)[0]
+    except Exception:  # a hook must never break the agent's session
+        return 0
+
+    def look():
+        from .tools import due_rule
+        for end in range(len(steps), max(0, len(steps) - int(ev.get("new_steps") or 1)), -1):
+            v = steps_verdict(steps[:end])
+            if v and due_rule(v):
+                return v
+    return speak(ev, None, look, agent="pi")
 
 
 def codex(ev: dict, goal: bool = False) -> int:

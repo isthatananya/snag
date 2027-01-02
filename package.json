@@ -1,0 +1,9 @@
+{
+  "name": "snag",
+  "version": "0.1.0",
+  "description": "Check engine light for coding agents: warns when a run looks like ones that usually failed.",
+  "keywords": ["pi-package", "checkagent", "snag"],
+  "pi": {
+    "extensions": ["./examples/pi/snag.ts"]
+  }
+}
