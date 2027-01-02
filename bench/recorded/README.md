@@ -36,7 +36,16 @@ With a weak clue planted at step 30 it reaches 0.620, so a real signal of that s
 
 Not well enough. In a pilot on 20 pairs from other setups, Codex read the request and the final change without running anything (`reader.py`). It ranked the failed run first 72% of the time. At its best threshold it warned in 12 of 20 failed runs and 5 of 20 solved ones; the limit is 15% of solved runs. Its reasons were often confident and wrong. The `test` pairs were not read.
 
-So `checkagent finish` runs the work and speaks only when a command it ran backs the problem. That has been tried on small made-up projects, not on recorded runs.
+So `checkagent finish` runs the work and speaks only when a command it ran backs the problem. 
+## Does running the work tell?
+
+**Not yet: it holds nearly everything.** On real projects (`real.py`), the finish check held 5 of 7 failed runs and 4 of 5 solved ones. The rule written down beforehand allowed 2 solved runs out of 11, so it has failed. It was stopped after 12 of the 22 runs. These pairs are now for developing the check, not for scoring it.
+
+- All 11 tasks reproduce on a Mac: the solved run passes the hidden tests and the failed run doesn't. Three tests that the right answer fails here are left out.
+- Every hold came from a command that really ran. The wrong holds were about cases at the edge of the request, such as a subclass that sets its type while it is being created.
+- Of the 5 failed runs it held, 2 were clearly held for what the hidden tests check. One was held over a warning from a version of mypy the project doesn't use.
+
+So "a command ran and failed" is not enough. The check also has to show that the case matters to the request.
 
 ## Not used yet
 

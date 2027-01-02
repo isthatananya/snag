@@ -90,7 +90,7 @@ The hook listens to three events: `PostToolUse` for calls that succeeded, `PostT
 
 When Claude Code is about to finish a request that changed files, Codex gets the request and a copy of your folder, and tries the work out. If a command it ran contradicts your request, Claude Code sees that command and its output, and carries on. Otherwise Snag says nothing. It checks once per request.
 
-You need the `codex` command, signed in. Each check uses your Codex allowance and sends the code Codex reads to OpenAI. It took about 15 to 20 seconds on tiny projects. **How often it is right on real projects is not measured yet.** To check a folder yourself:
+You need the `codex` command, signed in. Each check uses your Codex allowance and sends the code Codex reads to OpenAI. It took about 15 to 20 seconds on tiny projects. On real projects it took 24 to 134 seconds. **It is not ready: it also held 4 of 5 correct changes there**, mostly over edge cases nobody had asked about. [Results](bench/recorded/README.md) To check a folder yourself:
 
     python -m checkagent finish path/to/project --request "what you asked for"
 
