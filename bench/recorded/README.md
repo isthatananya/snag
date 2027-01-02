@@ -7,12 +7,12 @@
 | CA001 edit-reject spiral (live) | +0.1 (-1.9 to +1.6) | 5 of 362 | 1 of 376 | fail |
 | CA002 read loop | -4.0 (-9.1 to +1.2) | 52 of 362 | 71 of 376 | fail |
 | CA003 error echo (live) | +0.1 (-4.8 to +5.4) | 19 of 362 | 18 of 376 | fail |
-| CA004 search spiral | -4.0 (-9.8 to +1.8) | 279 of 362 | 299 of 376 | fail |
-| CA005 unverified submit | +2.6 (-5.4 to +12.0) | 57 of 362 | 52 of 376 | fail |
-| a check failed after the last edit, and 10 steps later nothing has changed | -1.2 (-4.5 to +1.6) | 7 of 362 | 6 of 376 | fail |
-| a test command that worked but ran no tests | +1.8 (-0.3 to +4.7) | 8 of 362 | 4 of 376 | fail |
+| CA004 search spiral | -4.9 (-10.8 to +1.2) | 287 of 362 | 311 of 376 | fail |
+| CA005 unverified submit | +4.2 (-3.4 to +13.3) | 49 of 362 | 34 of 376 | fail |
+| a check failed after the last edit, and 10 steps later nothing has changed | -1.0 (-4.4 to +2.1) | 11 of 362 | 8 of 376 | fail |
+| a test command that worked but ran no tests | +1.6 (-0.4 to +4.6) | 8 of 362 | 5 of 376 | fail |
 
-The score is the share of failed runs warned minus the share of solved runs warned, in points. Passing takes 10. The pass marks are in `score.py` and were committed before any rule was scored. CA002, CA004 and CA005 were added afterwards, for completeness; the two new candidates are at the bottom. The last rule was scored three times, because reading where it fired found two mistakes: it also fired on `cargo test | tail`, which hides the tests that ran (+1.0 at first), and on a crashed pytest, which Snag wrongly read as a pass (+0.8). It never came near 10.
+The score is the share of failed runs warned minus the share of solved runs warned, in points. Passing takes 10. The pass marks are in `score.py` and were committed before any rule was scored. CA002, CA004 and CA005 were added afterwards, for completeness; the two new candidates are at the bottom. The scores were run again after each mistake found by reading the runs: the last rule fired on `cargo test | tail`, which hides the tests that ran, and Snag misread crashed, unfinished and merely mentioned test runs. No rule came near 10 in any version.
 
 This measures whether a light predicts failure. It does not measure whether the warning helps the agent once it is stuck.
 
@@ -22,15 +22,15 @@ Probably not one built from the same facts. `detector.py` learns from 7,441 runs
 
 | the model sees | failed run ranked first (99% range) |
 |---|---|
-| the run up to step 10 | 0.500 (0.474 to 0.526) |
-| up to step 20 | 0.486 (0.461 to 0.512) |
-| up to step 30 | 0.497 (0.474 to 0.521) |
-| up to step 50 | 0.515 (0.484 to 0.545) |
-| up to step 80 | 0.533 (0.491 to 0.574) |
-| the whole run | 0.545 (0.516 to 0.575) |
+| the run up to step 10 | 0.501 (0.476 to 0.526) |
+| up to step 20 | 0.489 (0.464 to 0.516) |
+| up to step 30 | 0.490 (0.466 to 0.515) |
+| up to step 50 | 0.513 (0.482 to 0.542) |
+| up to step 80 | 0.538 (0.494 to 0.580) |
+| the whole run | 0.545 (0.517 to 0.575) |
 | size and files of the final patch | 0.591 (0.550 to 0.631) |
 
-With a weak clue planted at step 30 it reaches 0.622, so a real signal of that size would have shown. What is left untested is what the code says: whether the change does what was asked.
+With a weak clue planted at step 30 it reaches 0.620, so a real signal of that size would have shown. What is left untested is what the code says: whether the change does what was asked.
 
 ## Not used yet
 
