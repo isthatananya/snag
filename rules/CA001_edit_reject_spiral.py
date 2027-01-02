@@ -32,7 +32,6 @@ def describe(steps):
     files = name_files(run[::-1])
     if files:
         why = f": {steps[-1].error_line}" if getattr(steps[-1], "error_line", None) else ""
-        move = ("that command isn't installed here, so trying it again won't help. use your own edit tool, or write the file another way"
-                if "command not found" in why else "re-read the exact lines you are changing, then make one small edit")
-        out.update(key=files, say=[f"{len(run)} failed edits in a row on {files}{why}", f"next: {move}"])
+        out.update(key=files, say=[f"{len(run)} failed edits in a row on {files}{why}",
+                                   "next: re-read the exact lines you are changing, then make one small edit"])
     return out

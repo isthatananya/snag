@@ -12,6 +12,7 @@ import score  # noqa: E402
 from candidates import EmptyTests, NoSecondFix, ran_nothing  # noqa: E402
 from checkagent.adapters import detect, parse  # noqa: E402
 from checkagent.adapters.base import Step  # noqa: E402
+from checkagent.adapters.codex import to_steps  # noqa: E402
 
 ASK = {"type": "prompt", "messages": [{"role": "system", "content": "rules"}, {"role": "user", "content": "Fix it"}]}
 
@@ -30,7 +31,7 @@ def test_a_claude_run_reads_back_as_its_steps(tmp_path):
                                result("b", "<tool_use_error>no match</tool_use_error>", "error"), call("c", "Bash", command="pytest")], tmp_path)
     assert log.name == "r_1.jsonl" and detect(log).name == "claude-code"
     assert [(s.token, s.target) for s in parse(log)] == [("view", "a.py"), ("edit!", "a.py"), ("run_tests", "pytest"), ("submit", "")]
-    assert score.outputs(log) == ["x", "<tool_use_error>no match</tool_use_error>", ""]
+    assert [out for _, out in score.outputs(log)] == ["x", "<tool_use_error>no match</tool_use_error>", ""]
 
 
 def test_a_codex_run_reads_back_as_its_steps(tmp_path):
@@ -40,7 +41,7 @@ def test_a_codex_run_reads_back_as_its_steps(tmp_path):
                                change, call("w", "web_search", query="x"), result("w", "")], tmp_path)
     assert detect(log).name == "codex"
     assert [(s.token, s.target) for s in parse(log)] == [("run_tests!", "pytest -q"), ("edit", "a.py"), ("submit", "")]
-    assert score.outputs(log) == ["1 failed", ""]
+    assert [out for _, out in score.outputs(log)] == ["1 failed", ""]
 
 
 def test_only_tasks_the_same_setup_both_solved_and_failed_are_kept():
@@ -120,3 +121,10 @@ def test_the_reader_card():
     c = reader.card(rows, 50)
     assert (c["points"], c["warned_failed"], c["warned_solved"], c["passed"]) == (60, 6, 0, True)
     assert not reader.card([{**r, "fails": 90} for r in rows], 50)["passed"]
+
+
+def test_a_call_that_is_two_steps_gives_both_its_output():
+    log = [{"type": "start", "cwd": "/r"}, {"type": "command", "ok": True, "command": "sed -i 's/a/b/' a.py && pytest -q", "output": "3 passed", "exit": 0}]
+    steps = to_steps(log, end_with_submit=False)
+    score.attach(steps, [(steps[0].raw, "3 passed")])
+    assert [(s.action, s.output) for s in steps] == [("edit", "3 passed"), ("run_tests", "3 passed")]

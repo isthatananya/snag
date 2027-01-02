@@ -21,6 +21,7 @@ import json
 import random
 import sys
 from collections import defaultdict
+from itertools import groupby
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]
@@ -30,7 +31,7 @@ import numpy as np  # noqa: E402
 from candidates import CANDIDATES  # noqa: E402
 from checkagent.adapters import parse  # noqa: E402
 from checkagent.adapters.base import Step  # noqa: E402
-from checkagent.adapters.codex import read_file  # noqa: E402
+from checkagent.adapters.codex import read_file, to_steps  # noqa: E402
 from checkagent.hook import STEPS  # noqa: E402
 from checkagent.rules import load_rules  # noqa: E402
 
@@ -49,18 +50,35 @@ def first_warning(rule, steps) -> int | None:
     return None
 
 
-def outputs(log: Path) -> list[str]:
-    """The text of each step's result, in step order. Steps don't keep it, and a candidate may need it."""
+def outputs(log: Path) -> list[tuple[str, str]]:
+    """(the call as its steps quote it, its result), in order. Steps don't keep the result, and a candidate may need it."""
     if log.parent.name == "codex":
-        return [r.get("output") or "" for r in read_file(log) if r["type"] in ("command", "patch", "image")]
-    found: dict[str, str] = {}
+        records = [r for r in read_file(log) if r["type"] in ("start", "command", "patch", "image")]
+        out, cwd = [], None
+        for r in records:
+            if r["type"] == "start":
+                cwd = r["cwd"]
+                continue
+            out.append((to_steps([{"type": "start", "cwd": cwd}, r], end_with_submit=False)[0].raw, r.get("output") or ""))
+        return out
+    found: dict[str, list[str]] = {}
     with open(log, encoding="utf-8") as f:
         for b in (b for line in f for b in json.loads(line)["message"]["content"] if isinstance(b, dict)):
             if b["type"] == "tool_use" and b["name"] in STEPS:
-                found[b["id"]] = ""
+                found[b["id"]] = [f"{b['name']} {json.dumps(b['input'], ensure_ascii=False)}"[:300], ""]
             elif b["type"] == "tool_result" and b["tool_use_id"] in found:
-                found[b["tool_use_id"]] = b["content"]
-    return list(found.values())
+                found[b["tool_use_id"]][1] = b["content"]
+    return [tuple(v) for v in found.values()]
+
+
+def attach(steps: list, calls: list[tuple[str, str]]) -> None:
+    """Give each step its call's result. One call can be two steps, an edit and then a test run."""
+    groups = [[raw, [text for _, text in g]] for raw, g in groupby(calls, key=lambda c: c[0])]
+    mine = [(raw, list(g)) for raw, g in groupby(steps, key=lambda s: s.raw)]
+    assert [raw for raw, _ in groups] == [raw for raw, _ in mine]
+    for (_, texts), (_, ss) in zip(groups, mine):
+        for j, s in enumerate(ss):
+            s.output = texts[j * len(texts) // len(ss)]
 
 
 def load(folder: Path) -> list[dict]:
@@ -68,8 +86,7 @@ def load(folder: Path) -> list[dict]:
     for r in runs:
         r["path"] = folder / r["log"]
         r["steps"] = parse(r["path"])[:-1]          # the last one, submit, is not a call, so no hook runs there
-        for s, text in zip(r["steps"], outputs(r["path"]), strict=True):
-            s.output = text
+        attach(r["steps"], outputs(r["path"]))
         r["pair"] = (r["subset"], r["setup"], r["task"])
     return runs
 
