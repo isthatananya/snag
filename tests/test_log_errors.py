@@ -319,3 +319,11 @@ def test_subagent_calls_and_repeated_entries_are_skipped():
 @pytest.mark.parametrize("text", ["if any tests failed, rerun them", "=== FAILURES"])
 def test_the_browser_has_no_error_patterns_of_its_own(text):
     assert not claude(bash("make", text))[0].error
+
+
+def test_a_crashed_pytest_is_not_a_pass():
+    """Piped through tail it exits 0, and "no tests ran" has no word that reads as a failure."""
+    crash = ('INTERNALERROR>   File "/r/conftest.py", line 3, in pytest_configure\nINTERNALERROR>     warn(x)\n'
+             "INTERNALERROR> pytest.PytestConfigWarning: Unknown config option: timeout\n\nno tests ran in 0.03s")
+    step = claude(bash("python -m pytest tests/a.py 2>&1 | tail -20", crash))[0]
+    assert (step.token, step.error_line) == ("run_tests!", "pytest.PytestConfigWarning: Unknown config option: timeout")

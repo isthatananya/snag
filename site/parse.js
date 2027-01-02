@@ -80,8 +80,8 @@
 
   // --- Claude Code: same mapping as checkagent/adapters/claude_code.py. The graphs' own rules above stay as they are ---
   const ZERO = /(?<![\d.,])0 (?:failed|errors?)\b/gi;
-  const GO_FAIL = /^\s*--- FAIL: /m;
-  const outputError = (txt) => hasError(String(txt || "").replace(ZERO, "")) || GO_FAIL.test(txt || "");   // "12 passed, 0 failed" is not an error
+  const FAIL_LINE = /^\s*--- FAIL: |^INTERNALERROR> /m;
+  const outputError = (txt) => hasError(String(txt || "").replace(ZERO, "")) || FAIL_LINE.test(txt || "");   // "12 passed, 0 failed" is not an error
   const DECLINED = /^\s*(?:The user doesn't want to (?:proceed with this tool use|take this action)|\[Request interrupted by user)/;
   const ENV = /^(?:env\s+)?(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|[^\s"'])*\s+)+/;
   const UV = /^uv\s+run(?:\s+(?:(?:--with|--python|-p|--extra|--group|--project|--directory|--package|--env-file)\s+[^\s-]\S*|-\S+))*\s+/;
@@ -217,7 +217,7 @@
     if (!t) throw new Error("The file is empty.");
     const lines = t.split(/\r?\n/).filter((l) => l.trim());
     // JSONL: Claude Code
-    if (lines.length > 1 && lines[0].trim().startsWith("{") && lines.slice(0, 5).every((l) => { try { JSON.parse(l); return true; } catch { return false; } })) {
+    if (lines[0].trim().startsWith("{") && lines.slice(0, 5).every((l) => { try { JSON.parse(l); return true; } catch { return false; } })) {
       const events = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
       if (events.some((e) => e.sessionId || (e.message && Array.isArray(e.message.content)))) {
         const { steps, checks, checkRows } = claudeSteps(events);
