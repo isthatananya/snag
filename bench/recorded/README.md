@@ -30,7 +30,13 @@ Probably not one built from the same facts. `detector.py` learns from 7,441 runs
 | the whole run | 0.545 (0.517 to 0.575) |
 | size and files of the final patch | 0.591 (0.550 to 0.631) |
 
-With a weak clue planted at step 30 it reaches 0.620, so a real signal of that size would have shown. What is left untested is what the code says: whether the change does what was asked.
+With a weak clue planted at step 30 it reaches 0.620, so a real signal of that size would have shown. It can't see what the code says: whether the change does what was asked.
+
+## Can a model tell by reading the change?
+
+Not well enough. In a pilot on 20 pairs from other setups, Codex read the request and the final change without running anything (`reader.py`). It ranked the failed run first 72% of the time. At its best threshold it warned in 12 of 20 failed runs and 5 of 20 solved ones; the limit is 15% of solved runs. Its reasons were often confident and wrong. The `test` pairs were not read.
+
+So `checkagent finish` runs the work and speaks only when a command it ran backs the problem. That has been tried on small made-up projects, not on recorded runs.
 
 ## Not used yet
 

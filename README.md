@@ -84,6 +84,16 @@ The hook listens to three events: `PostToolUse` for calls that succeeded, `PostT
 
 > **Earlier versions missed failed tool calls.** Versions before Dec 23, 2026 listen only to `PostToolUse`, which Claude Code doesn't send when a call fails or is rejected. Warnings about repeated errors and rejected edits therefore didn't appear at the moment of the failure. If you installed one of them, update your copy and run the installer again.
 
+### Check finished work (experimental)
+
+    python -m checkagent install claude-code --finish-check
+
+When Claude Code is about to finish a request that changed files, Codex gets the request and a copy of your folder, and tries the work out. If a command it ran contradicts your request, Claude Code sees that command and its output, and carries on. Otherwise Snag says nothing. It checks once per request.
+
+You need the `codex` command, signed in. Each check uses your Codex allowance and sends the code Codex reads to OpenAI. It took about 15 to 20 seconds on tiny projects. **How often it is right on real projects is not measured yet.** To check a folder yourself:
+
+    python -m checkagent finish path/to/project --request "what you asked for"
+
 ### Check it, and read its warnings
 
 ```bash

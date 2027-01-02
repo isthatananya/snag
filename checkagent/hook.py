@@ -29,6 +29,7 @@ GOAL_LOG = os.path.join(os.path.expanduser("~"), ".snag", "goal-checks.jsonl")
 
 
 REJECTED = "<tool_use_error>"
+FINISH_LIMIT = 420.0        # seconds: copying the folder, then finish.LIMIT
 
 
 def _event_lines(ev: dict) -> list[dict]:
@@ -194,6 +195,35 @@ def _keep_error() -> None:
         pass
 
 
+def finish_check(ev: dict) -> int:
+    """Opt-in (SNAG_FINISH_CHECK=1): Claude Code is about to finish. Run its work once per request, if it changed anything.
+
+    "block" makes Claude Code carry on with our reason as the next message. stop_hook_active says that has already happened."""
+    if os.environ.get("SNAG_FINISH_CHECK") != "1" or ev.get("stop_hook_active"):
+        return 0
+    from pathlib import Path
+    from .adapters.claude_code import parse_events
+    from .drift import read_session
+    folder = Path(ev.get("cwd") or ".").resolve()
+    if folder in (Path.home(), *Path.home().parents):       # not a project, and far too much to copy
+        return 0
+    with open(ev["transcript_path"], encoding="utf-8") as f:
+        session = [e for e in map(json.loads, f) if e.get("type") in ("user", "assistant") and not e.get("isSidechain")]
+    asked = [i for i, e in enumerate(session) if e["type"] == "user" and not e.get("isMeta") and read_session([e])[0]]
+    steps = parse_events(session[asked[-1]:] if asked else [], end_with_submit=False)[0]
+    if not any(s.action in ("edit", "edit_test", "create") and not s.error for s in steps):
+        return 0
+    from .finish import find, message
+    got = find(folder, read_session(session)[0][-12000:])
+    if not got:
+        return 0
+    text, shown = message(got), not _held_back(str(ev.get("session_id") or ""))
+    if shown:
+        print(json.dumps({"decision": "block", "reason": "Snag:\n" + text, "systemMessage": "Snag: " + got["problem"]}))
+    _log(ev, text, "claude-code", rule="finish", step=len(steps), shown=shown)
+    return 0
+
+
 def rejected_call(ev: dict) -> dict | None:
     """A PostToolBatch event -> the last call in it that was rejected before it ran, as an event of its own."""
     calls = [c for c in ev.get("tool_calls") or [] if str(c.get("tool_response") or "").startswith(REJECTED)]
@@ -212,13 +242,18 @@ def _watchdog(seconds: float = 20.0) -> None:
 
 
 def main(argv=None, watchdog: bool = False) -> int:
-    if watchdog:
-        _watchdog()
+    if os.environ.get("SNAG_CHECKING"):         # we are inside a finish check
+        return 0
     try:
         ev = json.load(sys.stdin)
     except ValueError:
         return 0
+    stop = _name(ev) == "Stop"
+    if watchdog:
+        _watchdog(FINISH_LIMIT if stop else 20.0)
     try:
+        if stop:
+            return finish_check(ev)
         return codex(ev, "--goal-check" in argv) if argv and argv[0] == "codex" else claude_code(ev)
     except Exception:  # a hook must never break the agent's session
         _keep_error()
