@@ -7,9 +7,9 @@
 | CA001 edit-reject spiral (live) | +0.1 (-1.9 to +1.6) | 5 of 362 | 1 of 376 | fail |
 | CA003 error echo (live) | +0.1 (-4.8 to +5.4) | 19 of 362 | 18 of 376 | fail |
 | a check failed after the last edit, and 10 steps later nothing has changed | -1.2 (-4.5 to +1.6) | 7 of 362 | 6 of 376 | fail |
-| a test command that worked but ran no tests | +0.8 (-1.6 to +3.7) | 14 of 362 | 13 of 376 | fail |
+| a test command that worked but ran no tests | +1.8 (-0.3 to +4.7) | 8 of 362 | 4 of 376 | fail |
 
-The score is the share of failed runs warned minus the share of solved runs warned, in points. Passing takes 10. The pass marks are in `score.py` and were committed before any rule was scored. The last rule was scored twice: the first version also fired on `cargo test | tail`, which hides the tests that ran (+1.0, 22 of 362 and 17 of 376).
+The score is the share of failed runs warned minus the share of solved runs warned, in points. Passing takes 10. The pass marks are in `score.py` and were committed before any rule was scored. The last rule was scored three times, because reading where it fired found two mistakes: it also fired on `cargo test | tail`, which hides the tests that ran (+1.0 at first), and on a crashed pytest, which Snag wrongly read as a pass (+0.8). It never came near 10.
 
 This measures whether a light predicts failure. It does not measure whether the warning helps the agent once it is stuck.
 
@@ -22,9 +22,9 @@ Probably not one built from the same facts. `detector.py` learns from 7,441 runs
 | the run up to step 10 | 0.500 (0.474 to 0.526) |
 | up to step 20 | 0.486 (0.461 to 0.512) |
 | up to step 30 | 0.497 (0.474 to 0.521) |
-| up to step 50 | 0.516 (0.485 to 0.546) |
-| up to step 80 | 0.535 (0.493 to 0.577) |
-| the whole run | 0.545 (0.516 to 0.574) |
+| up to step 50 | 0.515 (0.484 to 0.545) |
+| up to step 80 | 0.533 (0.491 to 0.574) |
+| the whole run | 0.545 (0.516 to 0.575) |
 | size and files of the final patch | 0.591 (0.550 to 0.631) |
 
 With a weak clue planted at step 30 it reaches 0.622, so a real signal of that size would have shown. What is left untested is what the code says: whether the change does what was asked.

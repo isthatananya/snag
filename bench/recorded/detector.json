@@ -4,7 +4,7 @@
   "what": "shape of the run at step 30",
   "right": 0.622,
   "ci99": [
-   0.598,
+   0.599,
    0.648
   ],
   "pairs": 1196
@@ -39,19 +39,19 @@
   },
   {
    "what": "shape of the run at step 50",
-   "right": 0.516,
+   "right": 0.515,
    "ci99": [
-    0.485,
-    0.546
+    0.484,
+    0.545
    ],
    "pairs": 862
   },
   {
    "what": "shape of the run at step 80",
-   "right": 0.535,
+   "right": 0.533,
    "ci99": [
-    0.493,
-    0.577
+    0.491,
+    0.574
    ],
    "pairs": 438
   },
@@ -60,7 +60,7 @@
    "right": 0.545,
    "ci99": [
     0.516,
-    0.574
+    0.575
    ],
    "pairs": 1489
   },
